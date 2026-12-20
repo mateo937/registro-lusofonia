@@ -1226,8 +1226,10 @@ async function vAjustes() {
       <div class="fld s6"><label class="tog"><input type="checkbox" data-cfg="iaReservados" ${c.iaReservados === 'SI' ? 'checked' : ''}><span class="sw"></span><span><b>Permitir el análisis automático en documentos Reservados o Confidenciales</b><div class="sm muted">Desactivado por seguridad: con la clave gratuita, Google puede revisar lo que se envía a la IA.</div></span></label></div>
       <div class="fld s6"><label>Normas de estilo del MAECID (la plataforma las aplica al corregir y redactar)</label><textarea id="cfg-norm" style="min-height:170px">${esc(c.normasEstilo || '')}</textarea></div></div></div>
     <div class="card"><div class="card-h">${ic('file')}<h3>Numeración y apariencia</h3></div><div class="card-b form">
-      <div class="fld"><label>Prefijo de entrada</label><input id="cfg-pref" value="${esc(c.prefijoEntrada || 'E')}"></div>
-      <div class="fld s4"><label>Último número usado en ${anio} (para continuar el libro físico)</label><input id="cfg-cont" type="number" min="0" value="${esc(c['contador_' + anio] || '0')}"></div>
+      <div class="fld s6"><label>Formato de numeración</label><input value="nº/año con tres cifras (78/026)" disabled></div>
+      <div class="fld s3"><label>Último nº de entrada usado en ${anio}</label><input id="cfg-cont" type="number" min="0" value="${esc(c['contador_' + anio] || '0')}"></div>
+      <div class="fld s3"><label>Último nº de salida usado en ${anio}</label><input id="cfg-contsal" type="number" min="0" value="${esc(c['contadorSal_' + anio] || '0')}"></div>
+      <div class="fld s6 sm muted" style="margin-top:-6px">Sirve para continuar la numeración del libro físico. El siguiente registro tomará el número siguiente.</div>
       <div class="fld s6"><label>Nombre de la Oficina</label><input id="cfg-ofi" value="${esc(c.nombreOficina || '')}"></div>
       <div class="fld s6"><label>Enlace a la imagen del escudo (opcional)</label><input id="cfg-logo" value="${esc(c.logoEscudo || '')}" placeholder="https://…"></div></div></div>
     <button class="btn p" style="justify-content:center;padding:12px" onclick="App.saveCfg()">${ic('check')} Guardar ajustes</button>
@@ -1237,8 +1239,8 @@ async function saveCfg() {
   const anio = String(new Date().getFullYear()); const p = {};
   $$('[data-cfg]').forEach(i => p[i.dataset.cfg] = i.checked ? 'SI' : 'NO');
   if ($('#cfg-key').value) p.geminiKey = $('#cfg-key').value.trim();
-  p.geminiModelo = $('#cfg-model').value.trim(); p.normasEstilo = $('#cfg-norm').value; p.prefijoEntrada = $('#cfg-pref').value.trim() || 'E';
-  p['contador_' + anio] = $('#cfg-cont').value || '0'; p.nombreOficina = $('#cfg-ofi').value.trim(); p.logoEscudo = $('#cfg-logo').value.trim();
+  p.geminiModelo = $('#cfg-model').value.trim(); p.normasEstilo = $('#cfg-norm').value;
+  p['contador_' + anio] = $('#cfg-cont').value || '0'; p['contadorSal_' + anio] = $('#cfg-contsal').value || '0'; p.nombreOficina = $('#cfg-ofi').value.trim(); p.logoEscudo = $('#cfg-logo').value.trim();
   S.cfg = await run(() => call('saveConfig', p), 'Guardando ajustes…'); toast('Ajustes guardados'); go('ajustes');
 }
 async function user(email) {
