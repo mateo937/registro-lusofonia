@@ -1407,7 +1407,8 @@ async function openEditor(fileId, opts) {
   el.innerHTML = `<style>
     #wed{position:fixed;inset:0;z-index:120;background:#E9EDF3;display:flex;flex-direction:column}
     #wed .wtop{background:linear-gradient(90deg,#0A2350,#0F3270);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
-    #wed .wtop .t{min-width:0;flex:1}#wed .wtop .t b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wed .wtop .t span{font-size:12px;color:#A9BCE0}
+    #wed .wtop .t{min-width:200px;flex:1 1 240px}#wed .wtop .t b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wed .wtop .t span{display:block;font-size:12px;color:#A9BCE0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #wed.web #wdoc{background:#fff;padding:18px clamp(12px,4vw,60px)}
     #wed .wtop .btn{padding:7px 12px;font-size:13px}
     #wed .wseg{display:flex;background:rgba(255,255,255,.1);border-radius:9px;padding:3px}
     #wed .wseg button{background:none;border:0;color:#C8D3E6;padding:6px 12px;border-radius:7px;cursor:pointer;font-weight:600;font-size:12.5px}
@@ -1444,7 +1445,7 @@ async function openEditor(fileId, opts) {
   <div id="wtb"></div>
   <div class="wbody" style="position:relative"><div id="wdoc"></div><div class="wia" id="wiap"></div>
     <div class="wload" id="wload"><div style="text-align:center"><div class="spin" style="margin:auto"></div><div class="loadmsg">Abriendo el editor…</div></div></div></div>`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); el.classList.toggle('web', movil);
   $('#wclose').onclick = async () => { if (EDS.dirty && !await ask('Salir del editor', 'Hay cambios sin guardar. ¿Salir sin guardar?', 'Salir sin guardar', 'd')) return; closeEditor(); };
   try {
     loadCss(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/style.css`);
@@ -1473,6 +1474,7 @@ async function openEditor(fileId, opts) {
       user: { name: S.user.nombre, email: S.user.email }, modules: { toolbar: { texts: SD_TXT, fonts: ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Edwardian Script ITC'], excludeItems: ['ai'] } },
       onEditorCreate: ({ editor }) => { EDS.ed = editor; editor.on && editor.on('update', () => EDS.dirty = true); } });
     EDS.dirty = dirty; $('#wvista .lb').textContent = EDS.movil ? 'Vista de página' : 'Ajustar a la pantalla';
+    $('#wed').classList.toggle('web', EDS.movil);
   };
   $('#wprint').onclick = async () => {
     if (EDS.dirty && puede) await guardarEditor('Guardado antes de imprimir', true);
