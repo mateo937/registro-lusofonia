@@ -3,9 +3,10 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A2350">
 <title>Registro · Oficina de la Lusofonía</title>
-<meta name="claude:search" content="Plataforma de registro de entrada y salida de documentos para una oficina diplomática. Muestra panel con estados de expedientes, ficha de expediente con flujo de validación, corrección de borradores con IA, escaneos e informes. Diseño azul marino con acentos dorados, tipo aplicación de gestión documental.">
+<meta name="claude:search" content="Plataforma de registro de entrada y salida de documentos para una oficina diplomática. Muestra panel con estados de expedientes, ficha de expediente con flujo de validación, corrección automática de borradores, escaneos e informes. Diseño azul marino con acentos dorados, tipo aplicación de gestión documental.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 <style>
@@ -240,6 +241,44 @@ select.f,input.f{padding:8px 12px;border:1px solid var(--line);border-radius:9px
 .callout{display:flex;gap:12px;padding:12px 14px;border-radius:10px;background:#EEF4FF;color:#26338A;font-size:13px}
 .callout.gold{background:#FFF8E1;color:#6B5200}.callout .ic{flex:none;margin-top:1px}
 .bnav{display:none}
+/* aviso de memoria */
+.memo{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#912018,#B42318);color:#fff;padding:10px 30px;font-weight:600;flex-wrap:wrap}
+.memo .btn{background:#fff;color:#912018;border-color:#fff}
+.turno{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:linear-gradient(90deg,#FFF4D6,#FFF9EA);border:1px solid #F1D58A;color:#5A4300;margin-bottom:16px;font-weight:500}
+.turno .ic{color:#B7791F;width:22px;height:22px}
+.dir{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:6px}
+.dir.e{background:#E7F0FF;color:#1747A0}.dir.s{background:#EAF7EE;color:#15803D}
+.nums{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.numbox{border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:#FAFBFD}
+.numbox small{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.numbox b{font-family:"Source Serif 4",serif;font-size:19px;color:var(--navy)}
+.menu{position:relative}
+.menu-l{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh2);min-width:250px;padding:6px;z-index:60;display:none}
+.menu.open .menu-l{display:block}
+.menu-l button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:10px 12px;border-radius:8px;cursor:pointer;text-align:left;font-weight:500;color:var(--ink2)}
+.menu-l button:hover{background:#F1F5FB}.menu-l button.d{color:var(--bad)}
+.anul td{color:#94A3B8;text-decoration:line-through}
+/* chat de ayuda */
+#chatb{position:fixed;right:22px;bottom:22px;z-index:90;border:0;border-radius:30px;background:var(--navy);color:#fff;padding:13px 18px;display:flex;gap:9px;align-items:center;font-weight:600;box-shadow:0 10px 30px rgba(10,35,80,.35);cursor:pointer}
+#chatb:hover{background:var(--navy3)}
+#chatw{position:fixed;right:22px;bottom:22px;z-index:95;width:400px;max-width:calc(100vw - 24px);height:min(620px,calc(100vh - 44px));background:#fff;border-radius:18px;box-shadow:var(--sh2);display:none;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
+#chatw.on{display:flex}
+#chatw .ch{background:linear-gradient(90deg,#0A2350,#0F3270);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+#chatw .ch .seal{width:38px;height:38px;border-radius:10px;padding:3px}
+#chatw .ch b{display:block;font-size:14.5px}#chatw .ch span{font-size:12px;color:#B9C8E4}
+#chatw .ch button{margin-left:auto;background:none;border:0;color:#fff;cursor:pointer;padding:6px;border-radius:8px}
+#chatw .cm{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#F6F8FB}
+#chatw .bub{max-width:86%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word}
+#chatw .bub.yo{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+#chatw .bub.as{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+#chatw .sugs{display:flex;flex-wrap:wrap;gap:6px}
+#chatw .sugs button{border:1px solid #CFDAEA;background:#fff;border-radius:16px;padding:6px 11px;font-size:12.5px;cursor:pointer;color:var(--navy);font-weight:500}
+#chatw .cf{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:#fff}
+#chatw .cf textarea{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:none;height:44px;max-height:120px;font:inherit}
+#chatw .cf button{border:0;background:var(--navy);color:#fff;border-radius:12px;width:46px;cursor:pointer;display:grid;place-items:center}
+.typing{display:inline-flex;gap:4px}.typing i{width:6px;height:6px;border-radius:50%;background:#94A3B8;animation:tp 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.prog{height:8px;border-radius:6px;background:#EEF2F7;overflow:hidden;margin:12px 0 6px}.prog i{display:block;height:100%;background:var(--royal);transition:width .2s}
 
 @media (max-width:1180px){.pipe{grid-template-columns:repeat(5,1fr)}.g4{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:900px){
@@ -257,8 +296,19 @@ select.f,input.f{padding:8px 12px;border:1px solid var(--line);border-radius:9px
   .bnav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);font-weight:600;padding:4px 8px}
   .bnav button.on{color:var(--navy)}
   .otp input{width:44px;height:54px}
+  .memo{padding:10px 16px}
+  #toasts{bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px}.toast{max-width:none}
+  #chatb{bottom:calc(74px + env(safe-area-inset-bottom));right:14px;padding:12px}#chatb span{display:none}
+  #chatw{right:0;bottom:0;width:100vw;max-width:100vw;height:100%;border-radius:0}
+  .actbar{padding:12px 14px}.actbar .btn{flex:1 1 auto;justify-content:center}.actbar .who{flex-basis:100%}
+  .dhead{padding:16px}.dhead h2{font-size:20px}
+  .doc{flex-wrap:wrap;padding:12px 14px}.doc .acts{margin-left:0;width:100%;justify-content:flex-start}
+  .mdl-f{flex-wrap:wrap}.mdl-f .btn{flex:1 1 auto;justify-content:center}
+  .ov{padding:0;align-items:stretch}.mdl{border-radius:0;min-height:100%}
+  .hero{padding:22px}.hero h2{font-size:24px}
+  .tbl.resp td:empty{display:none}
 }
-@media print{.side,.top,.actbar,.bnav,.tabs{display:none!important}.shell{display:block}}
+@media print{.side,.top,.actbar,.bnav,.tabs,#chatb,#chatw,.memo{display:none!important}.shell{display:block}}
 </style>
 </head>
 <body>
@@ -322,9 +372,10 @@ const LBL = {
   tipoMandato: 'Tipo de mandato', mandato: 'Texto del decreto / mandato', plazo: 'Plazo', antecedentes: 'Antecedentes (nº de entrada)', observaciones: 'Observaciones',
   firmante: 'Va a la firma de', fechaFirma: 'Fecha de firma', numSalidaMinisterio: 'Nº de salida (Registro General del Ministerio)', fechaSalida: 'Fecha de salida',
   destinatarioSalida: 'Destinatario (tratamiento y cargo)', organismoSalida: 'Organismo destinatario', medioEnvio: 'Medio de envío', fechaEnvio: 'Fecha de envío',
-  fechaAcuse: 'Fecha del sello de entrada en destino', fechaArchivoGeneral: 'Fecha de entrega al Archivo General', copiaDGDestino: 'Copia entregada a (Dirección General)', copiaDGFecha: 'Fecha de entrega de la copia'
+  fechaAcuse: 'Fecha del sello de entrada en destino', fechaArchivoGeneral: 'Fecha de entrega al Archivo General', copiaDGDestino: 'Copia entregada a (Dirección General)', copiaDGFecha: 'Fecha de entrega de la copia',
+  numSalidaOficina: 'Nº de salida (Oficina)', fechaSalidaOficina: 'Fecha de salida (Oficina)'
 };
-const DATE_F = ['fechaEntrada', 'fechaDocumento', 'fechaDecreto', 'plazo', 'fechaFirma', 'fechaSalida', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGFecha'];
+const DATE_F = ['fechaEntrada', 'fechaDocumento', 'fechaDecreto', 'plazo', 'fechaFirma', 'fechaSalida', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGFecha', 'fechaSalidaOficina'];
 const ACC = {
   iniciar: { l: 'Iniciar el trabajo', i: 'pen', c: 'p' }, enviarRevision: { l: 'Enviar a revisión', i: 'send', c: 'p' },
   enviarTitular: { l: 'Enviar al Embajador', i: 'send', c: 'p' }, saltarAdjunto: { l: 'Saltar al Adjunto y revisar yo', i: 'skip', c: '' },
@@ -336,7 +387,12 @@ const ACC = {
 };
 
 const S = { token: ls.get('rl_token'), user: null, cfg: {}, roles: {}, estados: {}, flujo: {}, users: [], contactos: [], storage: {}, scans: 0,
-  exps: [], stats: null, view: 'panel', arg: null, cur: null, tab: 'resumen', f: { estado: '', anio: '', ambito: '', q: '' }, nueva: { scan: null, ia: {} } };
+  exps: [], stats: null, view: 'panel', arg: null, cur: null, tab: 'resumen', f: { estado: '', anio: '', ambito: '', q: '', sentido: '' }, nueva: { scan: null, ia: {} } };
+/* Números de la Oficina: 78/026 (entrada) y 12/026 (salida) */
+const nref = e => e.numEntrada || e.numSalidaOficina || '—';
+const dirB = e => e.sentido === 'SALIDA' ? '<span class="dir s">Salida</span>' : '<span class="dir e">Entrada</span>';
+const SEC_R = ['TITULAR', 'COORDINADOR', 'SECRETARIA'];
+const esSec = () => S.user && SEC_R.includes(S.user.rol);
 
 /* ------------------------------ API ------------------------------ */
 function call(action, p) {
@@ -367,7 +423,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 const fd = s => { if (!s) return '—'; const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/); return m ? `${+m[3]} ${MESES[+m[2] - 1]} ${m[1]}${m[4] ? ' · ' + m[4] : ''}` : esc(s); };
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const daysTo = d => Math.round((new Date(d) - new Date(today())) / 864e5);
-const size = b => { b = +b || 0; return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
+const size = b => { b = +b || 0; return b >= 1073741824 ? (b / 1073741824).toFixed(1).replace('.', ',') + ' GB' : b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
 const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 const avatar = (u, st) => u && u.foto ? `<div class="av" style="padding:0;overflow:hidden;${st || ''}"><img src="${esc(u.foto)}" alt="" style="width:100%;height:100%;object-fit:cover"></div>` : `<div class="av" style="${st || ''}">${ini(u && u.nombre)}</div>`;
 const estLabel = k => (S.estados[k] || {}).label || k;
@@ -379,12 +435,12 @@ function plazo(e) {
   if (d <= 3) return `<span class="plz a">${d === 0 ? 'Vence hoy' : 'Vence en ' + d + ' d'}</span>`;
   return `<span class="plz v">${fd(e.plazo)}</span>`;
 }
-const semDot = s => `<span class="dot sem-${s === 'rojo' ? 'r' : s === 'amarillo' ? 'a' : s === 'verde' ? 'v' : 'n'}" title="Revisión IA: ${esc(s || 'sin revisar')}"></span>`;
+const semDot = s => `<span class="dot sem-${s === 'rojo' ? 'r' : s === 'amarillo' ? 'a' : s === 'verde' ? 'v' : 'n'}" title="Revisión automática: ${esc(s || 'sin revisar')}"></span>`;
 const fileKind = (m, n) => /pdf/.test(m) ? 'pdf' : /word|msword|document/.test(m) || /\.docx?$/i.test(n) ? 'doc' : /image/.test(m) ? 'img' : 'oth';
 const fileIcon = (m, n) => { const k = fileKind(m, n); return `<div class="fi ${k}">${{ pdf: 'PDF', doc: 'DOCX', img: 'IMG', oth: 'FILE' }[k]}</div>`; };
 const isTit = () => S.user && S.user.rol === 'TITULAR';
 function misEstados() { const r = S.user.rol; return Object.keys(S.estados).filter(k => (S.estados[k].resp || []).includes(r)); }
-function misTareas() { const m = misEstados(); return S.exps.filter(e => m.includes(e.estado)).sort((a, b) => (a.plazo || '9').localeCompare(b.plazo || '9')); }
+function misTareas() { const m = misEstados(); return S.exps.filter(e => m.includes(e.estado) && !(e.sentido === 'SALIDA' && e.estado === 'REGISTRADO')).sort((a, b) => (a.plazo || '9').localeCompare(b.plazo || '9')); }
 
 /* ------------------------------ ACCESO ------------------------------ */
 function seal(sz) { return `<div class="seal" ${sz ? `style="width:${sz}px;height:${sz}px"` : ''}><img src="${S.cfg.logoEscudo ? esc(S.cfg.logoEscudo) : IMG.emblem}" alt="Oficina de la Lusofonía"></div>`; }
@@ -396,7 +452,7 @@ function viewLogin(step = 1, email = '') {
       <div><div class="kick">Oficina de la Lusofonía · Plataforma de registro</div><h1>Registro digital de entrada y salida</h1>
       <p>Cada documento, desde que entra decretado hasta que vuelve con el sello del destinatario y se archiva, en un solo expediente.</p>
       <div class="feat"><div>${ic('scan')}<span>Escaneo enlazado a cada registro, consultable desde cualquier ordenador o móvil.</span></div>
-      <div>${ic('ai')}<span>Primera corrección automática del borrador según el mandato del decreto.</span></div>
+      <div>${ic('check')}<span>Primera corrección automática del borrador según el mandato del decreto.</span></div>
       <div>${ic('stamp')}<span>Validación por el Embajador Adjunto y el Embajador Titular antes de imprimir.</span></div></div></div>
       
     </div>
@@ -422,7 +478,7 @@ function viewLogin(step = 1, email = '') {
     });
   }
 }
-async function logout(silent) { if (!silent && S.token) { try { await call('logout', { token: S.token }); } catch (e) {} } S.token = null; ls.set('rl_token', null); viewLogin(); }
+async function logout(silent) { if (!silent && S.token) { try { await call('logout', { token: S.token }); } catch (e) {} } S.token = null; ls.set('rl_token', null); clearInterval(_vig); Chat.destroy(); viewLogin(); }
 
 /* ------------------------------ ARRANQUE ------------------------------ */
 async function boot() {
@@ -430,82 +486,112 @@ async function boot() {
   $('#app').innerHTML = `<div style="display:grid;place-items:center;height:100vh"><div class="spin"></div></div>`;
   try {
     const b = await call('bootstrap');
-    Object.assign(S, { gob: b.gobierno, user: b.user, cfg: b.config, roles: b.roles, estados: b.estados, flujo: b.flujo, users: b.users, contactos: b.contactos || [], storage: b.storage, scans: b.scans });
-    S.exps = await call('listExp');
+    Object.assign(S, { gob: b.gobierno, user: b.user, cfg: b.config, roles: b.roles, estados: b.estados, flujo: b.flujo, users: b.users, contactos: b.contactos || [], storage: b.storage, scans: b.scans, exps: b.exps || [], stats: b.stats || null, stFresh: true });
     let h = '';
     if (!VIA_GAS) h = location.hash; else await new Promise(r => google.script.url.getLocation(l => { h = l.hash ? '#' + l.hash : ''; r(); }));
     const m = h.match(/exp=([\w-]+)/);
     m ? go('exp', m[1]) : go('panel');
+    Chat.init(); vigilar();
   } catch (e) { if (S.token) { toast(e.message, 'err'); } viewLogin(); }
 }
+/* Cada minuto comprueba si a esta persona le ha llegado trabajo nuevo */
+let _vig = null, _avisadas = null;
+function vigilar() {
+  clearInterval(_vig);
+  const marca = () => { const t = misTareas(); document.title = (t.length ? '(' + t.length + ') ' : '') + 'Registro · ' + (S.cfg.nombreOficina || 'Oficina de la Lusofonía'); return t; };
+  _avisadas = new Set(marca().map(e => e.id + e.estado));
+  _vig = setInterval(async () => {
+    if (!S.token || document.hidden || $('#wed') || $('.ov')) return;
+    try {
+      const r = await call('tasks'); S.exps = r.exps; S.scans = r.scans; S.storage = r.storage;
+      const t = marca(), nuevas = t.filter(e => !_avisadas.has(e.id + e.estado));
+      nuevas.forEach(e => { _avisadas.add(e.id + e.estado); toast('Le toca a usted: ' + nref(e) + ' · ' + e.asunto.slice(0, 60)); });
+      if (nuevas.length && ['panel', 'tareas'].includes(S.view)) go(S.view, S.arg);
+      else { const c = $('.nav .cnt'); const n = $$('.nav').find(x => /tareas/.test(x.getAttribute('onclick'))); if (n) { const k = n.querySelector('.cnt'); if (t.length) { if (k) k.textContent = t.length; else n.insertAdjacentHTML('beforeend', `<span class="cnt">${t.length}</span>`); } else if (k) k.remove(); } }
+    } catch (e) {}
+  }, 60000);
+}
+window.addEventListener('hashchange', () => { const m = location.hash.match(/exp=([\w-]+)/); if (m && S.user && (!S.cur || S.cur.id !== m[1] || S.view !== 'exp')) go('exp', m[1]); });
 
 /* ------------------------------ SHELL ------------------------------ */
 const NAV = [
-  ['panel', 'home', 'Panel'], ['tareas', 'tasks', 'Mis tareas'], ['expedientes', 'folder', 'Expedientes'], ['escaneos', 'scan', 'Escaneos recibidos'],
-  ['informes', 'chart', 'Informes y libro'], ['contactos', 'book', 'Directorio'], ['ajustes', 'settings', 'Ajustes']
+  ['panel', 'home', 'Panel'], ['tareas', 'tasks', 'Mis tareas'], ['entradas', 'inbox', 'Registro de entrada'], ['salidas', 'send', 'Registro de salida'], ['escaneos', 'scan', 'Escaneos recibidos'],
+  ['informes', 'chart', 'Informes y libros'], ['contactos', 'book', 'Directorio'], ['papelera', 'trash', 'Papelera'], ['ajustes', 'settings', 'Ajustes']
 ];
-const TITLES = { panel: 'Panel de la Oficina', tareas: 'Mis tareas', expedientes: 'Expedientes', escaneos: 'Escaneos recibidos', informes: 'Informes y libro de registro', contactos: 'Directorio de contactos', ajustes: 'Ajustes', nueva: 'Nueva entrada', exp: 'Expediente' };
+const TITLES = { panel: 'Panel de la Oficina', tareas: 'Mis tareas', expedientes: 'Todos los expedientes', entradas: 'Registro de entrada', salidas: 'Registro de salida', escaneos: 'Escaneos recibidos', informes: 'Informes, libros y copias', contactos: 'Directorio de contactos', ajustes: 'Ajustes', nueva: 'Registrar entrada', salida: 'Nueva salida', exp: 'Expediente', papelera: 'Papelera de expedientes' };
+function memoBanner() {
+  const st = S.storage || {};
+  if ((st.pct || 0) < 90 || !esSec()) return '';
+  return `<div class="memo">${ic('alert')}<span>Memoria casi llena: ${st.pct} % usado (${size(st.used)} de ${size(st.limit)}).</span><button class="btn sm" onclick="App.backup()">${ic('download')} Memoria llena · Descargar el archivo</button></div>`;
+}
 function shell(content) {
   const u = S.user, t = misTareas().length;
-  const navs = NAV.filter(n => n[0] !== 'ajustes' || isTit());
+  const navs = NAV.filter(n => (n[0] !== 'ajustes' || isTit()) && (n[0] !== 'papelera' || esSec()));
   return `${DEMO ? '<div class="demo">Vista previa del diseño con datos de ejemplo</div>' : ''}
   <div class="shell"><aside class="side" id="side">
     <div class="brand emblem">${seal(44)}<div><small>MAECID · Guinea Ecuatorial</small><strong style="color:#fff">${esc(S.cfg.nombreOficina || 'Oficina de la Lusofonía')}</strong></div></div>
     <div class="flag" style="margin:0 18px 8px;border-radius:2px"></div>
-    ${u.rol !== 'CONSULTA' ? `<button class="newbtn" onclick="App.go('nueva')">${ic('plus')} Registrar entrada</button>` : ''}
+    ${esSec() ? `<button class="newbtn" onclick="App.go('nueva')">${ic('plus')} Registrar entrada</button><button class="newbtn" style="background:rgba(255,255,255,.1);color:#fff;box-shadow:none;margin-top:8px" onclick="App.go('salida')">${ic('send')} Nueva salida</button>` : ''}
     <nav><div class="navl">Trabajo</div>
-      ${navs.slice(0, 4).map(n => navBtn(n, n[0] === 'tareas' ? t : n[0] === 'escaneos' ? S.scans : 0)).join('')}
-      <div class="navl">Oficina</div>${navs.slice(4).map(n => navBtn(n)).join('')}
+      ${navs.slice(0, 5).map(n => navBtn(n, n[0] === 'tareas' ? t : n[0] === 'escaneos' ? S.scans : 0)).join('')}
+      <div class="navl">Oficina</div>${navs.slice(5).map(n => navBtn(n)).join('')}
     </nav>
     <div class="me" style="cursor:pointer" onclick="if(event.target.closest('button'))return;App.profile()" title="Mi perfil">${avatar(u)}<div style="min-width:0"><div class="n">${esc(u.nombre)}</div><div class="r">${esc(u.rolLabel)}</div></div>
       <button title="Salir" onclick="App.logout()">${ic('logout')}</button></div>
   </aside>
-  <div class="main"><div class="top"><button class="burger" onclick="$('#side').classList.toggle('open')">${ic('menu')}</button>
+  <div class="main">${memoBanner()}<div class="top"><button class="burger" onclick="$('#side').classList.toggle('open')">${ic('menu')}</button>
     <div><div class="crumb">${esc(S.cfg.nombreOficina || 'Oficina de la Lusofonía')}</div><h1>${esc(TITLES[S.view] || '')}</h1></div>
-    <div class="srch">${ic('search')}<input placeholder="Buscar nº, asunto, organismo, palabra clave…" value="${esc(S.f.q)}" onkeydown="if(event.key==='Enter'){S.f.q=this.value;App.go('expedientes')}"></div>
+    <div class="srch">${ic('search')}<input placeholder="Buscar nº (78/026), asunto, organismo…" value="${esc(S.f.q)}" onkeydown="if(event.key==='Enter'){S.f.q=this.value;S.f.sentido='';App.go('expedientes')}"></div>
   </div><div class="page" id="page">${content}</div></div></div>
-  <div class="bnav">${[['panel', 'home', 'Panel'], ['tareas', 'tasks', 'Tareas'], ['nueva', 'plus', 'Registrar'], ['expedientes', 'folder', 'Expedientes'], ['escaneos', 'scan', 'Escaneos']]
-    .map(n => `<button class="${S.view === n[0] ? 'on' : ''}" onclick="App.go('${n[0]}')">${ic(n[1])}${n[2]}</button>`).join('')}</div>`;
+  <div class="bnav">${[['panel', 'home', 'Panel'], ['tareas', 'tasks', 'Tareas' + (t ? ' (' + t + ')' : '')]].concat(esSec() ? [['nueva', 'plus', 'Registrar']] : []).concat([['entradas', 'inbox', 'Registro'], ['_menu', 'menu', 'Más']])
+    .map(n => `<button class="${S.view === n[0] ? 'on' : ''}" onclick="${n[0] === '_menu' ? "$('#side').classList.add('open')" : `App.go('${n[0]}')`}">${ic(n[1])}${n[2]}</button>`).join('')}</div>`;
 }
-function navBtn(n, cnt) { return `<button class="nav ${S.view === n[0] || (n[0] === 'expedientes' && S.view === 'exp') ? 'on' : ''}" onclick="App.go('${n[0]}')">${ic(n[1])}<span>${n[2]}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}</button>`; }
+function navBtn(n, cnt) {
+  const on = S.view === n[0] || (S.view === 'exp' && S.cur && n[0] === (S.cur.sentido === 'SALIDA' ? 'salidas' : 'entradas')) || (S.view === 'expedientes' && n[0] === 'entradas');
+  return `<button class="nav ${on ? 'on' : ''}" onclick="App.go('${n[0]}')">${ic(n[1])}<span>${n[2]}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
+}
 
 async function go(view, arg) {
   if (view === 'exp' && (!S.cur || S.cur.id !== arg)) S.tab = 'resumen';
   S.view = view; S.arg = arg;
   const side = $('#side'); side && side.classList.remove('open');
   if (VIA_GAS) google.script.history.replace(null, null, view === 'exp' ? 'exp=' + arg : ''); else history.replaceState(null, '', view === 'exp' ? '#exp=' + arg : '#');
-  const V = { panel: vPanel, tareas: vTareas, expedientes: vExps, exp: vExp, nueva: vNueva, escaneos: vScans, informes: vInformes, contactos: vContactos, ajustes: vAjustes };
+  if (view === 'entradas') S.f.sentido = 'ENTRADA'; else if (view === 'salidas') S.f.sentido = 'SALIDA';
+  const V = { panel: vPanel, tareas: vTareas, expedientes: vExps, entradas: vExps, salidas: vExps, exp: vExp, nueva: vNueva, salida: vSalida, escaneos: vScans, informes: vInformes, contactos: vContactos, ajustes: vAjustes, papelera: vPapelera };
   $('#app').innerHTML = shell(`<div class="card card-b"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`);
   window.scrollTo(0, 0);
-  try { const html = await (V[view] || vPanel)(arg); if (S.view === view) { $('#app').innerHTML = shell(html); after(view); } }
+  try { const html = await (V[view] || vPanel)(arg); if (S.view === view) { $('#app').innerHTML = shell(html); after(view); } Chat.ctx(); }
   catch (e) { toast(e.message, 'err'); }
 }
-function after(view) { if (view === 'nueva') bindNueva(); if (view === 'exp') bindExp(); }
+function after(view) { if (view === 'nueva' || view === 'salida') bindNueva(); if (view === 'exp') bindExp(); }
 async function refreshList() { S.exps = await call('listExp'); }
 
 /* ------------------------------ PANEL ------------------------------ */
 async function vPanel() {
-  const st = S.stats = await call('stats');
+  const st = S.stFresh && S.stats ? S.stats : (S.stats = await call('stats')); S.stFresh = false; S.storage = st.storage || S.storage;
   const h = new Date().getHours(), sal = h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
   const trato = /embajador/i.test(S.user.rolLabel) ? 'Embajador' : S.user.nombre.split(' ')[0];
   const tareas = misTareas();
   const venc = S.exps.filter(e => e.plazo && e.estado !== 'ARCHIVADO' && !e.fechaSalida && daysTo(e.plazo) <= 3).sort((a, b) => a.plazo.localeCompare(b.plazo));
   const sto = st.storage || {};
   return `<div class="hero" style="background-image:linear-gradient(90deg,#0A2350 0%,rgba(10,35,80,.94) 42%,rgba(10,35,80,.35) 100%),url(${IMG.edificio})"><div><div class="d">${new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div><h2>${sal}, ${esc(trato)}</h2><p>${tareas.length ? `Tiene <b style="color:#fff">${tareas.length}</b> ${tareas.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}${st.vencidos ? ` · <b style="color:#FFB4AB">${st.vencidos} ${st.vencidos === 1 ? 'plazo vencido' : 'plazos vencidos'}</b>` : ''}` : 'No tiene tareas pendientes.'}</p></div>
-    <div class="sp row">${S.user.rol !== 'CONSULTA' ? `<button class="btn wh" onclick="App.go('nueva')">${ic('plus')} Registrar entrada</button>` : ''}</div></div>
-  <div class="pipe">${ORDEN.map(k => `<div class="stg" style="color:${COLORS[k]}" onclick="S.f.estado='${k}';App.go('expedientes')"><div class="n">${st.porEstado[k] || 0}</div><div class="l">${esc(estLabel(k))}</div></div>`).join('')}</div>
+    <div class="sp row wrap">${esSec() ? `<button class="btn wh" onclick="App.go('nueva')">${ic('plus')} Registrar entrada</button><button class="btn" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff" onclick="App.go('salida')">${ic('send')} Nueva salida</button>` : ''}</div></div>
+  ${turnoBanner(tareas)}
+  <div class="pipe">${ORDEN.map(k => `<div class="stg" style="color:${COLORS[k]}" onclick="S.f.estado='${k}';S.f.sentido='';App.go('expedientes')"><div class="n">${st.porEstado[k] || 0}</div><div class="l">${esc(estLabel(k))}</div></div>`).join('')}</div>
   <div class="grid g4" style="margin-bottom:18px">
     ${kpi('folder', st.total, 'Expedientes registrados')}${kpi('alert', st.vencidos, 'Plazos vencidos', st.vencidos ? 'var(--bad)' : '')}
     ${kpi('clock', st.tiempoMedio == null ? '—' : st.tiempoMedio + ' d', 'Tiempo medio de respuesta')}${kpi('scan', S.scans, 'Escaneos por asignar')}
   </div>
   <div class="grid g32">
     <div class="card"><div class="card-h">${ic('tasks')}<h3>Mis tareas</h3><button class="btn sm ghost sp" onclick="App.go('tareas')">Ver todas ${ic('arrow')}</button></div>
-      <div class="list">${tareas.slice(0, 7).map(liExp).join('') || `<div class="empty">${ic('check')}<div>Todo al día.</div></div>`}</div></div>
+      <div class="list">${tareas.slice(0, 7).map(liExp).join('') || `<div class="empty">${ic('check')}<div>Todo al día.</div></div>`}</div>
+      ${isTit() && S.exps.some(e => e.estado === 'REVISION_ADJUNTO') ? `<div class="gt">Esperando la primera revisión del Embajador Adjunto · puede adelantarse</div><div class="list">${S.exps.filter(e => e.estado === 'REVISION_ADJUNTO').slice(0, 5).map(liExp).join('')}</div>` : ''}</div>
     <div class="grid" style="align-content:start">
-      <div class="card"><div class="card-h">${ic('clock')}<h3>Plazos</h3></div><div class="list">${venc.slice(0, 5).map(e => `<div class="li" onclick="App.go('exp','${e.id}')"><div style="min-width:0;flex:1"><div class="t">${esc(e.asunto)}</div><div class="m mono">${esc(e.numEntrada)}</div></div>${plazo(e)}</div>`).join('') || '<div class="empty" style="padding:22px">Sin plazos próximos.</div>'}</div></div>
+      <div class="card"><div class="card-h">${ic('clock')}<h3>Plazos</h3></div><div class="list">${venc.slice(0, 5).map(e => `<div class="li" onclick="App.go('exp','${e.id}')"><div style="min-width:0;flex:1"><div class="t">${esc(e.asunto)}</div><div class="m mono">${esc(nref(e))}</div></div>${plazo(e)}</div>`).join('') || '<div class="empty" style="padding:22px">Sin plazos próximos.</div>'}</div></div>
       <div class="card card-b"><div class="row"><b>Almacenamiento</b><span class="sp sm muted">${size(sto.used)} de ${size(sto.limit)}</span></div>
         <div class="gauge"><i style="width:${Math.max(2, sto.pct || 0)}%;background:${(sto.pct || 0) >= 80 ? 'var(--bad)' : (sto.pct || 0) >= 70 ? 'var(--warn)' : 'var(--ok)'}"></i></div>
-        <div class="sm muted">${(sto.pct || 0) >= 70 ? 'Conviene trasladar los años cerrados a la cuenta de archivo.' : 'Espacio suficiente. Se avisará al llegar al 70 %.'}</div></div>
+        <div class="sm muted">${(sto.pct || 0) >= 90 ? 'Memoria casi llena: descargue el archivo y libere espacio.' : (sto.pct || 0) >= 70 ? 'Al llegar al 90 % se le ofrecerá descargar todo el archivo (ZIP + texto) y liberar espacio.' : 'Espacio suficiente (' + (sto.pct || 0) + ' % usado).'}</div>
+        ${esSec() ? `<button class="btn sm ${(sto.pct || 0) >= 90 ? 'd' : 'ghost'}" style="margin-top:10px;padding-left:0" onclick="App.backup()">${ic('download')} ${(sto.pct || 0) >= 90 ? 'Memoria llena · Descargar el archivo' : 'Copia de seguridad (ZIP + TXT)'}</button>` : ''}</div>
     </div>
   </div>
   <div class="card" style="margin-top:18px"><div class="card-h">${ic('history')}<h3>Actividad reciente</h3></div><div class="tl">
@@ -513,9 +599,14 @@ async function vPanel() {
   </div></div>`;
 }
 const kpi = (i, v, l, col) => `<div class="card kpi"><div class="row">${ic(i)}</div><div class="v" style="${col ? 'color:' + col : ''};margin-top:8px">${v}</div><div class="l">${l}</div></div>`;
+function turnoBanner(t) {
+  if (!t.length) return '';
+  const r = S.user.rol, que = r === 'ADJUNTO' ? 'primera revisión' : r === 'TITULAR' ? 'validación final' : 'trabajo';
+  return `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${t.length === 1 ? 'Un expediente espera' : t.length + ' expedientes esperan'} su ${que}: ${t.slice(0, 3).map(e => `<a href="#" onclick="App.go('exp','${e.id}');return false">${esc(nref(e))}</a>`).join(', ')}${t.length > 3 ? '…' : ''}</div></div>`;
+}
 function liExp(e) {
   return `<div class="li" onclick="App.go('exp','${e.id}')">${semDot(e.iaSemaforo)}<div style="min-width:0;flex:1"><div class="t">${esc(e.asunto)}</div>
-    <div class="m"><span class="mono">${esc(e.numEntrada)}</span> · ${esc(e.organismo || '—')}${e.tipoMandato ? ' · ' + esc(e.tipoMandato) : ''}</div></div>
+    <div class="m">${dirB(e)} <span class="mono">${esc(nref(e))}</span> · ${esc(e.sentido === 'SALIDA' ? (e.organismoSalida || e.destinatarioSalida || '—') : (e.organismo || '—'))}${e.tipoMandato ? ' · ' + esc(e.tipoMandato) : ''}</div></div>
     <div class="col" style="align-items:flex-end">${badge(e.estado)}${plazo(e)}</div></div>`;
 }
 
@@ -523,122 +614,170 @@ function liExp(e) {
 async function vTareas() {
   const t = misTareas();
   const grupos = misEstados().map(k => ({ k, l: t.filter(e => e.estado === k) })).filter(g => g.l.length);
-  return `<div class="callout gold" style="margin-bottom:18px">${ic('tasks')}<div>Aquí aparece todo lo que está esperando a <b>${esc(S.user.rolLabel)}</b>. ${S.user.rol === 'SECRETARIA' ? 'Abra cada expediente y pulse el botón de color que aparece abajo.' : ''}</div></div>
+  const adj = isTit() ? S.exps.filter(e => e.estado === 'REVISION_ADJUNTO') : [];
+  const exp = { ADJUNTO: 'Usted hace la <b>primera revisión</b>: corrija el Word en el editor y pulse «Enviar al Embajador» o «Devolver con comentarios». Los demás pasos no le corresponden.',
+    TITULAR: 'Usted hace la <b>validación final</b>. También puede adelantarse a la primera revisión del Adjunto (abajo).', SECRETARIA: 'Abra cada expediente y pulse el botón de color que aparece en la barra.', COORDINADOR: 'Abra cada expediente y pulse el botón de color que aparece en la barra.' }[S.user.rol] || '';
+  return `${turnoBanner(t)}<div class="callout gold" style="margin-bottom:18px">${ic('tasks')}<div>Aquí aparece todo lo que está esperando a <b>${esc(S.user.rolLabel)}</b>. ${exp}</div></div>
   ${grupos.map(g => `<div class="card" style="margin-bottom:16px"><div class="card-h">${badge(g.k)}<span class="muted sm">${g.l.length}</span></div><div class="list">${g.l.map(liExp).join('')}</div></div>`).join('')
-    || `<div class="card empty">${ic('check')}<h3 style="margin:6px 0">Todo al día</h3><div>No hay nada pendiente para usted.</div></div>`}`;
+    || `<div class="card empty" style="margin-bottom:16px">${ic('check')}<h3 style="margin:6px 0">Todo al día</h3><div>No hay nada pendiente para usted.</div></div>`}
+  ${adj.length ? `<div class="card"><div class="card-h">${badge('REVISION_ADJUNTO')}<h3 style="font-size:15px">Esperando al Embajador Adjunto</h3><span class="muted sm sp">Puede hacer usted la primera revisión</span></div><div class="list">${adj.map(liExp).join('')}</div></div>` : ''}`;
 }
 
 /* ------------------------------ EXPEDIENTES ------------------------------ */
 async function vExps() {
-  await refreshList();
-  const f = S.f, q = (f.q || '').toLowerCase();
+  if (!S._expsFresh) await refreshList(); S._expsFresh = false;
+  const f = S.f, q = (f.q || '').toLowerCase().trim(), sal = f.sentido === 'SALIDA';
   const anios = [...new Set(S.exps.map(e => e.anio))].sort().reverse();
-  const l = S.exps.filter(e => (!f.estado || e.estado === f.estado) && (!f.anio || e.anio === f.anio) && (!f.ambito || e.ambito === f.ambito)
-    && (!q || [e.numEntrada, e.asunto, e.organismo, e.pais, e.numDocumento, e.palabrasClave, e.remitente, e.numSalidaMinisterio, e.resumenCorto].join(' ').toLowerCase().includes(q)));
-  return `<div class="card"><div class="filters">
-    <div class="fchips"><span class="fchip ${!f.estado ? 'on' : ''}" onclick="S.f.estado='';App.go('expedientes')">Todos</span>
-    ${ORDEN.map(k => `<span class="fchip ${f.estado === k ? 'on' : ''}" onclick="S.f.estado='${k}';App.go('expedientes')">${esc(estLabel(k))}</span>`).join('')}</div>
+  const l = S.exps.filter(e => (!f.sentido || (e.sentido || 'ENTRADA') === f.sentido || (sal && e.numSalidaOficina)) && (!f.estado || e.estado === f.estado) && (!f.anio || e.anio === f.anio) && (!f.ambito || e.ambito === f.ambito)
+    && (!q || [e.numEntrada, e.numSalidaOficina, e.asunto, e.organismo, e.organismoSalida, e.destinatarioSalida, e.pais, e.numDocumento, e.palabrasClave, e.remitente, e.numSalidaMinisterio, e.resumenCorto].join(' ').toLowerCase().includes(q)))
+    .sort((x, y) => sal ? (String(y.fechaSalidaOficina || y.creado)).localeCompare(String(x.fechaSalidaOficina || x.creado)) : String(y.creado).localeCompare(String(x.creado)));
+  const go = `App.go('${S.view === 'expedientes' ? 'expedientes' : sal ? 'salidas' : 'entradas'}')`;
+  return `${f.sentido ? `<div class="row wrap" style="margin-bottom:14px"><div class="callout ${sal ? '' : 'gold'}" style="flex:1;min-width:260px">${ic(sal ? 'send' : 'inbox')}<div>${sal ? 'Libro de <b>salida</b> de la Oficina: los escritos por iniciativa propia y las respuestas a entradas (reciben su nº de salida, p. ej. <b>12/026</b>, al validarse).' : 'Libro de <b>entrada</b> de la Oficina: cada documento recibido con su nº de entrada (p. ej. <b>78/026</b>) y su decreto.'}</div></div>
+    ${esSec() ? `<button class="btn p" onclick="App.go('${sal ? 'salida' : 'nueva'}')">${ic(sal ? 'send' : 'plus')} ${sal ? 'Nueva salida' : 'Registrar entrada'}</button>` : ''}</div>` : ''}
+  <div class="card"><div class="filters">
+    <div class="fchips"><span class="fchip ${!f.estado ? 'on' : ''}" onclick="S.f.estado='';${go}">Todos</span>
+    ${ORDEN.filter(k => !(sal && k === 'REGISTRADO')).map(k => `<span class="fchip ${f.estado === k ? 'on' : ''}" onclick="S.f.estado='${k}';${go}">${esc(estLabel(k))}</span>`).join('')}</div>
   </div><div class="filters">
-    <div style="position:relative;flex:1;min-width:200px">${ic('search').replace('class="ic', 'style="position:absolute;left:11px;top:10px;color:#94a3b8" class="ic')}<input class="f" style="width:100%;padding-left:36px" placeholder="Buscar…" value="${esc(f.q)}" onkeydown="if(event.key==='Enter'){S.f.q=this.value;App.go('expedientes')}"></div>
-    <select class="f" onchange="S.f.anio=this.value;App.go('expedientes')"><option value="">Todos los años</option>${anios.map(a => `<option ${f.anio === a ? 'selected' : ''}>${a}</option>`).join('')}</select>
-    <select class="f" onchange="S.f.ambito=this.value;App.go('expedientes')"><option value="">Todos los ámbitos</option>${OPT.ambito.map(a => `<option ${f.ambito === a ? 'selected' : ''}>${a}</option>`).join('')}</select>
-    ${f.q || f.estado || f.anio || f.ambito ? `<button class="btn sm ghost" onclick="S.f={estado:'',anio:'',ambito:'',q:''};App.go('expedientes')">${ic('x')} Limpiar</button>` : ''}
-    <span class="sm muted sp">${l.length} expedientes</span>
+    <div style="position:relative;flex:1;min-width:200px">${ic('search').replace('class="ic', 'style="position:absolute;left:11px;top:10px;color:#94a3b8" class="ic')}<input class="f" style="width:100%;padding-left:36px" placeholder="Buscar nº (78/026), asunto, organismo…" value="${esc(f.q)}" onkeydown="if(event.key==='Enter'){S.f.q=this.value;${go}}"></div>
+    <select class="f" onchange="S.f.anio=this.value;${go}"><option value="">Todos los años</option>${anios.map(a => `<option ${f.anio === a ? 'selected' : ''}>${a}</option>`).join('')}</select>
+    <select class="f" onchange="S.f.ambito=this.value;${go}"><option value="">Todos los ámbitos</option>${OPT.ambito.map(a => `<option ${f.ambito === a ? 'selected' : ''}>${a}</option>`).join('')}</select>
+    ${f.q || f.estado || f.anio || f.ambito ? `<button class="btn sm ghost" onclick="Object.assign(S.f,{estado:'',anio:'',ambito:'',q:''});${go}">${ic('x')} Limpiar</button>` : ''}
+    <span class="sm muted sp">${l.length} ${l.length === 1 ? 'registro' : 'registros'}</span>
   </div>
-  ${l.length ? `<table class="tbl resp"><thead><tr><th>Nº entrada</th><th>Fecha</th><th>Procedencia</th><th>Asunto</th><th>Mandato</th><th>Estado</th><th>Plazo</th></tr></thead><tbody>
-  ${l.map(e => `<tr class="cl" onclick="App.go('exp','${e.id}')"><td class="mono b" style="color:var(--navy);white-space:nowrap">${esc(e.numEntrada)}<div class="sm muted" style="font-weight:400">${esc(e.numDocumento || '')}</div></td>
-    <td class="sm" style="white-space:nowrap">${fd(e.fechaEntrada)}</td><td><div class="b sm">${esc(e.organismo || '—')}</div><div class="sm muted">${esc(e.pais || '')}</div></td>
+  ${l.length ? `<table class="tbl resp"><thead><tr><th>${sal ? 'Nº salida' : f.sentido ? 'Nº entrada' : 'Nº'}</th><th>Fecha</th><th>${sal ? 'Destinatario' : 'Procedencia'}</th><th>Asunto</th><th>${sal ? 'Origen' : 'Mandato'}</th><th>Estado</th><th>Plazo</th></tr></thead><tbody>
+  ${l.map(e => { const num = sal ? e.numSalidaOficina : nref(e), fec = sal ? (e.fechaSalidaOficina || e.fechaSalida) : (e.fechaEntrada || e.fechaSalidaOficina);
+    return `<tr class="cl" onclick="App.go('exp','${e.id}')"><td class="mono b" style="color:var(--navy);white-space:nowrap">${!f.sentido ? dirB(e) + ' ' : ''}${esc(num || '—')}<div class="sm muted" style="font-weight:400">${sal && e.numEntrada ? 'Resp. a ent. ' + esc(e.numEntrada) : esc(sal ? (e.numSalidaMinisterio ? 'RG ' + e.numSalidaMinisterio : '') : e.numDocumento || '')}</div></td>
+    <td class="sm" style="white-space:nowrap">${fd(fec)}</td><td><div class="b sm">${esc((sal || e.sentido === 'SALIDA' ? (e.organismoSalida || e.destinatarioSalida) : e.organismo) || '—')}</div><div class="sm muted">${esc(e.pais || '')}</div></td>
     <td style="max-width:360px"><div class="row" style="gap:6px;align-items:flex-start">${semDot(e.iaSemaforo)}<span>${esc(e.asunto)}</span></div>
       <div class="row wrap" style="gap:4px;margin-top:5px">${e.ambito ? `<span class="chip">${esc(e.ambito)}</span>` : ''}${e.clasificacion && e.clasificacion !== 'Ordinario' ? `<span class="chip res">${esc(e.clasificacion)}</span>` : ''}${e.urgencia && e.urgencia !== 'Normal' ? `<span class="chip urg">${esc(e.urgencia)}</span>` : ''}</div></td>
-    <td class="sm">${esc(e.tipoMandato || '—')}<div class="muted">${e.decretadoPor ? 'Decreto: ' + esc(e.decretadoPor) : ''}</div></td><td>${badge(e.estado)}</td><td>${plazo(e)}</td></tr>`).join('')}
-  </tbody></table>` : `<div class="empty">${ic('folder')}<div>No hay expedientes con estos filtros.</div></div>`}</div>`;
+    <td class="sm">${sal ? (e.sentido === 'SALIDA' ? 'Iniciativa propia' : 'Respuesta') : esc(e.tipoMandato || '—')}<div class="muted">${!sal && e.decretadoPor ? 'Decreto: ' + esc(e.decretadoPor) : ''}</div></td><td>${badge(e.estado)}</td><td>${plazo(e)}</td></tr>`; }).join('')}
+  </tbody></table>` : `<div class="empty">${ic('folder')}<div>No hay registros con estos filtros.</div></div>`}</div>`;
+}
+async function vPapelera() {
+  const l = await call('listExp', { papelera: true });
+  return `<div class="callout" style="margin-bottom:16px">${ic('trash')}<div>Los expedientes eliminados se guardan aquí y se pueden <b>recuperar</b>. ${isTit() ? 'Usted puede eliminarlos definitivamente: se borran sus documentos y el número queda <b>anulado</b> en el libro (no se reutiliza).' : 'Solo el Embajador Titular puede eliminarlos definitivamente.'}</div></div>
+  <div class="card">${l.length ? l.map(e => `<div class="li" style="cursor:default">${dirB(e)}<div style="min-width:0;flex:1"><div class="t">${esc(nref(e))} · ${esc(e.asunto)}</div><div class="m">Eliminado por ${esc(e.eliminadoPor)} · ${fd(e.eliminadoFecha)} · Motivo: ${esc(e.motivoEliminado || '—')}</div></div>
+    <button class="btn sm" onclick="App.restoreExp('${e.id}')">${ic('undo')} Recuperar</button>${isTit() ? `<button class="btn sm d" onclick="App.purgeExp('${e.id}')">${ic('trash')} Eliminar definitivamente</button>` : ''}</div>`).join('')
+    : `<div class="empty">${ic('trash')}<div>La papelera está vacía.</div></div>`}</div>`;
 }
 
 /* ------------------------------ DETALLE ------------------------------ */
+/* Mismas reglas que el servidor: el Adjunto solo actúa en la primera revisión (o en la validación si se le delega) */
+function delegado(e) { return S.cfg.delegarValidacion === 'SI' || e.delegarValidacion === 'SI'; }
 function acciones(e) {
   const u = S.user, out = [];
+  if (e.eliminado) return out;
   Object.keys(S.flujo).forEach(k => {
     const f = S.flujo[k]; if (!f.de.includes(e.estado)) return;
-    let ok = u.rol === 'TITULAR' || f.roles.includes(u.rol);
-    if (k === 'validar' && u.rol === 'ADJUNTO' && (S.cfg.delegarValidacion === 'SI' || e.delegarValidacion === 'SI')) ok = true;
+    if (k === 'iniciar' && e.sentido === 'SALIDA') return;
+    let ok;
+    if (u.rol === 'ADJUNTO') ok = k === 'validar' ? delegado(e) : (e.estado === 'REVISION_ADJUNTO' && ['enviarTitular', 'devolver'].includes(k));
+    else ok = u.rol === 'TITULAR' || f.roles.includes(u.rol);
     if (ok) out.push(k);
   });
   return out;
 }
 function enviarLabel(e) { return (S.cfg.revisionAdjunto === 'NO' || e.saltarAdjunto === 'SI') ? 'Enviar a validación final' : 'Enviar al Embajador Adjunto'; }
+const REDACCION = ['REGISTRADO', 'EN_REDACCION', 'REVISION_ADJUNTO', 'VALIDACION'];
+function ultimoWord(e) { return e.archivos.filter(x => x.tipo === 'BORRADOR' && fileKind(x.mime, x.nombre) === 'doc' && x.borrado !== 'LIBERADO').sort((x, y) => y.version - x.version)[0]; }
 async function vExp(id) {
   const e = S.cur = await call('getExp', { id });
-  const acts = acciones(e), idx = ORDEN.indexOf(e.estado);
+  const acts = acciones(e), sal = e.sentido === 'SALIDA';
+  const pasos = ORDEN.filter(k => !(sal && k === 'REGISTRADO')), idx = pasos.indexOf(e.estado);
   const resp = (S.estados[e.estado] || {}).resp || [];
   const quien = resp.map(r => S.roles[r]).join(', ');
-  const nDocs = e.archivos.length;
-  return `<div class="row" style="margin-bottom:14px"><button class="btn sm ghost" onclick="App.go('expedientes')">${ic('back')} Expedientes</button></div>
+  const miTurno = resp.includes(S.user.rol) || (isTit() && e.estado === 'REVISION_ADJUNTO');
+  const nDocs = e.archivos.length, ub = ultimoWord(e);
+  const puedeDocs = e.puedeDocs !== false && S.user.rol !== 'CONSULTA';
+  let who;
+  if (e.eliminado) who = `<b style="color:var(--bad)">En la papelera</b> · eliminado por ${esc(e.eliminadoPor)} (${esc(e.motivoEliminado || '')})`;
+  else if (e.estado === 'ARCHIVADO') who = 'Expediente cerrado y archivado.';
+  else if (S.user.rol === 'ADJUNTO' && e.estado !== 'REVISION_ADJUNTO' && !(e.estado === 'VALIDACION' && delegado(e))) who = `Está en <b>${esc(estLabel(e.estado))}</b>. ${ORDEN.indexOf(e.estado) < 2 ? 'Le llegará cuando pase a su primera revisión (recibirá un aviso).' : 'Su primera revisión ya terminó.'}`;
+  else who = miTurno ? `<b style="color:#8A5A00">Le toca a usted</b> · ${esc(estLabel(e.estado))}` : `Ahora le toca a: <b>${esc(quien || '—')}</b>`;
+  const menu = [
+    `<button onclick="App.caratula()">${ic('print')} Imprimir carátula del expediente</button>`,
+    !sal ? `<button onclick="App.etiqueta()">${ic('stamp')} Imprimir sello de registro de entrada</button>` : '',
+    esSec() && !e.eliminado ? `<button class="d" onclick="App.delExp()">${ic('trash')} Eliminar expediente…</button>` : '',
+    e.eliminado && esSec() ? `<button onclick="App.restoreExp('${e.id}')">${ic('undo')} Recuperar de la papelera</button>` : ''
+  ].join('');
+  const bWord = (() => {
+    if (S.user.rol === 'CONSULTA' || e.eliminado || !REDACCION.includes(e.estado)) return '';
+    let h = '';
+    if (ub) h += puedeDocs ? `<button class="btn" onclick="App.editor('${ub.fileId}')">${ic('edit')} Abrir el Word en el editor</button>` : `<button class="btn" onclick="App.editor('${ub.fileId}')">${ic('eye')} Ver el Word</button>`;
+    if (puedeDocs && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) && !ub) h += `<button class="btn g" onclick="App.nuevoBorrador()">${ic('pen')} Redactar la respuesta</button>`;
+    if (puedeDocs) h += `<button class="btn" onclick="App.subirWord()">${ic('upload')} Subir Word${ub ? ' (nueva versión)' : ''}</button>`;
+    return h;
+  })();
+  return `<div class="row" style="margin-bottom:14px"><button class="btn sm ghost" onclick="App.go('${sal ? 'salidas' : 'entradas'}')">${ic('back')} ${sal ? 'Registro de salida' : 'Registro de entrada'}</button></div>
+  ${miTurno && !e.eliminado && e.estado !== 'ARCHIVADO' ? `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${S.user.rol === 'ADJUNTO' ? 'Haga la primera revisión del Word y pulse «Enviar al Embajador» o «Devolver con comentarios».' : isTit() && e.estado === 'VALIDACION' ? 'Revise y valide el documento para que se pueda imprimir.' : isTit() && e.estado === 'REVISION_ADJUNTO' ? 'Está en la revisión del Adjunto: puede adelantarse con «Saltar al Adjunto y revisar yo».' : 'Use los botones de la barra de abajo.'}</div></div>` : ''}
   <div class="card">
-    <div class="dhead"><div style="flex:1;min-width:280px">
-      <div class="row wrap"><span class="dnum">${esc(e.numEntrada)}</span>${badge(e.estado)}${e.clasificacion && e.clasificacion !== 'Ordinario' ? `<span class="chip res">${ic('shield')} ${esc(e.clasificacion)}</span>` : ''}${e.urgencia && e.urgencia !== 'Normal' ? `<span class="chip urg">${esc(e.urgencia)}</span>` : ''}${plazo(e)}</div>
+    <div class="dhead"><div style="flex:1;min-width:260px">
+      <div class="nums">${e.numEntrada ? `<div class="numbox"><small>Nº de entrada</small><b>${esc(e.numEntrada)}</b></div>` : ''}${e.numSalidaOficina ? `<div class="numbox"><small>Nº de salida</small><b>${esc(e.numSalidaOficina)}</b></div>` : ''}${e.numSalidaMinisterio ? `<div class="numbox"><small>Registro General</small><b>${esc(e.numSalidaMinisterio)}</b></div>` : ''}</div>
+      <div class="row wrap" style="margin-top:8px">${dirB(e)}${badge(e.estado)}${e.clasificacion && e.clasificacion !== 'Ordinario' ? `<span class="chip res">${ic('shield')} ${esc(e.clasificacion)}</span>` : ''}${e.urgencia && e.urgencia !== 'Normal' ? `<span class="chip urg">${esc(e.urgencia)}</span>` : ''}${plazo(e)}</div>
       <h2>${esc(e.asunto)}</h2>
-      <div class="meta"><span><b>${esc(e.tipoDocumento || 'Documento')}</b> ${e.numDocumento ? 'nº ' + esc(e.numDocumento) : ''}</span><span>de <b>${esc(e.organismo || '—')}</b>${e.pais ? ' (' + esc(e.pais) + ')' : ''}</span>
-      <span>Documento: <b>${fd(e.fechaDocumento)}</b></span><span>Entrada en la Oficina: <b>${fd(e.fechaEntrada)}</b></span>${e.numSalidaMinisterio ? `<span>Salida: <b class="mono">${esc(e.numSalidaMinisterio)}</b></span>` : ''}</div>
-    </div>${S.user.rol !== 'CONSULTA' ? `<button class="btn sm" onclick="App.editExp()">${ic('edit')} Editar datos</button>` : ''}</div>
-    <div class="steps">${ORDEN.map((k, i) => `<div class="st ${i < idx ? 'done' : i === idx ? 'cur' : ''}"><div class="c">${i < idx ? '✓' : i + 1}</div>${esc(estLabel(k))}</div>`).join('')}</div>
-    <div class="actbar"><span class="who">${e.estado === 'ARCHIVADO' ? 'Expediente cerrado y archivado.' : `Ahora le toca a: <b>${esc(quien || '—')}</b>`}</span>
-      ${(() => { const ub = e.archivos.filter(x => x.tipo === 'BORRADOR' && fileKind(x.mime, x.nombre) === 'doc').sort((x, y) => y.version - x.version)[0];
-        if (S.user.rol === 'CONSULTA' || !['EN_REDACCION', 'REVISION_ADJUNTO', 'VALIDACION'].includes(e.estado)) return '';
-        return ub ? `<button class="btn" onclick="App.editor('${ub.fileId}')">${ic('edit')} Abrir el Word en el editor</button>` : (e.estado === 'EN_REDACCION' ? `<button class="btn g" onclick="App.nuevoBorrador()">${ic('pen')} Redactar la respuesta</button>` : ''); })()}
+      <div class="meta">${sal ? `<span>Para <b>${esc(e.destinatarioSalida || '—')}</b>${e.organismoSalida ? ' · ' + esc(e.organismoSalida) : ''}</span><span>Salida de la Oficina: <b>${fd(e.fechaSalidaOficina)}</b></span>`
+        : `<span><b>${esc(e.tipoDocumento || 'Documento')}</b> ${e.numDocumento ? 'nº ' + esc(e.numDocumento) : ''}</span><span>de <b>${esc(e.organismo || '—')}</b>${e.pais ? ' (' + esc(e.pais) + ')' : ''}</span>
+      <span>Documento: <b>${fd(e.fechaDocumento)}</b></span><span>Entrada en la Oficina: <b>${fd(e.fechaEntrada)}</b></span>`}</div>
+    </div><div class="row" style="align-items:flex-start">${S.user.rol !== 'CONSULTA' && !e.eliminado && (esSec() || miTurno) ? `<button class="btn sm" onclick="App.editExp()">${ic('edit')} Editar datos</button>` : ''}
+      <div class="menu" id="xmenu"><button class="btn sm" onclick="event.stopPropagation();$('#xmenu').classList.toggle('open')">Más ▾</button><div class="menu-l">${menu}</div></div></div></div>
+    <div class="steps">${pasos.map((k, i) => `<div class="st ${i < idx ? 'done' : i === idx ? 'cur' : ''}"><div class="c">${i < idx ? '✓' : i + 1}</div>${esc(estLabel(k))}</div>`).join('')}</div>
+    <div class="actbar"><span class="who">${who}</span>${bWord}
       ${acts.map(k => { const a = ACC[k]; const l = k === 'enviarRevision' ? enviarLabel(e) : a.l; return `<button class="btn ${a.c}" onclick="App.act('${k}')">${ic(a.i)} ${esc(l)}</button>`; }).join('')}
     </div>
   </div>
-  <div class="tabs">${[['resumen', 'file', 'Datos'], ['docs', 'folder', 'Documentos', nDocs], ['ia', 'ai', 'Revisión IA'], ['hist', 'history', 'Historial', e.historial.length]]
+  <div class="tabs">${[['resumen', 'file', 'Datos'], ['docs', 'folder', 'Documentos', nDocs], ['ia', 'check', 'Revisión automática'], ['hist', 'history', 'Historial', e.historial.length]]
     .map(t => `<button class="tab ${S.tab === t[0] ? 'on' : ''}" onclick="App.tab('${t[0]}')">${ic(t[1])} ${t[2]}${t[3] ? `<span class="cnt">${t[3]}</span>` : ''}</button>`).join('')}</div>
   <div id="tabc">${tabHtml(e)}</div>`;
 }
+document.addEventListener('click', ev => { if (!ev.target.closest('.menu')) $$('.menu.open').forEach(m => m.classList.remove('open')); });
 function tabHtml(e) { return { resumen: tResumen, docs: tDocs, ia: tIA, hist: tHist }[S.tab](e); }
 function dlRow(k, v) { return `<div><dt>${esc(LBL[k] || k)}</dt><dd>${DATE_F.includes(k) ? fd(v) : esc(v || '—')}</dd></div>`; }
 function tResumen(e) {
   const blk = (t, ks) => `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${t}</h3></div><dl class="dl" style="margin:0">${ks.map(k => dlRow(k, e[k])).join('')}</dl></div>`;
   return `<div class="grid g2" style="align-items:start"><div>
-    <div class="card" style="margin-bottom:16px"><div class="card-h">${ic('pen')}<h3>Decreto y mandato</h3></div>
-      <div class="mandato"><div class="k">Decretado por ${esc(e.decretadoPor || '—')} ${e.fechaDecreto ? '· ' + fd(e.fechaDecreto) : ''} · ${esc(e.tipoMandato || '')}</div><p>${esc(e.mandato || 'Sin texto del decreto.')}</p></div>
+    <div class="card" style="margin-bottom:16px"><div class="card-h">${ic('pen')}<h3>${e.sentido === 'SALIDA' ? 'Origen e instrucciones' : 'Decreto y mandato'}</h3></div>
+      <div class="mandato"><div class="k">${e.sentido === 'SALIDA' ? (e.decretadoPor ? 'Ordenado por ' + esc(e.decretadoPor) : 'Iniciativa propia de la Oficina') : 'Decretado por ' + esc(e.decretadoPor || '—')} ${e.fechaDecreto ? '· ' + fd(e.fechaDecreto) : ''} ${e.tipoMandato ? '· ' + esc(e.tipoMandato) : ''}</div><p>${esc(e.mandato || (e.sentido === 'SALIDA' ? 'Sin instrucciones.' : 'Sin texto del decreto.'))}</p></div>
       <dl class="dl" style="margin:0">${dlRow('plazo', e.plazo)}${dlRow('antecedentes', e.antecedentes)}</dl></div>
     <div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Contenido</h3></div><div class="card-b"><p style="margin:0 0 10px;white-space:pre-wrap">${esc(e.resumen || 'Sin resumen.')}</p>
       <div class="row wrap" style="gap:6px">${String(e.palabrasClave || '').split(',').filter(x => x.trim()).map(x => `<span class="chip">${esc(x.trim())}</span>`).join('')}</div></div></div>
-    ${blk('Procedencia', ['organismo', 'pais', 'remitente', 'cargoRemitente', 'medioLlegada', 'idioma'])}
+    ${e.sentido === 'SALIDA' ? blk('Destinatario', ['destinatarioSalida', 'organismoSalida', 'pais', 'idioma']) : blk('Procedencia', ['organismo', 'pais', 'remitente', 'cargoRemitente', 'medioLlegada', 'idioma'])}
   </div><div>
-    ${blk('Registro', ['numEntrada', 'fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'ambito', 'clasificacion', 'urgencia', 'numPaginas', 'numAnexos'])}
-    ${blk('Firma, salida y archivo', ['firmante', 'fechaFirma', 'numSalidaMinisterio', 'fechaSalida', 'destinatarioSalida', 'organismoSalida', 'medioEnvio', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGDestino', 'copiaDGFecha'])}
+    ${e.sentido === 'SALIDA' ? blk('Registro de salida', ['numSalidaOficina', 'fechaSalidaOficina', 'tipoDocumento', 'ambito', 'clasificacion', 'urgencia']) : blk('Registro de entrada', ['numEntrada', 'fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'ambito', 'clasificacion', 'urgencia', 'numPaginas', 'numAnexos'])}
+    ${blk('Firma, salida y archivo', (e.sentido === 'SALIDA' ? [] : ['numSalidaOficina', 'fechaSalidaOficina']).concat(['firmante', 'fechaFirma', 'numSalidaMinisterio', 'fechaSalida', 'destinatarioSalida', 'organismoSalida', 'medioEnvio', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGDestino', 'copiaDGFecha']).filter((k, i, a) => e.sentido !== 'SALIDA' || !['destinatarioSalida', 'organismoSalida'].includes(k)))}
     ${e.observaciones ? `<div class="card card-b"><b>Observaciones</b><p class="muted" style="white-space:pre-wrap;margin:6px 0 0">${esc(e.observaciones)}</p></div>` : ''}
   </div></div>`;
 }
 function tDocs(e) {
-  const puede = S.user.rol !== 'CONSULTA';
-  const corrige = S.user.rol !== 'CONSULTA';
-  const borrarOk = ['TITULAR', 'COORDINADOR', 'SECRETARIA'].includes(S.user.rol);
+  const puede = e.puedeDocs !== false && S.user.rol !== 'CONSULTA';
+  const borrarOk = puede && (esSec() || S.user.rol === 'ADJUNTO');
   const groups = Object.keys(TIPOS).map(t => ({ t, l: e.archivos.filter(a => a.tipo === t).sort((a, b) => (+b.version) - (+a.version) || String(b.fecha).localeCompare(a.fecha)) })).filter(g => g.l.length);
   const defTipo = { REGISTRADO: 'ENTRADA', EN_REDACCION: 'BORRADOR', REVISION_ADJUNTO: 'BORRADOR', VALIDACION: 'BORRADOR', EN_FIRMA: 'FIRMADO', FIRMADO: 'FIRMADO', ENVIADO: 'ACUSE' }[e.estado] || 'ANEXO';
-  return `<div class="grid g32" style="align-items:start"><div class="card">${groups.map(g => `<div class="gt">${esc(TIPOS[g.t])}</div>${g.l.map((a, i) => `<div class="doc">${fileIcon(a.mime, a.nombre)}
-      <div style="min-width:0"><div class="nm">${esc(a.nombre)} ${g.t === 'BORRADOR' && i === 0 ? '<span class="chip" style="background:#E8F6EC;color:var(--ok)">Última versión</span>' : ''}</div>
+  return `<div class="grid g32" style="align-items:start"><div class="card">${groups.map(g => `<div class="gt">${esc(TIPOS[g.t])}</div>${g.l.map((a, i) => { const lib = a.borrado === 'LIBERADO', k = fileKind(a.mime, a.nombre);
+    return `<div class="doc">${lib ? '<div class="fi oth">TXT</div>' : fileIcon(a.mime, a.nombre)}
+      <div style="min-width:0;flex:1"><div class="nm">${esc(a.nombre)} ${g.t === 'BORRADOR' && i === 0 ? '<span class="chip" style="background:#E8F6EC;color:var(--ok)">Última versión</span>' : ''}${lib ? '<span class="chip">Original descargado · se conserva el texto</span>' : ''}</div>
       <div class="sm muted">${g.t === 'BORRADOR' ? 'v' + esc(a.version) + ' · ' : ''}${size(a.tamano)} · ${esc(a.subidoPor)} · ${fd(a.fecha)}${a.nota ? ' · ' + esc(a.nota) : ''}</div></div>
       <div class="acts"><button class="btn sm" onclick="App.view('${a.fileId}')">${ic('eye')} Ver</button>
-      ${corrige && fileKind(a.mime, a.nombre) === 'doc' && ['BORRADOR'].includes(g.t) && i === 0 ? `<button class="btn sm p" onclick="App.editor('${a.fileId}')">${ic('edit')} Abrir en el editor</button>` : ''}
-      ${g.t === 'IMPRIMIR' ? `<button class="btn sm g" onclick="App.view('${a.fileId}',true)">${ic('print')} Imprimir</button>` : ''}
+      ${!lib && k === 'doc' && g.t === 'BORRADOR' && i === 0 && REDACCION.includes(e.estado) ? `<button class="btn sm p" onclick="App.editor('${a.fileId}')">${ic('edit')} ${puede ? 'Editor' : 'Ver en el editor'}</button>` : ''}
+      ${!lib && (k === 'pdf' || k === 'doc' || k === 'img') ? `<button class="btn sm ${g.t === 'IMPRIMIR' ? 'g' : ''}" onclick="App.print('${a.fileId}')">${ic('print')} Imprimir</button>` : ''}
       <button class="btn sm ghost" title="Descargar" onclick="App.download('${a.fileId}')">${ic('download')}</button>
-      ${borrarOk ? `<button class="btn sm ghost d" title="Eliminar" onclick="App.delFile('${a.id}')">${ic('trash')}</button>` : ''}</div></div>`).join('')}`).join('')
+      ${borrarOk && !lib && (S.user.rol !== 'ADJUNTO' || g.t === 'BORRADOR') ? `<button class="btn sm d" title="Eliminar este documento" onclick="App.delFile('${a.id}')">${ic('trash')} Eliminar</button>` : ''}</div></div>`; }).join('')}`).join('')
     || `<div class="empty">${ic('file')}<div>Todavía no hay documentos en este expediente.</div></div>`}</div>
-  ${puede ? `<div class="card card-b">${['REGISTRADO', 'EN_REDACCION'].includes(e.estado) && S.user.rol !== 'CONSULTA' ? `<button class="btn g" style="width:100%;justify-content:center;padding:12px;margin-bottom:16px" onclick="App.nuevoBorrador()">${ic('pen')} Redactar o subir la respuesta</button>` : ''}<h3 style="font-size:16px;margin-bottom:12px">Añadir documento</h3>
-    <div class="fld s6" style="margin-bottom:12px"><label>¿Qué documento es?</label><select id="uptipo">${Object.keys(TIPOS).filter(t => !['VALIDADO', 'IMPRIMIR'].includes(t)).map(t => `<option value="${t}" ${t === defTipo ? 'selected' : ''}>${esc(TIPOS[t])}</option>`).join('')}</select></div>
+  ${puede ? `<div class="card card-b">${REDACCION.includes(e.estado) ? `<button class="btn g" style="width:100%;justify-content:center;padding:12px;margin-bottom:10px" onclick="App.nuevoBorrador()">${ic('pen')} Redactar la respuesta</button>
+    <button class="btn" style="width:100%;justify-content:center;padding:11px;margin-bottom:16px" onclick="App.subirWord()">${ic('upload')} Subir Word redactado fuera (.docx, .doc, .odt, .rtf, PDF)</button>` : ''}<h3 style="font-size:16px;margin-bottom:12px">Añadir documento</h3>
+    <div class="fld s6" style="margin-bottom:12px"><label>¿Qué documento es?</label><select id="uptipo">${Object.keys(TIPOS).filter(t => !['VALIDADO', 'IMPRIMIR'].includes(t) && (S.user.rol !== 'ADJUNTO' || t === 'BORRADOR' || t === 'ANEXO')).map(t => `<option value="${t}" ${t === defTipo ? 'selected' : ''}>${esc(TIPOS[t])}</option>`).join('')}</select></div>
     <button class="btn p" style="width:100%;justify-content:center;padding:11px;margin-bottom:10px" onclick="App.escanearA('${e.id}', $('#uptipo').value)">${ic('scan')} Escanear ahora (escáner o cámara)</button>
     <div class="drop" id="drop">${ic('upload')}<div class="b" style="margin-top:6px">Arrastre aquí o pulse para elegir</div><div class="sm">Word, PDF o imagen</div><input type="file" id="upfile" hidden multiple></div>
-    ${S.scans ? `<button class="btn" style="width:100%;justify-content:center;margin-top:10px" onclick="App.pickScan()">${ic('scan')} Elegir de los escaneos recibidos (${S.scans})</button>` : ''}
-    ${S.cfg.geminiKey ? `<div class="callout" style="margin-top:14px">${ic('ai')}<div>Al subir un <b>borrador Word</b>, la IA hace automáticamente la primera corrección según el mandato.</div></div>` : ''}
-  </div>` : ''}</div>`;
+    ${S.scans && esSec() ? `<button class="btn" style="width:100%;justify-content:center;margin-top:10px" onclick="App.pickScan()">${ic('scan')} Elegir de los escaneos recibidos (${S.scans})</button>` : ''}
+    ${S.cfg.geminiKey ? `<div class="callout" style="margin-top:14px">${ic('check')}<div>Al subir un <b>borrador Word</b>, la plataforma hace automáticamente la primera corrección según el mandato.</div></div>` : ''}
+  </div>` : `<div class="card card-b sm muted">${S.user.rol === 'ADJUNTO' ? 'Podrá corregir y subir documentos cuando el expediente llegue a su primera revisión.' : 'Solo consulta.'}</div>`}</div>`;
 }
 function tIA(e) {
   const r = e.iaInforme;
   const ult = e.archivos.filter(a => a.tipo === 'BORRADOR').sort((a, b) => b.version - a.version)[0];
   const puede = S.user.rol !== 'CONSULTA';
-  if (!r) return `<div class="card empty">${ic('ai')}<h3 style="margin:8px 0">Primera corrección con inteligencia artificial</h3>
-    <div style="max-width:520px;margin:0 auto 16px">La IA compara el borrador con el <b>decreto y el mandato</b>, comprueba datos, normas de estilo del MAECID, forma y lengua, y propone correcciones que usted acepta o rechaza.</div>
-    ${ult && puede ? `<button class="btn p" onclick="App.review()">${ic('ai')} Revisar la versión v${esc(ult.version)}</button>` : `<div class="sm">${ult ? '' : 'Suba primero un borrador Word en la pestaña Documentos.'}</div>`}</div>`;
+  if (!r) return `<div class="card empty">${ic('check')}<h3 style="margin:8px 0">Primera corrección automática</h3>
+    <div style="max-width:520px;margin:0 auto 16px">La plataforma compara el borrador con el <b>decreto y el mandato</b>, comprueba datos, normas de estilo del MAECID, forma y lengua, y propone correcciones que usted acepta o rechaza.</div>
+    ${ult && puede ? `<button class="btn p" onclick="App.review()">${ic('check')} Revisar la versión v${esc(ult.version)}</button>` : `<div class="sm">${ult ? '' : 'Suba primero un borrador Word en la pestaña Documentos.'}</div>`}</div>`;
   const s = r.semaforo, desact = ult && String(ult.fileId) !== String(r.fileId);
   const sug = r.sugerencias || [];
   return `${desact ? `<div class="callout gold" style="margin-bottom:14px">${ic('alert')}<div>Esta revisión es de la <b>v${esc(r.version)}</b>, pero ya existe la v${esc(ult.version)}. ${puede ? `<a href="#" onclick="App.review();return false">Revisar la última versión</a>` : ''}</div></div>` : ''}
@@ -646,7 +785,7 @@ function tIA(e) {
     <div style="flex:1;min-width:240px"><div class="row wrap"><h3 style="font-size:20px">${s === 'verde' ? 'Listo para revisión' : s === 'amarillo' ? 'Cumple, con correcciones' : 'Requiere cambios importantes'}</h3>
       <span class="chip" style="${r.cumpleMandato ? 'background:#E8F6EC;color:var(--ok)' : 'background:var(--badbg);color:var(--bad)'}">${r.cumpleMandato ? ic('check') + ' Cumple el mandato' : ic('x') + ' No cumple el mandato'}</span></div>
       <p style="margin:8px 0 4px">${esc(r.valoracion)}</p><div class="sm muted">Revisión de la v${esc(r.version)} · ${fd(r.fecha)} · solicitada por ${esc(r.por || '')}</div></div>
-    ${puede ? `<button class="btn" onclick="App.review()">${ic('ai')} Volver a revisar</button>` : ''}</div>
+    ${puede ? `<button class="btn" onclick="App.review()">${ic('check')} Volver a revisar</button>` : ''}</div>
     ${(r.puntosMandato || []).length ? `<div class="mandato" style="margin-top:0"><div class="k">Sobre el mandato</div>${r.puntosMandato.map(p => `<div style="margin-top:6px">• ${esc(p)}</div>`).join('')}</div>` : ''}
   </div>
   <div class="card" style="margin-top:16px"><div class="card-h">${ic('edit')}<h3>Correcciones propuestas</h3><span class="muted sm">${sug.length}</span>
@@ -684,8 +823,8 @@ async function uploadFiles(files, tipo) {
 }
 async function reload() { const html = await vExp(S.cur.id); $('#app').innerHTML = shell(html); after('exp'); }
 async function review() {
-  const r = await run(() => call('iaReview', { id: S.cur.id }), 'La IA está revisando el borrador según el mandato…');
-  S.cur.iaInforme = r; S.tab = 'ia'; toast('Revisión de la IA terminada'); reload();
+  const r = await run(() => call('iaReview', { id: S.cur.id }), 'Revisando el borrador según el mandato…');
+  S.cur.iaInforme = r; S.tab = 'ia'; toast('Revisión terminada'); reload();
 }
 async function applyIA() {
   const r = S.cur.iaInforme; const items = $$('.sugc').filter(c => c.checked).map(c => r.sugerencias[+c.dataset.i]);
@@ -695,7 +834,7 @@ async function applyIA() {
 }
 
 /* ------------------------------ ACCIONES DE FLUJO ------------------------------ */
-function fld(k, v, span = 'fld', extra = '') {
+function fld(k, v, span = 'fld', extra = '', label) {
   const val = v == null ? '' : v;
   let inp;
   if (OPT[k] && k !== 'pais') inp = `<select name="${k}" ${extra}><option value="">—</option>${OPT[k].map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
@@ -703,12 +842,12 @@ function fld(k, v, span = 'fld', extra = '') {
   else if (DATE_F.includes(k)) inp = `<input type="date" name="${k}" value="${esc(val)}" ${extra}>`;
   else if (['numPaginas', 'numAnexos'].includes(k)) inp = `<input type="number" min="0" name="${k}" value="${esc(val)}" ${extra}>`;
   else { const dl = k === 'pais' ? 'dl-pais' : ['organismo', 'organismoSalida'].includes(k) ? 'dl-org' : k === 'antecedentes' ? 'dl-exp' : k === 'destinatarioSalida' ? 'dl-dest' : ''; inp = `<input name="${k}" value="${esc(val)}" ${dl ? `list="${dl}"` : ''} ${extra}>`; }
-  return `<div class="${span}" data-k="${k}"><label>${esc(LBL[k] || k)}<span class="ia"></span></label>${inp}</div>`;
+  return `<div class="${span}" data-k="${k}"><label>${esc(label || LBL[k] || k)}<span class="ia"></span></label>${inp}</div>`;
 }
 function datalists() {
   const orgs = [...new Set(((S.gob || {}).dep || []).concat(S.exps.map(e => e.organismo)).concat(S.exps.map(e => e.organismoSalida)).concat(S.contactos.map(c => c.organismo)).filter(Boolean))].sort();
   return `<datalist id="dl-pais">${OPT.pais.map(p => `<option value="${esc(p)}">`).join('')}</datalist><datalist id="dl-dest">${((S.gob || {}).cargos || []).map(c => `<option value="${esc(c[0] + ' ' + c[1].replace(/ \(MAECID\)$/, ''))}">${esc(c[2])}</option>`).join('')}</datalist><datalist id="dl-org">${orgs.map(o => `<option value="${esc(o)}">`).join('')}</datalist>
-  <datalist id="dl-exp">${S.exps.slice(0, 300).map(e => `<option value="${esc(e.numEntrada)}">${esc(e.asunto)}</option>`).join('')}</datalist>`;
+  <datalist id="dl-exp">${S.exps.filter(e => e.numEntrada).slice(0, 300).map(e => `<option value="${esc(e.numEntrada)}">${esc(e.asunto)}</option>`).join('')}</datalist>`;
 }
 const collect = root => { const o = {}; $$('[name]', root).forEach(i => { if (i.type === 'radio') { if (i.checked) o[i.name] = i.value; else if (!(i.name in o)) o[i.name] = ''; return; } o[i.name] = i.type === 'checkbox' ? (i.checked ? 'SI' : 'NO') : i.value.trim(); }); return o; };
 function modal(title, body, foot, xl) {
@@ -737,7 +876,7 @@ async function act(k) {
     archivar: 'El original va al Archivo General y la Dirección General recibe una copia.'
   }[k] || '';
   if (!f.datos && !f.comentario && !req) {
-    if (!await ask(label, `¿Confirma <b>${esc(label.toLowerCase())}</b> en el expediente ${esc(e.numEntrada)}?`, label, a.c === 'ghost' ? 'p' : a.c)) return;
+    if (!await ask(label, `¿Confirma <b>${esc(label.toLowerCase())}</b> en el expediente ${esc(nref(e))}?`, label, a.c === 'ghost' ? 'p' : a.c)) return;
     S.cur = await run(() => call('transition', { id: e.id, accion: k }), 'Guardando…');
     toast(label + ' · hecho'); await refreshList(); return reload();
   }
@@ -781,27 +920,48 @@ async function loadPdfJs() {
 }
 const b64bytes = b => { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
 async function viewFile(fileId, printNow) {
+  if (printNow) return printFile(fileId);
   const f = await run(() => call('getFile', { fileId }), 'Abriendo el documento…');
+  const esPdf = /pdf/.test(f.mime);
   modal(esc(f.nombre), `<div class="viewer" id="vw"><div class="spin"></div></div>`,
-    `<button class="btn" onclick="App.download('${fileId}')">${ic('download')} Descargar</button><button class="btn g" id="vprint">${ic('print')} Imprimir</button>`, true);
+    `<button class="btn" onclick="App.download('${fileId}')">${ic('download')} Descargar</button>${esPdf && !f.demo ? `<button class="btn" id="vopen">${ic('eye')} Abrir PDF</button>` : ''}${f.liberado ? '' : `<button class="btn g" id="vprint">${ic('print')} Imprimir</button>`}`, true);
   $('.mdl-b').style.padding = '0';
-  const vw = $('#vw'); const imgs = [];
-  if (/image/.test(f.mime)) { const src = 'data:' + f.mime + ';base64,' + f.base64; vw.innerHTML = `<img src="${src}">`; imgs.push(src); }
-  else if (/pdf/.test(f.mime)) {
+  const vw = $('#vw');
+  if (/image/.test(f.mime)) vw.innerHTML = `<img src="data:${f.mime};base64,${f.base64}">`;
+  else if (/^text\//.test(f.mime)) vw.innerHTML = `<pre style="background:#fff;white-space:pre-wrap;padding:28px;max-width:760px;width:100%;font-family:'Source Serif 4',serif;font-size:14px">${esc(new TextDecoder().decode(b64bytes(f.base64)))}</pre>`;
+  else if (esPdf) {
     if (f.demo) { vw.innerHTML = `<div style="background:#fff;width:min(620px,100%);aspect-ratio:1/1.414;padding:48px;font-family:'Source Serif 4',serif">${f.demo}</div>`; }
     else {
       const lib = await loadPdfJs(); const doc = await lib.getDocument({ data: b64bytes(f.base64) }).promise; vw.innerHTML = '';
-      for (let p = 1; p <= doc.numPages; p++) { const pg = await doc.getPage(p); const vp = pg.getViewport({ scale: 1.6 }); const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; vw.appendChild(c); imgs.push(c.toDataURL('image/jpeg', .9)); }
+      for (let p = 1; p <= doc.numPages; p++) { const pg = await doc.getPage(p); const vp = pg.getViewport({ scale: 1.6 }); const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; vw.appendChild(c); }
     }
   } else vw.innerHTML = `<div style="color:#fff;padding:40px">Vista previa no disponible. Descargue el archivo.</div>`;
-  $('#vprint').onclick = () => printImgs(imgs, f.nombre);
-  if (printNow) setTimeout(() => printImgs(imgs, f.nombre), 300);
+  const vp = $('#vprint'); if (vp) vp.onclick = () => printBlob(f);
+  const vo = $('#vopen'); if (vo) vo.onclick = () => window.open(URL.createObjectURL(new Blob([b64bytes(f.base64)], { type: 'application/pdf' })), '_blank');
 }
-function printImgs(imgs, title) {
-  if (!imgs.length) return window.print();
+/* Imprimir con el diálogo de impresión del sistema (impresora, copias, páginas, doble cara, escala…), igual que desde Adobe */
+async function printFile(fileId) {
+  const f = await run(() => call('getFile', { fileId }), 'Preparando la impresión…');
+  printBlob(f);
+}
+function printBlob(f) {
+  if (f.demo) return toast('En la vista previa no hay archivos reales');
+  const blob = new Blob([b64bytes(f.base64)], { type: f.mime }), url = URL.createObjectURL(blob);
+  if (/image/.test(f.mime)) return printHtml(`<img src="${url}" style="width:100%">`, f.nombre);
+  if (!/pdf/.test(f.mime)) return toast('Este tipo de archivo no se puede imprimir desde aquí. Descárguelo.', 'err');
+  const movil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (movil) { window.open(url, '_blank'); return toast('Se ha abierto el PDF: use el botón Compartir/Imprimir del teléfono.'); }
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+  fr.onload = () => setTimeout(() => {
+    try { fr.contentWindow.focus(); fr.contentWindow.print(); }
+    catch (e) { window.open(url, '_blank'); toast('Se ha abierto el PDF en una pestaña: pulse el icono de la impresora.'); }
+  }, 400);
+  fr.src = url; document.body.appendChild(fr); setTimeout(() => fr.remove(), 600000);
+}
+function printHtml(html, title, css) {
   const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(fr);
-  fr.contentDocument.write(`<html><head><title>${esc(title)}</title><style>@page{size:A4;margin:0}body{margin:0}img{width:100%;display:block;page-break-after:always}</style></head><body>${imgs.map(s => `<img src="${s}">`).join('')}</body></html>`);
-  fr.contentDocument.close(); setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 2000); }, 500);
+  fr.contentDocument.write(`<html><head><meta charset="utf-8"><title>${esc(title || '')}</title><style>@page{size:A4;margin:0}body{margin:0;font-family:Arial,sans-serif}${css || ''}</style></head><body>${html}</body></html>`);
+  fr.contentDocument.close(); setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); }, 600);
 }
 async function download(fileId) {
   const f = await run(() => call('getFile', { fileId, original: true }), 'Preparando la descarga…');
@@ -812,15 +972,36 @@ async function editOnline(fileId) {
   const r = await run(() => call('editUrl', { fileId }), 'Abriendo el Word para corregir…');
   if (r.demo) return toast('En la plataforma real se abrirá el Word en una pestaña nueva para corregir');
   window.open(r.url, '_blank');
-  modal('Corrigiendo en línea', `<div class="callout">${ic('edit')}<div>Se ha abierto el Word en una pestaña nueva. Los cambios se guardan solos en el mismo documento.<br><br>Cuando termine, vuelva aquí y pulse <b>Revisar otra vez con la IA</b> o envíelo a la siguiente revisión.</div></div>`,
-    `<button class="btn" onclick="App.close()">Cerrar</button>${S.cfg.geminiKey ? `<button class="btn p" onclick="App.close();App.review()">${ic('ai')} Revisar otra vez con la IA</button>` : ''}`);
+  modal('Corrigiendo en línea', `<div class="callout">${ic('edit')}<div>Se ha abierto el Word en una pestaña nueva. Los cambios se guardan solos en el mismo documento.<br><br>Cuando termine, vuelva aquí y pulse <b>Revisar otra vez</b> o envíelo a la siguiente revisión.</div></div>`,
+    `<button class="btn" onclick="App.close()">Cerrar</button>${S.cfg.geminiKey ? `<button class="btn p" onclick="App.close();App.review()">${ic('check')} Revisar otra vez</button>` : ''}`);
 }
-async function delFile(id) { if (!await ask('Eliminar documento', '¿Eliminar este documento? Irá a la papelera de Drive.', 'Eliminar', 'd')) return; await run(() => call('deleteFile', { id }), 'Eliminando…'); toast('Documento eliminado'); reload(); }
+async function delFile(id) {
+  const a = S.cur.archivos.find(x => x.id === id) || {};
+  if (!await ask('Eliminar documento', `¿Eliminar <b>${esc(a.nombre || 'este documento')}</b> del expediente ${esc(nref(S.cur))}? Quedará anotado en el historial.`, 'Eliminar', 'd')) return;
+  await run(() => call('deleteFile', { id }), 'Eliminando…'); toast('Documento eliminado'); reload();
+}
+/* ---------- Papelera de expedientes ---------- */
+function delExp() {
+  const e = S.cur;
+  modal('Eliminar expediente ' + esc(nref(e)), `<div class="callout" style="margin-bottom:14px">${ic('trash')}<div>El expediente <b>${esc(e.asunto)}</b> irá a la <b>Papelera</b>, de donde se puede recuperar. ${isTit() ? 'Desde la Papelera usted podrá eliminarlo definitivamente.' : 'Solo el Embajador Titular puede eliminarlo definitivamente.'} El número no se reutiliza.</div></div>
+    <div class="fld s6"><label>Motivo</label><textarea id="dmot" placeholder="Ej.: registrado por error, duplicado de la entrada 77/026…"></textarea></div>`,
+    `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn d" id="dgo" style="background:var(--bad);color:#fff;border-color:var(--bad)">${ic('trash')} Enviar a la papelera</button>`);
+  $('#dgo').onclick = async () => { const m = $('#dmot').value.trim(); if (!m) return toast('Indique el motivo', 'err');
+    await run(() => call('deleteExp', { id: e.id, motivo: m }), 'Eliminando…'); closeModal(); toast('Expediente enviado a la papelera'); await refreshList(); go(e.sentido === 'SALIDA' ? 'salidas' : 'entradas'); };
+}
+async function restoreExp(id) { await run(() => call('restoreExp', { id }), 'Recuperando…'); toast('Expediente recuperado'); await refreshList(); go('exp', id); }
+async function purgeExp(id) {
+  modal('Eliminar definitivamente', `<p style="margin-top:0">Se borrarán <b>todos los documentos</b> del expediente. El número quedará en el libro como <b>ANULADO</b>. Esta acción <b>no se puede deshacer</b>.</p><div class="fld s6"><label>Escriba ELIMINAR para confirmar</label><input id="pconf" autocomplete="off"></div>`,
+    `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn" id="pgo" style="background:var(--bad);color:#fff;border-color:var(--bad)">${ic('trash')} Eliminar definitivamente</button>`);
+  $('#pgo').onclick = async () => { if ($('#pconf').value.trim().toUpperCase() !== 'ELIMINAR') return toast('Escriba ELIMINAR', 'err');
+    await run(() => call('purgeExp', { id }), 'Eliminando definitivamente…'); closeModal(); toast('Expediente eliminado definitivamente'); go('papelera'); };
+}
 
 /* ------------------------------ ESCANEOS ------------------------------ */
 async function vScans() {
   const l = await call('listScans'); S.scans = l.length;
-  return `<div class="callout gold" style="margin-bottom:18px">${ic('scan')}<div>Aquí llegan solos los documentos que la Secretaría escanea con el icono <b>ESCANEAR</b> del ordenador. Asígnelos a una entrada nueva o a un expediente que ya existe.</div></div>
+  return `<div class="row wrap" style="margin-bottom:18px"><div class="callout gold" style="flex:1;min-width:260px">${ic('scan')}<div>Escaneos pendientes de asignar a una entrada o a un expediente. Lo normal es escanear directamente desde <b>Registrar entrada</b> o desde cada expediente con <b>Escanear ahora</b>.</div></div>
+    ${esMovil() ? '' : `<button class="btn" onclick="App.instalarEscaner()">${ic('download')} Instalar el escáner en este ordenador</button>`}</div>
   ${l.length ? `<div class="scans">${l.map(s => `<div class="scan"><div class="pv">${ic('file')}</div><div><div class="b" style="word-break:break-all">${esc(s.nombre)}</div><div class="sm muted">${fd(s.fecha)} · ${size(s.tamano)}</div></div>
     <div class="row wrap" style="gap:6px"><button class="btn sm" onclick="App.viewScan('${s.fileId}')">${ic('eye')}</button><button class="btn sm p" onclick="App.newFromScan('${s.fileId}')">${ic('plus')} Nueva entrada</button><button class="btn sm" onclick="App.toExp('${s.fileId}')">${ic('link')} A expediente</button></div></div>`).join('')}</div>`
     : `<div class="card empty">${ic('inbox')}<h3 style="margin:6px 0">No hay escaneos pendientes</h3><div>Cuando la Secretaría escanee, aparecerán aquí automáticamente.</div></div>`}`;
@@ -841,7 +1022,7 @@ async function attach(fileId, tipo, inModal) {
 }
 async function toExp(fileId) {
   await refreshList();
-  modal('Adjuntar a un expediente', `<div class="fld s6"><label>Expediente</label><select id="tex">${S.exps.filter(e => e.estado !== 'ARCHIVADO').map(e => `<option value="${e.id}">${esc(e.numEntrada)} · ${esc(e.asunto.slice(0, 70))}</option>`).join('')}</select></div>
+  modal('Adjuntar a un expediente', `<div class="fld s6"><label>Expediente</label><select id="tex">${S.exps.filter(e => e.estado !== 'ARCHIVADO').map(e => `<option value="${e.id}">${esc(nref(e))} · ${esc(e.asunto.slice(0, 70))}</option>`).join('')}</select></div>
     <div class="fld s6" style="margin-top:12px"><label>¿Qué documento es?</label><select id="ttp">${Object.keys(TIPOS).filter(t => !['BORRADOR', 'VALIDADO', 'IMPRIMIR'].includes(t)).map(t => `<option value="${t}">${esc(TIPOS[t])}</option>`).join('')}</select></div>`,
     `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn p" id="tgo">${ic('link')} Adjuntar</button>`);
   $('#tgo').onclick = async () => { await run(() => call('attachScan', { expId: $('#tex').value, fileId, tipo: $('#ttp').value }), 'Adjuntando…'); closeModal(); toast('Escaneo adjuntado'); go('escaneos'); };
@@ -855,7 +1036,7 @@ async function vNueva() {
   return `<div class="grid" style="grid-template-columns:minmax(0,1fr) 360px;align-items:start" id="nwrap">
   <div class="card card-b"><form id="nf" class="form" onsubmit="return false">
     <div class="sect"><span class="num">1</span>Registro en la Oficina</div>
-    <div class="fld"><label>Nº de entrada</label><input value="Se asigna al guardar" disabled></div>
+    <div class="fld"><label>Nº de entrada</label><input value="Se asigna al guardar (p. ej. ${(Number(S.cfg['contador_' + new Date().getFullYear()] || 0) + 1)}/${String(new Date().getFullYear()).slice(-3)})" disabled></div>
     ${fld('fechaEntrada', d.fechaEntrada || today())}${F('urgencia')}
     <div class="sect"><span class="num">2</span>Documento recibido</div>
     ${F('tipoDocumento')}${F('numDocumento')}${F('fechaDocumento')}
@@ -875,13 +1056,13 @@ async function vNueva() {
     <div class="card"><div class="card-h">${ic('scan')}<h3>Documento escaneado</h3></div><div class="card-b">
       ${n.scan ? `<div class="scan sel"><div class="pv">${ic('file')}</div><div class="b sm" style="word-break:break-all">${esc(n.scan.nombre)}</div>
         <div class="row" style="gap:6px"><button class="btn sm" onclick="App.viewScan('${n.scan.fileId}')">${ic('eye')} Ver</button><button class="btn sm ghost" onclick="S.nueva.scan=null;App.go('nueva')">Cambiar</button></div></div>
-        ${S.cfg.geminiKey ? `<button class="btn g" style="width:100%;justify-content:center;margin-top:12px" onclick="App.readIA()">${ic('ai')} Leer con IA y rellenar</button>` : ''}`
+        ${S.cfg.geminiKey ? `<button class="btn g" style="width:100%;justify-content:center;margin-top:12px" onclick="App.readIA()">${ic('scan')} Leer el documento y rellenar</button>` : ''}`
       : `${l.length ? `<div class="sm muted" style="margin-bottom:10px">Elija el escaneo de este documento:</div><div class="grid" style="gap:8px;max-height:330px;overflow:auto">${l.map(s => `<div class="scan" style="padding:10px;flex-direction:row;align-items:center" onclick="App.selScan('${s.fileId}')">${fileIcon(s.mime, s.nombre)}<div style="min-width:0"><div class="b sm" style="word-break:break-all">${esc(s.nombre)}</div><div class="sm muted">${fd(s.fecha)}</div></div></div>`).join('')}</div>`
         : `<div class="empty" style="padding:14px">${ic('inbox')}<div class="sm">No hay escaneos recibidos.</div></div>`}
         <button class="btn p" style="width:100%;justify-content:center;margin-top:12px;padding:11px" onclick="App.scanNueva()">${ic('scan')} Escanear ahora (escáner o cámara)</button>
         <div class="drop" id="ndrop" style="margin-top:12px;padding:14px">${ic('upload')}<div class="sm b">O subir un archivo</div><input type="file" id="nfile" hidden></div>`}
     </div></div>
-    <div class="callout">${ic('ai')}<div>${S.cfg.geminiKey ? 'La IA lee el documento y el decreto y rellena los campos en <b style="background:#FFFBEB">amarillo</b>. Revíselos antes de registrar.' : 'Configure la clave de la IA en Ajustes para rellenar los datos automáticamente.'}</div></div>
+    <div class="callout">${ic('scan')}<div>${S.cfg.geminiKey ? 'La plataforma lee el documento y el decreto y rellena los campos en <b style="background:#FFFBEB">amarillo</b>. Revíselos antes de registrar.' : 'Active el análisis automático en Ajustes para rellenar los datos solos.'}</div></div>
   </div></div>`;
 }
 function bindNueva() {
@@ -896,10 +1077,39 @@ async function selScan(fileId) {
 }
 async function readIA() {
   const n = S.nueva, cur = collect($('#nf'));
-  const r = await run(() => call('iaExtract', n.scan.local ? { base64: n.file.base64, mime: n.file.mime } : { fileId: n.scan.fileId }), 'La IA está leyendo el documento y el decreto…');
+  const r = await run(() => call('iaExtract', n.scan.local ? { base64: n.file.base64, mime: n.file.mime } : { fileId: n.scan.fileId }), 'Leyendo el documento y el decreto…');
   const merged = {}; Object.keys(cur).forEach(k => merged[k] = cur[k]);
   Object.keys(r || {}).forEach(k => { if (r[k] && !cur[k]) merged[k] = r[k]; });
-  S.nueva.ia = merged; await go('nueva'); toast('Datos rellenados por la IA · revíselos');
+  S.nueva.ia = merged; await go('nueva'); toast('Datos rellenados · revíselos');
+}
+async function vSalida() {
+  await refreshList();
+  const y = new Date().getFullYear(), sig = (Number(S.cfg['contadorSal_' + y] || 0) + 1) + '/' + String(y).slice(-3);
+  return `<div class="card card-b" style="max-width:980px"><div class="callout" style="margin-bottom:18px">${ic('send')}<div><b>Registro de salida por iniciativa propia</b> (escritos que no responden a una entrada). Recibe su nº de salida de la Oficina al registrarse. Después se redacta, se revisa y se valida igual que una respuesta.</div></div>
+  <form id="nf" class="form" onsubmit="return false">
+    <div class="sect"><span class="num">1</span>Registro de salida</div>
+    <div class="fld"><label>Nº de salida (Oficina)</label><input value="Se asigna al guardar (p. ej. ${sig})" disabled></div>
+    ${fld('fechaSalidaOficina', today())}${fld('urgencia', 'Normal')}
+    <div class="sect"><span class="num">2</span>Escrito</div>
+    ${fld('tipoDocumento', 'Nota verbal', 'fld', '', 'Tipo de escrito')}${fld('ambito', '')}${fld('clasificacion', 'Ordinario')}
+    ${fld('asunto', '', 'fld s6')}
+    ${fld('resumen', '', 'fld s6', 'placeholder="Qué debe decir el escrito: objeto, datos, propuesta…"', 'Contenido / instrucciones para la redacción')}
+    <div class="sect"><span class="num">3</span>Destinatario</div>
+    ${fld('destinatarioSalida', '', 'fld s3')}${fld('organismoSalida', '', 'fld s3')}${fld('pais', '', 'fld s3')}${fld('idioma', 'Español', 'fld s3')}
+    <div class="sect"><span class="num">4</span>Origen</div>
+    <div class="fld s6"><label>Ordenado por</label><div class="seg">${['Iniciativa propia', 'Ministro', 'Secretario General', 'Otro'].map((o, i) => `<label><input type="radio" name="decretadoPor" value="${i ? o : ''}" ${!i ? 'checked' : ''}><span>${o}</span></label>`).join('')}</div></div>
+    ${fld('mandato', '', 'fld s6', '', 'Instrucción recibida (si la hay)')}${fld('plazo', '')}${fld('antecedentes', '', 'fld', '', 'Antecedentes (nº de entrada relacionado)')}
+    ${isTit() ? `<div class="fld s6"><label class="tog"><input type="checkbox" name="saltarAdjunto"><span class="sw"></span><span>No necesita la revisión previa del Embajador Adjunto</span></label></div>` : ''}
+    ${fld('observaciones', '', 'fld s6')}
+  </form>${datalists()}
+  <div class="row" style="margin-top:20px;justify-content:flex-end;gap:10px"><button class="btn" onclick="App.go('salidas')">Cancelar</button><button class="btn p" style="padding:11px 20px" onclick="App.saveSalida()">${ic('check')} Registrar la salida</button></div></div>`;
+}
+async function saveSalida() {
+  const d = collect($('#nf'));
+  if (!d.asunto) return toast('Falta el asunto', 'err');
+  if (!d.destinatarioSalida && !d.organismoSalida) return toast('Indique el destinatario', 'err');
+  const e = await run(() => call('saveExp', { sentido: 'SALIDA', data: d }), 'Registrando la salida…');
+  toast('Salida registrada: nº ' + e.numSalidaOficina); await refreshList(); S.tab = 'resumen'; await go('exp', e.id); nuevoBorrador();
 }
 async function saveNueva() {
   const d = collect($('#nf')); const n = S.nueva;
@@ -908,14 +1118,14 @@ async function saveNueva() {
   if (n.scan && !n.scan.local) p.scans = [{ fileId: n.scan.fileId, tipo: 'ENTRADA' }];
   if (n.scan && n.scan.local) p.files = [Object.assign({ tipo: 'ENTRADA' }, n.file)];
   const e = await run(() => call('saveExp', p), 'Registrando la entrada…');
-  S.nueva = { scan: null, ia: {} }; toast('Entrada registrada: ' + e.numEntrada); await refreshList(); S.tab = 'resumen'; go('exp', e.id);
+  S.nueva = { scan: null, ia: {} }; toast('Entrada registrada: nº ' + e.numEntrada); await refreshList(); S.tab = 'resumen'; go('exp', e.id);
 }
 function editExp() {
   const e = S.cur;
   const ks = ['fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'asunto', 'resumen', 'palabrasClave', 'ambito', 'idioma', 'clasificacion', 'urgencia', 'numPaginas', 'numAnexos',
     'organismo', 'pais', 'remitente', 'cargoRemitente', 'medioLlegada', 'decretadoPor', 'fechaDecreto', 'tipoMandato', 'mandato', 'plazo', 'antecedentes', 'observaciones',
     'firmante', 'fechaFirma', 'numSalidaMinisterio', 'fechaSalida', 'destinatarioSalida', 'organismoSalida', 'medioEnvio', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGDestino', 'copiaDGFecha'];
-  modal('Editar datos · ' + esc(e.numEntrada), `<form id="ef" class="form" onsubmit="return false">${ks.map(k => fld(k, e[k], ['asunto', 'resumen', 'mandato', 'observaciones'].includes(k) ? 'fld s6' : 'fld s3')).join('')}
+  modal('Editar datos · ' + esc(nref(e)), `<form id="ef" class="form" onsubmit="return false">${ks.map(k => fld(k, e[k], ['asunto', 'resumen', 'mandato', 'observaciones'].includes(k) ? 'fld s6' : 'fld s3')).join('')}
     ${isTit() ? `<div class="fld s6"><label class="tog"><input type="checkbox" name="saltarAdjunto" ${e.saltarAdjunto === 'SI' ? 'checked' : ''}><span class="sw"></span><span>Sin revisión previa del Embajador Adjunto</span></label></div>
     <div class="fld s6"><label class="tog"><input type="checkbox" name="delegarValidacion" ${e.delegarValidacion === 'SI' ? 'checked' : ''}><span class="sw"></span><span>Delegar la validación final de este expediente en el Embajador Adjunto</span></label></div>` : ''}</form>${datalists()}`,
     `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn p" id="ego">${ic('check')} Guardar</button>`, true);
@@ -924,38 +1134,54 @@ function editExp() {
 
 /* ------------------------------ INFORMES ------------------------------ */
 async function vInformes() {
-  const st = await call('stats'); await refreshList();
+  const [st] = await Promise.all([call('stats'), refreshList()]); S.storage = st.storage || S.storage;
   const meses = Object.keys(st.porMes).filter(Boolean).sort().slice(-12); const mx = Math.max(1, ...meses.map(m => st.porMes[m]));
   const amb = Object.entries(st.porAmbito).sort((a, b) => b[1] - a[1]); const ma = Math.max(1, ...amb.map(a => a[1]));
-  const anios = [...new Set(S.exps.map(e => e.anio))].sort().reverse();
+  const anios = [...new Set(S.exps.map(e => e.anio).concat([String(new Date().getFullYear())]))].sort().reverse();
   const cols = ['#0B2447', '#19376D', '#2563EB', '#0891B2', '#0D9488', '#C9A227', '#64748B'];
-  return `<div class="grid g4" style="margin-bottom:18px">${kpi('inbox', st.total, 'Entradas registradas')}${kpi('send', S.exps.filter(e => e.numSalidaMinisterio).length, 'Salidas registradas')}
+  const sto = S.storage || {};
+  return `<div class="grid g4" style="margin-bottom:18px">${kpi('inbox', S.exps.filter(e => e.numEntrada).length, 'Entradas registradas')}${kpi('send', S.exps.filter(e => e.numSalidaOficina).length, 'Salidas de la Oficina')}
     ${kpi('clock', st.tiempoMedio == null ? '—' : st.tiempoMedio + ' días', 'Tiempo medio entrada → salida')}${kpi('alert', st.vencidos, 'Plazos vencidos', st.vencidos ? 'var(--bad)' : '')}</div>
+  <div class="card" style="margin-bottom:18px"><div class="card-h">${ic('book')}<h3>Libros de registro</h3></div><div class="card-b">
+    <div class="row wrap" style="margin-bottom:12px"><label class="sm b">Año</label><select class="f" id="lanio">${anios.map(a => `<option>${a}</option>`).join('')}</select><span class="sm muted">Numeración de la Oficina: nº/año (p. ej. 78/026).</span></div>
+    <div class="grid g2">
+      <div class="callout gold" style="display:block"><b>${ic('inbox')} Libro de entrada</b><div class="row wrap" style="margin-top:10px"><button class="btn p sm" onclick="App.libro('ENTRADA')">${ic('print')} Imprimir</button><button class="btn sm" onclick="App.csv('ENTRADA')">${ic('download')} Excel</button></div></div>
+      <div class="callout" style="display:block"><b>${ic('send')} Libro de salida</b><div class="row wrap" style="margin-top:10px"><button class="btn p sm" onclick="App.libro('SALIDA')">${ic('print')} Imprimir</button><button class="btn sm" onclick="App.csv('SALIDA')">${ic('download')} Excel</button></div></div>
+    </div></div></div>
   <div class="grid g2" style="margin-bottom:18px">
     <div class="card"><div class="card-h">${ic('chart')}<h3>Entradas por mes</h3></div><div class="card-b"><div class="bars">${meses.map(m => `<div class="bar"><b>${st.porMes[m]}</b><i style="height:${st.porMes[m] / mx * 100}%"></i><span>${MESES[+m.slice(5) - 1]}</span></div>`).join('') || '<div class="empty">Sin datos</div>'}</div></div></div>
     <div class="card"><div class="card-h">${ic('globe')}<h3>Por ámbito</h3></div><div class="card-b">${amb.map((a, i) => `<div class="hb"><span>${esc(a[0])}</span><div class="tr"><i style="width:${a[1] / ma * 100}%;background:${cols[i % cols.length]}"></i></div><b class="mono">${a[1]}</b></div>`).join('')}</div></div>
   </div>
-  <div class="card"><div class="card-h">${ic('book')}<h3>Libro de registro</h3></div><div class="card-b row wrap">
-    <select class="f" id="lanio">${anios.map(a => `<option>${a}</option>`).join('')}</select>
-    <button class="btn" onclick="App.csv()">${ic('download')} Descargar para Excel</button><button class="btn p" onclick="App.libro()">${ic('print')} Imprimir libro oficial</button>
-    <span class="sm muted">Incluye todas las entradas del año con sus números, fechas, mandato, salida y archivo.</span></div></div>`;
+  ${esSec() ? `<div class="card"><div class="card-h">${ic('archive')}<h3>Copia de seguridad y espacio</h3><span class="sm muted sp">${size(sto.used)} de ${size(sto.limit)} · ${sto.pct || 0} %</span></div><div class="card-b">
+    <div class="gauge"><i style="width:${Math.max(2, sto.pct || 0)}%;background:${(sto.pct || 0) >= 90 ? 'var(--bad)' : (sto.pct || 0) >= 70 ? 'var(--warn)' : 'var(--ok)'}"></i></div>
+    <p class="sm muted">Descarga en este dispositivo un ZIP con todos los expedientes ordenados por año, cada documento original, la ficha de cada expediente y una <b>copia en texto (.txt) de cada documento</b>, que se puede leer siempre con cualquier programa.</p>
+    <div class="row wrap"><button class="btn p" onclick="App.backup()">${ic('download')} Descargar todo el archivo (ZIP + TXT)</button><button class="btn" onclick="App.backup($('#lanio').value)">${ic('download')} Solo el año seleccionado</button>
+    ${isTit() ? `<button class="btn d" onclick="App.liberar()">${ic('trash')} Liberar espacio…</button>` : ''}</div></div></div>` : ''}`;
 }
-const LIBRO = ['numEntrada', 'fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'organismo', 'pais', 'asunto', 'decretadoPor', 'tipoMandato', 'plazo', 'estado', 'numSalidaMinisterio', 'fechaSalida', 'destinatarioSalida', 'fechaAcuse', 'fechaArchivoGeneral'];
-function libroRows() { const a = $('#lanio').value; return S.exps.filter(e => e.anio === a).sort((x, y) => x.numEntrada.localeCompare(y.numEntrada)); }
-function csv() {
-  const rows = libroRows(); const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const txt = '\ufeff' + [LIBRO.map(k => q(LBL[k] || 'Estado')).join(';')].concat(rows.map(e => LIBRO.map(k => q(k === 'estado' ? estLabel(e[k]) : e[k])).join(';'))).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = 'Libro de registro ' + $('#lanio').value + '.csv'; a.click();
+const LIBRO_E = ['numEntrada', 'fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'organismo', 'pais', 'asunto', 'decretadoPor', 'tipoMandato', 'plazo', 'estado', 'numSalidaOficina', 'numSalidaMinisterio', 'fechaSalida', 'fechaAcuse', 'fechaArchivoGeneral'];
+const LIBRO_S = ['numSalidaOficina', 'fechaSalidaOficina', 'tipoDocumento', 'destinatarioSalida', 'organismoSalida', 'asunto', 'numEntrada', 'firmante', 'fechaFirma', 'numSalidaMinisterio', 'fechaSalida', 'medioEnvio', 'fechaAcuse', 'estado'];
+const numKey = n => { const m = String(n || '').match(/^(\d+)\//); return m ? +m[1] : 1e9; };
+async function libroRows(tipo) {
+  const a = $('#lanio').value;
+  const pap = await call('listExp', { anulados: true }).catch(() => []);
+  const todos = S.exps.concat(pap.map(e => Object.assign({}, e, { _anulado: true })));
+  const k = tipo === 'SALIDA' ? 'numSalidaOficina' : 'numEntrada', y = '/' + a.slice(-3);
+  return todos.filter(e => String(e[k] || '').endsWith(y)).sort((x, z) => numKey(x[k]) - numKey(z[k]));
 }
-function libro() {
-  const rows = libroRows(), anio = $('#lanio').value;
-  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(fr);
-  fr.contentDocument.write(`<html><head><title>Libro de registro ${anio}</title><style>@page{size:A4 landscape;margin:14mm}body{font-family:Arial,sans-serif;font-size:10.5pt;color:#000}
-  h1{font-size:15pt;margin:0}h2{font-size:11pt;font-weight:normal;margin:2px 0 12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:4px 5px;text-align:left;vertical-align:top}th{font-size:9pt;background:#eee}</style></head><body>
-  <h1>REPÚBLICA DE GUINEA ECUATORIAL · ${esc((S.cfg.nombreMinisterio || '').toUpperCase())}</h1><h2>${esc(S.cfg.nombreOficina)} · Libro de registro de entrada y salida · Año ${anio}</h2>
-  <table><tr><th>Nº entrada</th><th>Fecha entrada</th><th>Documento</th><th>Procedencia</th><th>Asunto</th><th>Decreto / mandato</th><th>Nº salida</th><th>Fecha salida</th><th>Archivo</th></tr>
-  ${rows.map(e => `<tr><td><b>${esc(e.numEntrada)}</b></td><td>${esc(e.fechaEntrada)}</td><td>${esc(e.tipoDocumento)} ${esc(e.numDocumento)}<br>${esc(e.fechaDocumento)}</td><td>${esc(e.organismo)}</td><td>${esc(e.asunto)}</td><td>${esc(e.decretadoPor)}<br>${esc(e.tipoMandato)}</td><td>${esc(e.numSalidaMinisterio)}</td><td>${esc(e.fechaSalida)}</td><td>${esc(e.fechaArchivoGeneral)}</td></tr>`).join('')}</table></body></html>`);
-  fr.contentDocument.close(); setTimeout(() => { fr.contentWindow.print(); setTimeout(() => fr.remove(), 2000); }, 400);
+async function csv(tipo) {
+  const rows = await libroRows(tipo), C = tipo === 'SALIDA' ? LIBRO_S : LIBRO_E; const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const txt = '\ufeff' + [C.map(k => q(LBL[k] || 'Estado')).join(';')].concat(rows.map(e => C.map(k => q(k === 'estado' ? (e._anulado ? (e.eliminado === 'DEFINITIVO' ? 'ANULADO' : 'EN PAPELERA') : estLabel(e[k])) : e[k])).join(';'))).join('\r\n');
+  const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); l.download = 'Libro de ' + (tipo === 'SALIDA' ? 'salida ' : 'entrada ') + $('#lanio').value + '.csv'; l.click();
+}
+async function libro(tipo) {
+  const rows = await run(() => libroRows(tipo), 'Preparando el libro…'), anio = $('#lanio').value, sal = tipo === 'SALIDA';
+  const head = sal ? '<th>Nº salida</th><th>Fecha</th><th>Escrito</th><th>Destinatario</th><th>Asunto</th><th>Resp. a entrada</th><th>Firma</th><th>Nº Registro General</th><th>Acuse</th>'
+    : '<th>Nº entrada</th><th>Fecha entrada</th><th>Documento</th><th>Procedencia</th><th>Asunto</th><th>Decreto / mandato</th><th>Nº salida</th><th>Nº Registro General</th><th>Archivo</th>';
+  const fila = e => sal ? `<td><b>${esc(e.numSalidaOficina)}</b></td><td>${esc(e.fechaSalidaOficina)}</td><td>${esc(e.tipoDocumento)}</td><td>${esc(e.destinatarioSalida)}<br>${esc(e.organismoSalida)}</td><td>${esc(e.asunto)}</td><td>${esc(e.numEntrada)}</td><td>${esc(e.firmante)} ${esc(e.fechaFirma)}</td><td>${esc(e.numSalidaMinisterio)}<br>${esc(e.fechaSalida)}</td><td>${esc(e.fechaAcuse)}</td>`
+    : `<td><b>${esc(e.numEntrada)}</b></td><td>${esc(e.fechaEntrada)}</td><td>${esc(e.tipoDocumento)} ${esc(e.numDocumento)}<br>${esc(e.fechaDocumento)}</td><td>${esc(e.organismo)}</td><td>${esc(e.asunto)}</td><td>${esc(e.decretadoPor)}<br>${esc(e.tipoMandato)}</td><td>${esc(e.numSalidaOficina)}</td><td>${esc(e.numSalidaMinisterio)}<br>${esc(e.fechaSalida)}</td><td>${esc(e.fechaArchivoGeneral)}</td>`;
+  printHtml(`<div style="padding:14mm"><div style="display:flex;gap:14px;align-items:center;border-bottom:2px solid #0A2350;padding-bottom:8px;margin-bottom:10px"><img src="${IMG.emblem}" style="width:54px"><div><h1>REPÚBLICA DE GUINEA ECUATORIAL · ${esc((S.cfg.nombreMinisterio || '').toUpperCase())}</h1><h2>${esc(S.cfg.nombreOficina)} · <b>Libro de registro de ${sal ? 'salida' : 'entrada'}</b> · Año ${anio} · ${rows.length} asientos</h2></div></div>
+    <table><tr>${head}</tr>${rows.map(e => `<tr class="${e._anulado ? 'an' : ''}">${fila(e)}</tr>`).join('')}</table><p style="font-size:8.5pt;color:#555;margin-top:10px">Impreso el ${new Date().toLocaleString('es-ES')} por ${esc(S.user.nombre)} · Plataforma de Registro de la ${esc(S.cfg.nombreOficina)}</p></div>`,
+    'Libro de ' + (sal ? 'salida ' : 'entrada ') + anio, '@page{size:A4 landscape;margin:0}body{font-size:9.5pt;color:#000}h1{font-size:12.5pt;margin:0}h2{font-size:10pt;font-weight:normal;margin:2px 0 0}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:3px 5px;text-align:left;vertical-align:top}th{font-size:8.5pt;background:#E8EDF5}tr{page-break-inside:avoid}.an td{color:#888;text-decoration:line-through}');
 }
 
 /* ------------------------------ DIRECTORIO ------------------------------ */
@@ -994,11 +1220,11 @@ async function vAjustes() {
       ${tog('revisionAdjunto', 'Revisión previa del Embajador Adjunto', 'El Adjunto corrige antes de su validación final. Puede saltarla en cada expediente.')}
       ${tog('delegarValidacion', 'Delegar la validación final en el Adjunto', 'Mientras esté activo, el Adjunto también puede validar para imprimir (por ejemplo, en su ausencia).')}
       ${tog('avisosCorreo', 'Avisos por correo en cada paso', 'Avisa a quien le toca actuar.')}${tog('resumenDiario', 'Resumen diario a las 8:00', 'Cada persona recibe sus tareas pendientes; usted, además, los plazos vencidos.')}</div></div>
-    <div class="card"><div class="card-h">${ic('ai')}<h3>Inteligencia artificial</h3></div><div class="card-b form">
-      <div class="fld s6"><label>Clave gratuita de Google Gemini</label><input id="cfg-key" type="password" placeholder="${c.geminiKey ? 'Configurada · escriba para cambiarla' : 'Pegue aquí la clave'}"></div>
+    <div class="card"><div class="card-h">${ic('check')}<h3>Análisis automático</h3></div><div class="card-b form">
+      <div class="fld s6"><label>Clave del servicio de análisis</label><input id="cfg-key" type="password" placeholder="${c.geminiKey ? 'Configurada · escriba para cambiarla' : 'Pegue aquí la clave'}"></div>
       <div class="fld s6"><label>Modelo (vacío = la plataforma elige el más reciente)</label><input id="cfg-model" value="${esc(c.geminiModelo || '')}" placeholder="Automático"></div>
-      <div class="fld s6"><label class="tog"><input type="checkbox" data-cfg="iaReservados" ${c.iaReservados === 'SI' ? 'checked' : ''}><span class="sw"></span><span><b>Permitir la IA en documentos Reservados o Confidenciales</b><div class="sm muted">Desactivado por seguridad: con la clave gratuita, Google puede revisar lo que se envía a la IA.</div></span></label></div>
-      <div class="fld s6"><label>Normas de estilo del MAECID (la IA las aplica al corregir)</label><textarea id="cfg-norm" style="min-height:170px">${esc(c.normasEstilo || '')}</textarea></div></div></div>
+      <div class="fld s6"><label class="tog"><input type="checkbox" data-cfg="iaReservados" ${c.iaReservados === 'SI' ? 'checked' : ''}><span class="sw"></span><span><b>Permitir el análisis automático en documentos Reservados o Confidenciales</b><div class="sm muted">Desactivado por seguridad: con la clave gratuita, Google puede revisar lo que se envía a la IA.</div></span></label></div>
+      <div class="fld s6"><label>Normas de estilo del MAECID (la plataforma las aplica al corregir y redactar)</label><textarea id="cfg-norm" style="min-height:170px">${esc(c.normasEstilo || '')}</textarea></div></div></div>
     <div class="card"><div class="card-h">${ic('file')}<h3>Numeración y apariencia</h3></div><div class="card-b form">
       <div class="fld"><label>Prefijo de entrada</label><input id="cfg-pref" value="${esc(c.prefijoEntrada || 'E')}"></div>
       <div class="fld s4"><label>Último número usado en ${anio} (para continuar el libro físico)</label><input id="cfg-cont" type="number" min="0" value="${esc(c['contador_' + anio] || '0')}"></div>
@@ -1070,7 +1296,7 @@ const Membrete = (() => {
   const linea = (et, v) => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="400" w:lineRule="exact"/><w:ind w:left="-850"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 38, b: true }) + '<w:t xml:space="preserve">' + x(et) + '</w:t></w:r><w:r>' + rPr({ font: SCRIPT, sz: 38 }) + '<w:t xml:space="preserve">' + x(v) + '</w:t></w:r></w:p>';
   function cuerpo(d) {
     const c = d.contenido || {}, nv = d.plantilla === 'nv', sz = nv ? 26 : 25, it = nv;
-    let o = emblema() + linea('Núm.', '__________/' + (d.anio || new Date().getFullYear()));
+    let o = emblema() + linea('Núm. ', d.num || ('__________/' + String(d.anio || new Date().getFullYear()).slice(-3)));
     if (!nv) { if (c.referencia || d.referencia) o += linea('Ref.: ', c.referencia || d.referencia); }
     o += vacio(1);
     if (c.titulo) o += par(c.titulo, { jc: 'center', b: true, i: it, u: nv, sz, before: 120, after: 240 });
@@ -1115,37 +1341,53 @@ const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.o
 
 /* ------------------------------ NUEVO BORRADOR CON MEMBRETE ------------------------------ */
 function nuevoBorrador() {
-  const e = S.cur;
+  const e = S.cur, sal = e.sentido === 'SALIDA';
   const tipos = [['nv', 'Nota verbal'], ['oficio', 'Oficio'], ['carta', 'Carta'], ['informe', 'Informe'], ['nota', 'Nota interior']];
-  const sug = /nota verbal/i.test(e.tipoDocumento) ? 'nv' : 'oficio';
+  const sug = /nota verbal/i.test(e.tipoDocumento) ? 'nv' : /informe/i.test(e.tipoDocumento) ? 'informe' : 'oficio';
   const iaOk = S.cfg.geminiKey && !(['Reservado', 'Confidencial'].includes(e.clasificacion) && S.cfg.iaReservados !== 'SI');
-  modal('Redactar la respuesta', `<div class="mandato" style="margin:0 0 16px"><div class="k">Mandato · ${esc(e.decretadoPor || '')} ${e.tipoMandato ? '· ' + esc(e.tipoMandato) : ''}</div><p>${esc(e.mandato || 'Sin texto del decreto.')}</p></div>
+  const op = (id, i, t, d, cls) => `<button class="btn ${cls || ''}" id="${id}" style="flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;padding:14px;height:auto;gap:4px">${ic(i)}<b>${t}</b><span class="sm" style="opacity:.8;font-weight:500">${d}</span></button>`;
+  modal('Redactar la respuesta', `<div class="mandato" style="margin:0 0 16px"><div class="k">${sal ? 'Instrucciones' : 'Mandato · ' + esc(e.decretadoPor || '')} ${e.tipoMandato ? '· ' + esc(e.tipoMandato) : ''}</div><p>${esc(e.mandato || e.resumen || 'Sin texto del decreto.')}</p></div>
     <form id="nbf" class="form" onsubmit="return false">
       <div class="fld s6"><label>Tipo de escrito</label><div class="seg">${tipos.map(t => `<label><input type="radio" name="plantilla" value="${t[0]}" ${t[0] === sug ? 'checked' : ''}><span>${t[1]}</span></label>`).join('')}</div></div>
       <div class="fld s6"><label>Ref. (unidad que emite)</label><input name="referencia" value="Oficina de la Lusofonía"></div>
-      ${iaOk ? `<div class="fld s6"><label>Indicaciones para la IA (opcional)</label><textarea name="instrucciones" placeholder="Ej.: proponer como fechas la segunda quincena de enero; delegación encabezada por el Embajador encargado de la CPLP"></textarea></div>` : ''}
+      ${iaOk ? `<div class="fld s6"><label>Indicaciones para el asistente de redacción (opcional)</label><textarea name="instrucciones" placeholder="Ej.: proponer como fechas la segunda quincena de enero; delegación encabezada por el Embajador encargado de la CPLP"></textarea></div>` : ''}
     </form>
-    <div class="callout" style="margin-top:14px">${ic('file')}<div>Se crea un Word con el <b>emblema y el membrete oficial</b> (Núm. y Ref.) y se abre en el editor de la plataforma.</div></div>`,
-    `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn" id="nbup">${ic('upload')} Subir un Word ya redactado</button><input type="file" id="nbfile" accept=".doc,.docx" hidden><button class="btn" id="nbv">${ic('file')} Documento en blanco</button>${iaOk ? `<button class="btn g" id="nbia">${ic('ai')} Redactar con IA según el mandato</button>` : ''}`);
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:16px">
+      ${iaOk ? op('nbia', 'pen', 'Preparar el borrador', 'La plataforma redacta un primer borrador con membrete según el mandato.', 'g') : ''}
+      ${op('nbv', 'file', 'Documento en blanco', 'Con el emblema y el membrete oficial (Núm. y Ref.).')}
+      ${op('nbup', 'upload', 'Subir un Word redactado fuera', '.docx, .doc, .odt, .rtf o PDF: se convierte a Word.')}
+    </div>
+    <div class="callout" style="margin-top:14px">${ic('edit')}<div>El documento se abre en el editor de la plataforma (como Word: regla, vista de página, control de cambios).</div></div>`,
+    `<button class="btn" onclick="App.close()">Cancelar</button>`);
   const crear = async conIA => {
     const d = collect($('#nbf'));
     let contenido = { parrafos: [''], referencia: d.referencia };
-    if (conIA) contenido = await run(() => call('iaDraft', { id: e.id, plantilla: d.plantilla, instrucciones: d.instrucciones }), 'La IA está redactando el borrador según el mandato…');
+    if (conIA) contenido = await run(() => call('iaDraft', { id: e.id, plantilla: d.plantilla, instrucciones: d.instrucciones }), 'Preparando el borrador según el mandato…');
     if (d.plantilla === 'nv' && !contenido.titulo) contenido.titulo = 'NOTA VERBAL';
-    const blob = await run(() => Membrete.construir({ plantilla: d.plantilla, referencia: d.referencia, contenido }), 'Preparando el documento con el membrete…');
-    const nombre = { nv: 'Nota verbal', oficio: 'Oficio', carta: 'Carta', informe: 'Informe', nota: 'Nota interior' }[d.plantilla] + ' · ' + e.numEntrada.replace('/', '-') + '.docx';
-    const a = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre, mime: blob.type, base64: await blobB64(blob), nota: conIA ? 'Primer borrador redactado por la IA' : 'Creado en el editor' }), 'Guardando…');
+    const blob = await run(() => Membrete.construir({ plantilla: d.plantilla, referencia: d.referencia, contenido, num: e.numSalidaOficina }), 'Preparando el documento con el membrete…');
+    const nombre = { nv: 'Nota verbal', oficio: 'Oficio', carta: 'Carta', informe: 'Informe', nota: 'Nota interior' }[d.plantilla] + ' · ' + nref(e).replace('/', '-') + '.docx';
+    const a = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre, mime: blob.type, base64: await blobB64(blob), nota: conIA ? 'Primer borrador preparado por el asistente de redacción' : 'Creado en el editor' }), 'Guardando…');
     closeModal(); S.cur = await call('getExp', { id: e.id }); openEditor(a.fileId);
   };
   $('#nbv').onclick = () => crear(false);
-  $('#nbup').onclick = () => $('#nbfile').click();
-  $('#nbfile').onchange = async ev => {
-    const f = ev.target.files[0]; if (!f) return;
-    const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: f.name, mime: f.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', base64: await readB64(f), nota: 'Word subido por ' + S.user.nombre }), 'Subiendo el Word…');
-    closeModal(); S.cur = await call('getExp', { id: e.id });
-    if (/\.docx$/i.test(f.name)) { toast('Word subido · se abre en el editor'); openEditor(r.fileId); } else { toast('Word subido. Los .doc antiguos se abren con «Ver»; para corregirlos en el editor guárdelos como .docx.'); reload(); }
-  };
+  $('#nbup').onclick = () => { closeModal(); subirWord(); };
   const ia = $('#nbia'); if (ia) ia.onclick = () => crear(true);
+}
+/* Subir la respuesta redactada fuera de la plataforma (cualquier formato de texto) */
+function subirWord() {
+  const inp = document.createElement('input'); inp.type = 'file';
+  inp.accept = '.docx,.doc,.odt,.rtf,.txt,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/pdf';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return; const e = S.cur;
+    if (f.size > 40 * 1048576) return toast('El archivo supera 40 MB.', 'err');
+    const docx = /\.docx$/i.test(f.name);
+    const mime = f.type || (docx ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : /\.doc$/i.test(f.name) ? 'application/msword' : /\.pdf$/i.test(f.name) ? 'application/pdf' : 'application/octet-stream');
+    const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: f.name, mime, base64: await readB64(f), nota: 'Redactado fuera de la plataforma · subido por ' + S.user.nombre }), docx ? 'Subiendo el Word…' : 'Subiendo y convirtiendo a Word…');
+    S.cur = await call('getExp', { id: e.id }); S.tab = 'docs';
+    toast('Respuesta subida como versión v' + r.version + (docx ? '' : ' (convertida a Word)'));
+    if (/\.docx$/i.test(r.nombre)) openEditor(r.fileId); else reload();
+  };
+  document.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 60000);
 }
 
 /* ------------------------------ EDITOR TIPO WORD ------------------------------ */
@@ -1155,8 +1397,10 @@ const EDS = { sd: null, ed: null, fileId: null, dirty: false, validar: false };
 async function openEditor(fileId, opts) {
   opts = opts || {};
   const e = S.cur, a = e.archivos.find(x => x.fileId === fileId) || {};
-  const rol = S.user.rol, modo = opts.validar ? 'editing' : (['ADJUNTO', 'TITULAR'].includes(rol) ? 'suggesting' : 'editing');
-  Object.assign(EDS, { fileId, dirty: false, validar: !!opts.validar, ia: false });
+  const rol = S.user.rol, puede = e.puedeDocs !== false && rol !== 'CONSULTA' && REDACCION.includes(e.estado) && !e.eliminado;
+  const movil = window.innerWidth < 900;
+  const modo = !puede ? 'viewing' : opts.validar ? 'editing' : (['ADJUNTO', 'TITULAR'].includes(rol) ? 'suggesting' : 'editing');
+  Object.assign(EDS, { fileId, dirty: false, validar: !!opts.validar, ia: false, puede, movil });
   const el = document.createElement('div'); el.id = 'wed';
   el.innerHTML = `<style>
     #wed{position:fixed;inset:0;z-index:120;background:#E9EDF3;display:flex;flex-direction:column}
@@ -1175,18 +1419,26 @@ async function openEditor(fileId, opts) {
     #wed.ia .wia{display:block}
     #wed .wia .s{padding:12px 14px;border-bottom:1px solid var(--line2);font-size:13px}
     #wed .wload{position:absolute;inset:0;display:grid;place-items:center;background:#E9EDF3;z-index:2}
-    @media(max-width:900px){#wed .wia{position:absolute;right:0;top:0;bottom:0;z-index:3;box-shadow:var(--sh2)}}
+    #wed .lb{display:inline}
+    @media(max-width:900px){#wed .wia{position:absolute;right:0;top:0;bottom:0;z-index:3;box-shadow:var(--sh2);width:100%}
+      #wed .wtop{padding:8px 10px;gap:6px}#wed .wtop .t{flex-basis:calc(100% - 110px);order:-1}#wed .wtop .t span{display:none}
+      #wed .lb{display:none}#wed .wtop .btn{padding:8px 10px}#wed .wseg button{padding:6px 8px;font-size:12px}
+      #wed .wman{padding:6px 10px;font-size:12px;max-height:54px;overflow:auto}
+      #wed #wtb{overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}#wed #wtb>*{min-width:max-content}
+      #wed #wdoc{padding:8px 4px}}
   </style>
-  <div class="wtop"><button class="btn sm wh" id="wclose">${ic('back')} Volver</button>
-    <div class="t"><b>${esc(a.nombre || 'Documento')}</b><span>${esc(e.numEntrada)} · ${esc(e.asunto)}</span></div>
-    <div class="wseg" id="wmodes">${[['editing', 'Edición'], ['suggesting', 'Sugerencias'], ['viewing', 'Lectura']].map(m => `<button data-m="${m[0]}" class="${m[0] === modo ? 'on' : ''}">${m[1]}</button>`).join('')}</div>
-    <button class="btn sm" id="waccept" title="Aceptar todos los cambios marcados">${ic('check')} Aceptar todo</button>
-    <button class="btn sm" id="wreject" title="Rechazar todos los cambios marcados">${ic('x')} Rechazar todo</button>
-    ${S.cfg.geminiKey ? `<button class="btn sm" id="wia">${ic('ai')} Correcciones IA</button>` : ''}
-    <button class="btn sm" id="wdown">${ic('download')}</button>
-    ${opts.validar ? `<button class="btn sm ok" id="wval">${ic('stamp')} Validar · listo para imprimir</button>` : `<button class="btn sm g" id="wsave">${ic('check')} Guardar versión</button>`}
+  <div class="wtop"><button class="btn sm wh" id="wclose">${ic('back')} <span class="lb">Volver</span></button>
+    <div class="t"><b>${esc(a.nombre || 'Documento')}</b><span>${esc(nref(e))} · ${esc(e.asunto)}</span></div>
+    ${puede ? `<div class="wseg" id="wmodes">${[['editing', 'Edición'], ['suggesting', 'Sugerencias'], ['viewing', 'Lectura']].map(m => `<button data-m="${m[0]}" class="${m[0] === modo ? 'on' : ''}">${m[1]}</button>`).join('')}</div>
+    <button class="btn sm" id="waccept" title="Aceptar todos los cambios marcados">${ic('check')} <span class="lb">Aceptar todo</span></button>
+    <button class="btn sm" id="wreject" title="Rechazar todos los cambios marcados">${ic('x')} <span class="lb">Rechazar todo</span></button>
+    ${S.cfg.geminiKey ? `<button class="btn sm" id="wia" title="Correcciones propuestas">${ic('check')} <span class="lb">Correcciones</span></button>` : ''}` : ''}
+    <button class="btn sm" id="wvista" title="Cambiar entre vista de página y vista adaptada a la pantalla">${ic('file')} <span class="lb">${movil ? 'Vista de página' : 'Ajustar a la pantalla'}</span></button>
+    <button class="btn sm" id="wprint" title="Imprimir">${ic('print')}</button>
+    <button class="btn sm" id="wdown" title="Descargar el Word">${ic('download')}</button>
+    ${!puede ? '' : opts.validar ? `<button class="btn sm ok" id="wval">${ic('stamp')} Validar<span class="lb"> · listo para imprimir</span></button>` : `<button class="btn sm g" id="wsave">${ic('check')} Guardar<span class="lb"> versión</span></button>`}
   </div>
-  <div class="wman">${ic('pen')}<div><b>Mandato${e.decretadoPor ? ' (' + esc(e.decretadoPor) + ')' : ''}:</b> ${esc(e.mandato || 'sin texto del decreto')}${e.plazo ? ` · <b>Plazo:</b> ${fd(e.plazo)}` : ''}</div></div>
+  <div class="wman">${ic(puede ? 'pen' : 'eye')}<div>${puede ? '' : '<b>Solo lectura</b> (no es su turno en este expediente) · '}<b>${e.sentido === 'SALIDA' ? 'Instrucciones' : 'Mandato'}${e.decretadoPor ? ' (' + esc(e.decretadoPor) + ')' : ''}:</b> ${esc(e.mandato || e.resumen || 'sin texto del decreto')}${e.plazo ? ` · <b>Plazo:</b> ${fd(e.plazo)}` : ''}</div></div>
   <div id="wtb"></div>
   <div class="wbody" style="position:relative"><div id="wdoc"></div><div class="wia" id="wiap"></div>
     <div class="wload" id="wload"><div style="text-align:center"><div class="spin" style="margin:auto"></div><div class="loadmsg">Abriendo el editor…</div></div></div></div>`;
@@ -1197,22 +1449,44 @@ async function openEditor(fileId, opts) {
     const [f] = await Promise.all([call('getFile', { fileId, original: true }), loadScript(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, 'SuperDoc')]);
     const blob = new Blob([b64bytes(f.base64)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const C = window.SuperDoc.SuperDoc || window.SuperDoc;
-    EDS.sd = new C({ selector: '#wdoc', toolbar: '#wtb', document: blob, documentMode: modo, rulers: true, telemetry: { enabled: false },
+    EDS.blob = blob; EDS.C = C; EDS.modo = modo;
+    EDS.sd = new C({ selector: '#wdoc', toolbar: puede ? '#wtb' : undefined, document: blob, documentMode: modo, rulers: !movil, telemetry: { enabled: false },
+      viewOptions: movil ? { layout: 'web' } : undefined,
       user: { name: S.user.nombre, email: S.user.email },
       modules: { toolbar: { texts: SD_TXT, fonts: ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Edwardian Script ITC'], excludeItems: ['ai'] } },
       onEditorCreate: ({ editor }) => { EDS.ed = editor; editor.on && editor.on('update', () => EDS.dirty = true); },
-      onReady: () => { const l = $('#wload'); l && l.remove(); } });
+      onReady: () => { const l = $('#wload'); l && l.remove(); if (!movil) { try { EDS.sd.setZoomMode && window.innerWidth < 1100 && EDS.sd.setZoomMode('fit-width'); } catch (x) {} } } });
     setTimeout(() => { const l = $('#wload'); l && l.remove(); }, 15000);
   } catch (err) { toast(err.message, 'err'); closeEditor(); return; }
   $$('#wmodes button').forEach(b => b.onclick = () => { EDS.sd.setDocumentMode(b.dataset.m); $$('#wmodes button').forEach(x => x.classList.toggle('on', x === b)); });
-  $('#waccept').onclick = () => { EDS.ed && EDS.ed.commands.acceptAllTrackedChanges(); EDS.dirty = true; toast('Cambios aceptados'); };
-  $('#wreject').onclick = () => { EDS.ed && EDS.ed.commands.rejectAllTrackedChanges(); EDS.dirty = true; toast('Cambios rechazados'); };
+  if (puede) {
+    $('#waccept').onclick = () => { EDS.ed && EDS.ed.commands.acceptAllTrackedChanges(); EDS.dirty = true; toast('Cambios aceptados'); };
+    $('#wreject').onclick = () => { EDS.ed && EDS.ed.commands.rejectAllTrackedChanges(); EDS.dirty = true; toast('Cambios rechazados'); };
+  }
+  $('#wvista').onclick = async () => {   // vista de página (como Word) ↔ texto adaptado a la pantalla del móvil
+    const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false }); const dirty = EDS.dirty;
+    try { EDS.sd.destroy(); } catch (x) {}
+    EDS.movil = !EDS.movil; $('#wdoc').innerHTML = ''; if (puede) $('#wtb').innerHTML = '';
+    EDS.sd = new EDS.C({ selector: '#wdoc', toolbar: puede ? '#wtb' : undefined, document: b, documentMode: EDS.modo, rulers: !EDS.movil, telemetry: { enabled: false }, viewOptions: EDS.movil ? { layout: 'web' } : undefined,
+      user: { name: S.user.nombre, email: S.user.email }, modules: { toolbar: { texts: SD_TXT, fonts: ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Edwardian Script ITC'], excludeItems: ['ai'] } },
+      onEditorCreate: ({ editor }) => { EDS.ed = editor; editor.on && editor.on('update', () => EDS.dirty = true); } });
+    EDS.dirty = dirty; $('#wvista .lb').textContent = EDS.movil ? 'Vista de página' : 'Ajustar a la pantalla';
+  };
+  $('#wprint').onclick = async () => {
+    if (EDS.dirty && puede) await guardarEditor('Guardado antes de imprimir', true);
+    printFile(EDS.fileId);
+  };
   $('#wdown').onclick = async () => { const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false }); const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = a.nombre || 'documento.docx'; l.click(); };
   const ia = $('#wia'); if (ia) ia.onclick = () => { $('#wed').classList.toggle('ia'); if ($('#wed').classList.contains('ia')) panelIA(); };
   const sv = $('#wsave'); if (sv) sv.onclick = () => guardarEditor();
   const vl = $('#wval'); if (vl) vl.onclick = async () => {
-    if (!await ask('Validar el documento', 'Se aceptarán todos los cambios marcados, se guardará la versión final y el expediente pasará a <b>Listo para imprimir</b>.', 'Validar', 'ok')) return;
-    EDS.ed.commands.acceptAllTrackedChanges();
+    if (!await ask('Validar el documento', 'Se aceptarán todos los cambios marcados, se escribirá el <b>nº de salida de la Oficina</b> en el escrito, se guardará la versión final y el expediente pasará a <b>Listo para imprimir</b>.', 'Validar', 'ok')) return;
+    EDS.sd.setDocumentMode('editing'); EDS.ed.commands.acceptAllTrackedChanges();
+    try {   // nº de salida 12/026 en la línea «Núm.» del membrete
+      const { num } = await run(() => call('numSalida', { id: S.cur.id }), 'Asignando el nº de salida…');
+      const y = String(new Date().getFullYear());
+      for (const ph of ['__________/' + y.slice(-3), '__________/' + y]) { const r = EDS.sd.search(ph); if (r && r.length) { EDS.sd.goToSearchResult(r[0]); EDS.ed.commands.insertContent(num); break; } }
+    } catch (x) { console.warn(x); }
     await guardarEditor('Versión final aceptada y validada', true);
     S.cur = await run(() => call('transition', { id: S.cur.id, accion: 'validar' }), 'Validando y generando el PDF para imprimir…');
     closeEditor(); toast('Validado · la Secretaría ya puede imprimir'); await refreshList(); reload();
@@ -1221,7 +1495,7 @@ async function openEditor(fileId, opts) {
 async function guardarEditor(nota, silent) {
   const e = S.cur, a = e.archivos.find(x => x.fileId === EDS.fileId) || {};
   const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false });
-  const base = String(a.nombre || 'documento.docx').replace(/^v\d+ · (corregido IA · |editor · )?/, '').replace(/\.docx?$/i, '');
+  const base = String(a.nombre || 'documento.docx').replace(/^v\d+ · (corregido (IA )?· |editor · )?/, '').replace(/\.docx?$/i, '');
   const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'editor · ' + base + '.docx', mime: b.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', base64: await blobB64(b), nota: nota || ('Corregido en el editor por ' + S.user.nombre) }), 'Guardando la nueva versión…');
   EDS.fileId = r.fileId; EDS.dirty = false; S.cur = await call('getExp', { id: e.id });
   if (!silent) toast('Guardado como versión v' + r.version);
@@ -1230,7 +1504,7 @@ async function guardarEditor(nota, silent) {
 function closeEditor() { try { EDS.sd && EDS.sd.destroy && EDS.sd.destroy(); } catch (x) {} const w = $('#wed'); w && w.remove(); EDS.sd = EDS.ed = null; reload(); }
 async function panelIA() {
   const p = $('#wiap'); const r = S.cur.iaInforme;
-  const head = `<div class="s" style="background:#F2F6FD"><div class="row"><b>Correcciones de la IA</b><button class="btn sm sp" id="wiare">${ic('ai')} Revisar este texto</button></div>
+  const head = `<div class="s" style="background:#F2F6FD"><div class="row"><b>Correcciones propuestas</b><button class="btn sm sp" id="wiare">${ic('check')} Revisar este texto</button></div>
     <div class="sm muted" style="margin-top:4px">Pulse «Aplicar» y la corrección entra en el documento ${'<b>como cambio marcado</b>'} (modo Sugerencias).</div></div>`;
   if (!r) p.innerHTML = head + `<div class="empty">Sin revisión todavía.</div>`;
   else p.innerHTML = head + `<div class="s"><div class="row">${semDot(r.semaforo)}<b>${r.cumpleMandato ? 'Cumple el mandato' : 'No cumple el mandato'}</b></div><div class="sm" style="margin-top:6px">${esc(r.valoracion)}</div></div>` +
@@ -1246,24 +1520,21 @@ async function panelIA() {
     EDS.ed.commands.insertContent(s.propuesta); EDS.dirty = true; b.disabled = true; b.innerHTML = ic('check') + ' Aplicada';
   });
   $('#wiare').onclick = async () => {
-    if (EDS.dirty) await guardarEditor('Guardado antes de la revisión de la IA', true);
-    const rr = await run(() => call('iaReview', { id: S.cur.id, fileId: EDS.fileId }), 'La IA está revisando el texto según el mandato…');
+    if (EDS.dirty) await guardarEditor('Guardado antes de la revisión automática', true);
+    const rr = await run(() => call('iaReview', { id: S.cur.id, fileId: EDS.fileId }), 'Revisando el texto según el mandato…');
     S.cur.iaInforme = rr; panelIA();
   };
 }
 
 /* ------------------------------ ESCANEAR (escáner del PC o cámara) ------------------------------ */
 const PUENTE = 'http://127.0.0.1:7777';
-async function puenteDisponible() {
-  try { const c = new AbortController(); setTimeout(() => c.abort(), 1200); const r = await fetch(PUENTE + '/estado', { signal: c.signal }); return r.ok ? await r.json() : null; } catch (e) { return null; }
-}
-async function aPdf(imgs) {
+async function aPdf(imgs, color) {
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf');
   const pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
   for (let k = 0; k < imgs.length; k++) {
     const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = imgs[k]; });
     const W = 1240, h = Math.round(im.height * W / im.width), c = document.createElement('canvas'); c.width = W; c.height = h;
-    const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.15) brightness(1.05)'; x.drawImage(im, 0, 0, W, h);
+    const x = c.getContext('2d'); if (!color) x.filter = 'grayscale(1) contrast(1.15) brightness(1.05)'; x.drawImage(im, 0, 0, W, h);
     const data = c.toDataURL('image/jpeg', .62);
     if (k) pdf.addPage();
     const pw = 210, ph = Math.min(297, pw * h / W);
@@ -1272,27 +1543,77 @@ async function aPdf(imgs) {
   return pdf.output('blob');
 }
 const esMovil = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 1100);
+/* Instalador del puente del escáner (una sola vez por ordenador): usa el escáner de Windows, sin otros programas */
+function instalarEscaner() {
+  const ps = (S.cfg.urlPublica || 'https://mateo937.github.io/registro-lusofonia/').replace(/\/?$/, '/') + 'puente-escaner.ps1';
+  const Q = '"';
+  const cmd = ['@echo off', 'title Instalar el escaner - Registro Oficina de la Lusofonia', 'echo.', 'echo   Instalando el escaner para la plataforma de Registro...', 'echo.',
+    'set "D=%LOCALAPPDATA%\\RegistroLusofonia"', 'if not exist "%D%" mkdir "%D%"',
+    `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing '${ps}' -OutFile ($env:LOCALAPPDATA + '\\RegistroLusofonia\\puente-escaner.ps1')"`,
+    'if errorlevel 1 goto error',
+    '> "%D%\\iniciar.vbs" echo CreateObject("WScript.Shell").Run "powershell -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File ' + Q + Q + '%D%\\puente-escaner.ps1' + Q + Q + Q + ', 0, False',
+    'copy /y "%D%\\iniciar.vbs" "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Escaner Registro Lusofonia.vbs" >nul',
+    'wscript "%D%\\iniciar.vbs"', 'echo   LISTO. Vuelva a la plataforma y pulse "Comprobar de nuevo".', 'echo   El escaner quedara disponible cada vez que encienda el ordenador.', 'echo.', 'pause', 'exit /b',
+    ':error', 'echo   No se pudo descargar. Compruebe la conexion a internet y vuelva a intentarlo.', 'pause'].join('\r\n');
+  const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([cmd], { type: 'application/octet-stream' })); l.download = 'Instalar escaner Registro.cmd'; l.click();
+}
+async function puenteDisponible() {
+  try { const c = new AbortController(); setTimeout(() => c.abort(), 1500); const r = await fetch(PUENTE + '/estado', { signal: c.signal }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
+}
 /* Abre el escaneo y devuelve {blob, nombre} (PDF) o null */
 function escanear(titulo) {
   return new Promise(async resolve => {
-    const pags = [];
-    const puente = esMovil() ? null : await puenteDisponible();
+    const pags = []; let color = false;
+    const movil = esMovil();
+    let puente = movil ? null : await puenteDisponible();
     const fin = v => { closeModal(); resolve(v); };
     const pinta = () => {
       $('#scpags').innerHTML = pags.length ? pags.map((p, i) => `<div style="position:relative"><img src="${p}" style="width:86px;height:116px;object-fit:cover;border-radius:6px;border:1px solid var(--line)"><button class="btn sm ghost" style="position:absolute;top:2px;right:2px;padding:2px;background:#fff" data-del="${i}">${ic('x')}</button><div class="sm muted" style="text-align:center">Pág. ${i + 1}</div></div>`).join('') : '<div class="sm muted">Todavía no hay páginas.</div>';
       $$('[data-del]').forEach(b => b.onclick = () => { pags.splice(+b.dataset.del, 1); pinta(); });
       $('#scok').disabled = !pags.length;
     };
-    modal(esc(titulo || 'Escanear documento'), `
+    const panelPC = () => {
+      const p = $('#scpcz'); if (!p) return;
+      if (puente && puente.version) {
+        const es = puente.escaneres || [];
+        p.innerHTML = `<div class="card card-b" style="background:#F7FAFF"><div class="row wrap" style="margin-bottom:10px"><b>${ic('print')} Escáner del ordenador</b><span class="chip" style="background:${es.length ? '#E8F6EC;color:var(--ok)' : 'var(--badbg);color:var(--bad)'}">${es.length ? 'Conectado: ' + esc(es[0].nombre) : 'No se detecta ningún escáner: encienda la impresora'}</span></div>
+          <div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <div class="fld s6" ${es.length > 1 ? '' : 'style="display:none"'}><label>Escáner</label><select id="scdev">${es.map(d => `<option value="${esc(d.id)}">${esc(d.nombre)}</option>`).join('')}</select></div>
+            <div class="fld s1"><label>Origen</label><select id="scori"><option value="cristal">Cristal (una página)</option><option value="alimentador">Alimentador (varias)</option><option value="doblecara">Alimentador a doble cara</option></select></div>
+            <div class="fld s1"><label>Color</label><select id="sccol"><option value="gris">Escala de grises</option><option value="color">Color</option><option value="bn">Blanco y negro</option></select></div>
+            <div class="fld s1"><label>Calidad</label><select id="scdpi"><option value="150">150 ppp (ligero)</option><option value="200" selected>200 ppp (recomendado)</option><option value="300">300 ppp (máxima)</option></select></div>
+          </div>
+          <button class="btn p" style="width:100%;justify-content:center;margin-top:12px;padding:12px" id="scpc">${ic('scan')} Escanear</button>
+          <div class="sm muted" style="margin-top:6px">Con el cristal, pulse «Escanear» una vez por página. Con el alimentador se escanean todas seguidas.</div></div>`;
+        $('#scpc').onclick = async () => {
+          const q = new URLSearchParams({ id: ($('#scdev') || {}).value || '', origen: $('#scori').value, color: $('#sccol').value, dpi: $('#scdpi').value });
+          color = $('#sccol').value === 'color';
+          try {
+            loading('Escaneando… no mueva el documento');
+            const r = await fetch(PUENTE + '/escanear?' + q, { method: 'POST' }); const j = await r.json(); loading(false);
+            if (!j.ok) throw new Error(j.error || 'El escáner no respondió');
+            j.paginas.forEach(b => pags.push('data:image/jpeg;base64,' + b)); pinta(); toast(j.paginas.length + (j.paginas.length === 1 ? ' página escaneada' : ' páginas escaneadas'));
+          } catch (e) { loading(false); toast('Escáner: ' + e.message, 'err'); }
+        };
+      } else {
+        p.innerHTML = `<div class="card card-b" style="background:#FFFBEB;border-color:#F3D98B"><b>${ic('print')} Escáner del ordenador ${puente ? '· hay que actualizarlo' : ''}</b>
+          <p class="sm" style="margin:8px 0">Para escanear directamente desde la impresora conectada a este ordenador hay que instalar, <b>una sola vez</b>, el puente del escáner (1 minuto, sin programas adicionales):</p>
+          <ol class="sm" style="margin:0 0 10px;padding-left:18px"><li>Pulse <b>Descargar el instalador</b>.</li><li>Abra el archivo descargado «Instalar escaner Registro». Si Windows avisa, pulse <b>Más información → Ejecutar de todas formas</b>.</li><li>Cuando diga LISTO, pulse <b>Comprobar de nuevo</b>.</li></ol>
+          <div class="row wrap"><button class="btn p" id="scinst">${ic('download')} Descargar el instalador</button><button class="btn" id="scre">${ic('undo')} Comprobar de nuevo</button></div></div>`;
+        $('#scinst').onclick = instalarEscaner;
+        $('#scre').onclick = async () => { $('#scre').disabled = true; puente = await puenteDisponible(); panelPC(); if (!puente || !puente.version) toast('Todavía no se detecta el escáner en este ordenador', 'err'); };
+      }
+    };
+    modal(esc(titulo || 'Escanear documento'), `${movil ? '' : '<div id="scpcz" style="margin-bottom:14px"></div>'}
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px">
-        ${!esMovil() ? `<button class="btn ${puente ? 'p' : ''}" style="flex-direction:column;padding:16px;height:auto" id="scpc" ${puente ? '' : 'disabled'}>${ic('print')}<b>Escáner del ordenador</b><span class="sm" style="opacity:.8">${puente ? 'Listo: ' + esc(puente.escaner || 'escáner conectado') : 'Falta instalar el puente en este PC'}</span></button>` : ''}
-        <button class="btn ${esMovil() ? 'p' : ''}" style="flex-direction:column;padding:16px;height:auto" id="sccam">${ic('scan')}<b>Fotografiar con la cámara</b><span class="sm" style="opacity:.8">Una foto por página</span></button>
+        <button class="btn ${movil ? 'p' : ''}" style="flex-direction:column;padding:16px;height:auto" id="sccam">${ic('scan')}<b>Fotografiar con la cámara</b><span class="sm" style="opacity:.8">Una foto por página</span></button>
         <button class="btn" style="flex-direction:column;padding:16px;height:auto" id="scfile">${ic('upload')}<b>Subir un archivo</b><span class="sm" style="opacity:.8">PDF o imágenes</span></button>
       </div>
       <input type="file" id="sccin" accept="image/*" capture="environment" hidden><input type="file" id="scfin" accept="application/pdf,image/*" multiple hidden>
       <div class="row wrap" id="scpags" style="gap:10px;align-items:flex-start"></div>
-      <div class="callout" style="margin-top:14px">${ic('alert')}<div>Con la cámara: documento sobre una superficie oscura, bien iluminado y de frente. La plataforma lo pasa a escala de grises y lo comprime para ahorrar espacio.</div></div>`,
+      ${movil ? `<div class="callout" style="margin-top:14px">${ic('alert')}<div>Documento sobre una superficie oscura, bien iluminado y de frente. La plataforma lo pasa a escala de grises y lo comprime para ahorrar espacio.</div></div>` : ''}`,
       `<button class="btn" id="sccancel">Cancelar</button><button class="btn ok" id="scok" disabled>${ic('check')} Terminar y usar</button>`);
+    panelPC();
     $('#sccancel').onclick = () => fin(null);
     $('#sccam').onclick = () => $('#sccin').click();
     $('#sccin').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; pags.push(await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); })); ev.target.value = ''; pinta(); toast('Página ' + pags.length + ' añadida · puede fotografiar la siguiente'); };
@@ -1304,17 +1625,7 @@ function escanear(titulo) {
       for (const f of fs) pags.push(await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); }));
       pinta();
     };
-    const pc = $('#scpc');
-    if (pc) pc.onclick = async () => {
-      try {
-        loading('Escaneando… no mueva el documento');
-        const r = await fetch(PUENTE + '/escanear?dpi=200&color=gris', { method: 'POST' });
-        if (!r.ok) throw new Error(await r.text() || 'El escáner no respondió');
-        const blob = await r.blob(); loading(false);
-        fin({ blob, nombre: 'Escaneo ' + new Date().toLocaleString('es-ES').replace(/[/:]/g, '-') + '.pdf' });
-      } catch (e) { loading(false); toast('Escáner: ' + e.message, 'err'); }
-    };
-    $('#scok').onclick = async () => { const blob = await run(() => aPdf(pags), 'Creando el PDF…'); fin({ blob, nombre: 'Escaneo ' + new Date().toLocaleString('es-ES').replace(/[/:,]/g, '-') + '.pdf' }); };
+    $('#scok').onclick = async () => { const blob = await run(() => aPdf(pags, color), 'Creando el PDF…'); fin({ blob, nombre: 'Escaneo ' + new Date().toLocaleString('es-ES').replace(/[/:,]/g, '-') + '.pdf' }); };
     pinta();
   });
 }
@@ -1366,6 +1677,167 @@ function personForm(u) {
   };
 }
 
+/* ------------------------------ CARÁTULA Y SELLO DE REGISTRO ------------------------------ */
+async function qrSvg(texto, cell) {
+  await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', 'qrcode');
+  const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: cell || 3, margin: 0 });
+}
+const urlExp = e => (S.cfg.urlPublica || location.href.split('#')[0]) + '#exp=' + e.id;
+async function caratula() {
+  const e = S.cur, sal = e.sentido === 'SALIDA', qr = await qrSvg(urlExp(e), 3);
+  const fila = (k, v) => v ? `<tr><th>${esc(LBL[k] || k)}</th><td>${DATE_F.includes(k) ? fd(v) : esc(v)}</td></tr>` : '';
+  const ks = sal ? ['numSalidaOficina', 'fechaSalidaOficina', 'tipoDocumento', 'destinatarioSalida', 'organismoSalida', 'ambito', 'clasificacion', 'antecedentes', 'firmante', 'numSalidaMinisterio', 'fechaSalida']
+    : ['numEntrada', 'fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'organismo', 'pais', 'remitente', 'ambito', 'clasificacion', 'urgencia', 'decretadoPor', 'fechaDecreto', 'tipoMandato', 'plazo', 'numSalidaOficina', 'numSalidaMinisterio'];
+  printHtml(`<div style="padding:16mm 18mm;font-size:11pt;color:#111">
+    <div style="display:flex;gap:16px;align-items:center;border-bottom:3px solid #0A2350;padding-bottom:10px"><img src="${IMG.emblem}" style="width:70px"><div style="flex:1"><div style="font-size:9pt;letter-spacing:.12em">REPÚBLICA DE GUINEA ECUATORIAL</div><div style="font-weight:700;font-size:12pt">${esc(S.cfg.nombreMinisterio || '')}</div><div style="font-size:11pt">${esc(S.cfg.nombreOficina || '')}</div></div><div style="width:30mm">${qr}</div></div>
+    <div style="margin:18px 0 6px;font-size:10pt;letter-spacing:.1em;color:#555">CARÁTULA DE EXPEDIENTE · ${sal ? 'SALIDA' : 'ENTRADA'}</div>
+    <div style="display:flex;gap:12px">${e.numEntrada ? `<div style="border:2px solid #0A2350;border-radius:8px;padding:8px 16px"><div style="font-size:8.5pt;color:#555">Nº DE ENTRADA</div><div style="font-size:24pt;font-weight:700;font-family:Georgia,serif">${esc(e.numEntrada)}</div></div>` : ''}${e.numSalidaOficina ? `<div style="border:2px solid #15803D;border-radius:8px;padding:8px 16px"><div style="font-size:8.5pt;color:#555">Nº DE SALIDA</div><div style="font-size:24pt;font-weight:700;font-family:Georgia,serif">${esc(e.numSalidaOficina)}</div></div>` : ''}</div>
+    <h1 style="font-family:Georgia,serif;font-size:17pt;margin:16px 0 8px">${esc(e.asunto)}</h1>
+    ${e.mandato ? `<div style="border-left:4px solid #0B4AA2;background:#F2F6FD;padding:8px 12px;margin:10px 0"><b>${sal ? 'Instrucciones' : 'Decreto / mandato'}:</b> ${esc(e.mandato)}</div>` : ''}
+    <table style="width:100%;border-collapse:collapse;margin-top:10px">${ks.map(k => fila(k, e[k])).join('')}</table>
+    <div style="margin-top:16px;font-size:10pt"><b>Documentos del expediente:</b><ol style="margin:6px 0">${e.archivos.map(a => `<li>${esc(TIPOS[a.tipo] || a.tipo)}: ${esc(a.nombre)}</li>`).join('')}</ol></div>
+    <div style="position:absolute;bottom:14mm;left:18mm;right:18mm;font-size:8.5pt;color:#666;border-top:1px solid #ccc;padding-top:6px">Escanee el código QR para abrir este expediente en la plataforma de Registro · Impreso el ${new Date().toLocaleString('es-ES')}</div></div>`,
+    'Carátula ' + nref(e), 'th{text-align:left;width:38%;font-weight:600;color:#333;padding:5px 8px;border-bottom:1px solid #ddd;font-size:10pt}td{padding:5px 8px;border-bottom:1px solid #ddd}');
+}
+async function etiqueta() {
+  const e = S.cur, qr = await qrSvg(urlExp(e), 2), ahora = new Date();
+  printHtml(`<div style="position:absolute;top:10mm;right:10mm;width:74mm;border:2px solid #0A2350;border-radius:4px;padding:2.5mm 3mm;font-size:8pt;color:#0A2350;display:flex;gap:3mm;align-items:center;background:#fff">
+    <div style="flex:1"><div style="font-weight:700;font-size:7pt;letter-spacing:.05em">REPÚBLICA DE GUINEA ECUATORIAL · MAECID</div><div style="font-weight:700">${esc((S.cfg.nombreOficina || '').toUpperCase())}</div>
+    <div style="border-top:1px solid #0A2350;margin:1.5mm 0"></div><div>ENTRADA Nº <b style="font-size:13pt">${esc(e.numEntrada)}</b></div><div>Fecha: <b>${fd(e.fechaEntrada)}</b> · ${ahora.toTimeString().slice(0, 5)}</div>${e.decretadoPor ? `<div>Decreto: ${esc(e.decretadoPor)}</div>` : ''}</div>
+    <div style="width:17mm">${qr}</div></div>`, 'Sello de entrada ' + e.numEntrada);
+  modal('Sello de registro', `<div class="callout">${ic('print')}<div>Para imprimir el sello <b>sobre el documento original</b>, coloque la primera página en la bandeja de la impresora: el sello sale en la esquina superior derecha. También puede imprimirlo en una etiqueta adhesiva.</div></div>`, `<button class="btn p" onclick="App.close()">Entendido</button>`);
+}
+
+/* ------------------------------ COPIA DE SEGURIDAD (ZIP + TXT) ------------------------------ */
+const limpio = t => String(t || '').replace(/[\\/:*?"<>|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+function ficha(e) {
+  const L = [], ln = (k, v) => v && L.push((LBL[k] || k).padEnd(44, '.') + ' ' + (DATE_F.includes(k) ? String(v).slice(0, 10) : v));
+  L.push('REPÚBLICA DE GUINEA ECUATORIAL · ' + (S.cfg.nombreMinisterio || ''), S.cfg.nombreOficina || '', '='.repeat(78),
+    'EXPEDIENTE DE ' + (e.sentido === 'SALIDA' ? 'SALIDA' : 'ENTRADA') + ' · ' + nref(e) + (e.eliminado ? '   [' + (e.eliminado === 'SI' ? 'EN PAPELERA' : 'ANULADO') + ']' : ''), 'Estado: ' + estLabel(e.estado), '', 'ASUNTO: ' + e.asunto, '');
+  Object.keys(LBL).forEach(k => ln(k, e[k]));
+  if (e.resumen) L.push('', 'RESUMEN / CONTENIDO:', e.resumen);
+  if (e.mandato) L.push('', 'DECRETO / MANDATO:', e.mandato);
+  if (e.observaciones) L.push('', 'OBSERVACIONES:', e.observaciones);
+  L.push('', 'DOCUMENTOS:'); (e.archivos || []).forEach((a, i) => L.push(`  ${i + 1}. [${TIPOS[a.tipo] || a.tipo}] ${a.nombre}${a.tipo === 'BORRADOR' ? ' (v' + a.version + ')' : ''} · ${a.subidoPor} · ${a.fecha}${a.hash ? '\n     Huella SHA-256: ' + a.hash : ''}${a.borrado === 'LIBERADO' ? '\n     (original descargado y retirado de la plataforma; se conserva el texto)' : ''}`));
+  L.push('', 'HISTORIAL:'); (e.historial || []).forEach(h => L.push(`  ${h.fecha} · ${h.usuario} · ${h.accion}${h.detalle ? ' · ' + h.detalle : ''}`));
+  return L.join('\r\n');
+}
+async function backup(anio) {
+  if (!esSec()) return toast('Su perfil no puede descargar el archivo.', 'err');
+  modal('Descargar el archivo', `<p style="margin-top:0">Se descargará en este dispositivo un archivo <b>ZIP</b> con ${anio ? 'los expedientes de <b>' + esc(anio) + '</b>' : '<b>todo el archivo</b>'}: los documentos originales ordenados por año y expediente, la ficha de cada expediente, los libros de entrada y salida y una <b>copia en texto (.txt)</b> de cada documento para que siempre se pueda leer.</p>
+    <label class="tog" style="margin:12px 0"><input type="checkbox" id="bktxt" checked><span class="sw"></span><span><b>Incluir la copia en texto (.txt) de cada documento</b><div class="sm muted">La primera vez tarda más (la plataforma lee cada escaneo); después queda guardada.</div></span></label>
+    <div id="bkp" style="display:none"><div class="prog"><i id="bkbar" style="width:0"></i></div><div class="sm muted" id="bkmsg">Preparando…</div></div>`,
+    `<button class="btn" id="bkno">Cancelar</button><button class="btn p" id="bkgo">${ic('download')} Empezar la descarga</button>`);
+  let cancel = false; $('#bkno').onclick = () => { cancel = true; closeModal(); };
+  $('#bkgo').onclick = async () => {
+    const conTxt = $('#bktxt').checked, nombreZip = 'Archivo ' + limpio(S.cfg.nombreOficina) + (anio ? ' ' + anio : '') + ' ' + today() + '.zip';
+    let handle = null;
+    if (window.showSaveFilePicker) { try { handle = await showSaveFilePicker({ suggestedName: nombreZip, types: [{ description: 'Archivo ZIP', accept: { 'application/zip': ['.zip'] } }] }); } catch (x) { if (x.name === 'AbortError') return; } }
+    $('#bkgo').disabled = true; $('#bkp').style.display = 'block';
+    const msg = t => { const m = $('#bkmsg'); if (m) m.textContent = t; }, bar = p => { const b = $('#bkbar'); if (b) b.style.width = Math.round(p * 100) + '%'; };
+    try {
+      msg('Preparando la lista de expedientes…');
+      const L = await call('backupList', { anio: anio || '' });
+      const total = L.exps.reduce((n, e) => n + e.archivos.length, 0) || 1; let hecho = 0;
+      const { downloadZip } = await import('https://cdn.jsdelivr.net/npm/client-zip@2.6.0/index.js');
+      const libroTxt = (tipo) => { const k = tipo === 'SALIDA' ? 'numSalidaOficina' : 'numEntrada';
+        return L.exps.filter(e => e[k]).sort((a, b) => (a.anio + String(numKey(a[k])).padStart(8, '0')).localeCompare(b.anio + String(numKey(b[k])).padStart(8, '0')))
+          .map(e => [e[k], tipo === 'SALIDA' ? e.fechaSalidaOficina : e.fechaEntrada, tipo === 'SALIDA' ? (e.destinatarioSalida || e.organismoSalida) : e.organismo, e.asunto, estLabel(e.estado) + (e.eliminado ? ' (' + (e.eliminado === 'SI' ? 'papelera' : 'ANULADO') + ')' : '')].join(' | ')).join('\r\n'); };
+      async function* gen() {
+        yield { name: 'LEEME.txt', input: `COPIA DEL ARCHIVO · ${S.cfg.nombreOficina}\r\n${S.cfg.nombreMinisterio}\r\nGenerada el ${L.generado} por ${L.por}.\r\n\r\nCada carpeta es un expediente (AÑO / ENTRADA o SALIDA nº - asunto) y contiene:\r\n - FICHA.txt: todos los datos del registro, el historial y la huella SHA-256 de cada documento.\r\n - Los documentos originales (escaneos, Word, PDF).\r\n - La carpeta «Texto» con una copia .txt de cada documento, legible con cualquier programa.\r\nLos libros de entrada y salida están en LIBRO DE ENTRADA.txt y LIBRO DE SALIDA.txt.\r\n` };
+        yield { name: 'LIBRO DE ENTRADA.txt', input: 'Nº | Fecha | Procedencia | Asunto | Estado\r\n' + libroTxt('ENTRADA') };
+        yield { name: 'LIBRO DE SALIDA.txt', input: 'Nº | Fecha | Destinatario | Asunto | Estado\r\n' + libroTxt('SALIDA') };
+        for (const e of L.exps) {
+          if (cancel) return;
+          const dir = (e.anio || 'sin año') + '/' + (e.numEntrada ? 'ENTRADA ' + e.numEntrada.replace('/', '-') : 'SALIDA ' + String(e.numSalidaOficina).replace('/', '-')) + ' - ' + limpio(e.asunto);
+          yield { name: dir + '/FICHA.txt', input: ficha(e) };
+          for (const a of e.archivos) {
+            if (cancel) return;
+            const nom = limpio(a.nombre.replace(/\.[^.]+$/, '')), ext = (a.nombre.match(/\.[^.]+$/) || [''])[0];
+            msg(`${e.numEntrada || e.numSalidaOficina} · ${a.nombre} (${hecho + 1} de ${total})`);
+            try {
+              if (a.borrado !== 'LIBERADO') { const f = await call('getFile', { fileId: a.fileId, original: true }); yield { name: dir + '/' + (a.tipo === 'BORRADOR' ? 'v' + a.version + ' ' : '') + nom + ext, input: b64bytes(f.base64) }; }
+              if (conTxt || a.borrado === 'LIBERADO') { const t = await call('fileText', { fileId: a.fileId }); yield { name: dir + '/Texto/' + (a.tipo === 'BORRADOR' ? 'v' + a.version + ' ' : '') + nom + '.txt', input: t.texto || '' }; }
+            } catch (x) { yield { name: dir + '/ERROR ' + nom + '.txt', input: 'No se pudo descargar: ' + x.message }; }
+            hecho++; bar(hecho / total);
+          }
+        }
+      }
+      const resp = downloadZip(gen());
+      if (handle) { const w = await handle.createWritable(); await resp.body.pipeTo(w); }
+      else { const b = await resp.blob(); const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = nombreZip; l.click(); }
+      if (cancel) return;
+      bar(1); msg('Descarga terminada: ' + L.exps.length + ' expedientes y ' + (hecho) + ' documentos.');
+      $('.mdl-f').innerHTML = `<button class="btn" onclick="App.close()">Cerrar</button>${isTit() ? `<button class="btn d" onclick="App.liberar()">${ic('trash')} Liberar espacio…</button>` : ''}`;
+      toast('Archivo descargado en este dispositivo');
+    } catch (x) { msg('Error: ' + x.message); toast(x.message, 'err'); $('#bkgo').disabled = false; }
+  };
+}
+async function liberar() {
+  if (!isTit()) return;
+  await refreshList();
+  const anios = [...new Set(S.exps.filter(e => e.estado === 'ARCHIVADO').map(e => e.anio))].sort();
+  if (!anios.length) return toast('No hay expedientes archivados de los que liberar espacio.', 'err');
+  modal('Liberar espacio', `<div class="callout gold" style="margin-bottom:14px">${ic('alert')}<div>Se retirarán de la plataforma los <b>documentos originales</b> de los expedientes <b>ARCHIVADOS</b> del año elegido. Se conservan la ficha, el historial y la <b>copia en texto</b> de cada documento, que se podrá seguir consultando aquí. Haga antes la descarga del archivo y guárdela en lugar seguro.</div></div>
+    <div class="form"><div class="fld s3"><label>Año</label><select id="lanio2">${anios.map(a => `<option>${a}</option>`).join('')}</select></div><div class="fld s3"><label>Escriba LIBERAR para confirmar</label><input id="lconf" autocomplete="off"></div>
+    <div class="fld s6"><label class="tog"><input type="checkbox" id="lok"><span class="sw"></span><span>Ya he descargado el archivo de ese año y lo he guardado.</span></label></div></div>
+    <div id="lpr" style="display:none"><div class="prog"><i id="lbar" style="width:0"></i></div><div class="sm muted" id="lmsg"></div></div>`,
+    `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn" id="lgo" style="background:var(--bad);color:#fff;border-color:var(--bad)">${ic('trash')} Liberar espacio</button>`);
+  $('#lgo').onclick = async () => {
+    if (!$('#lok').checked) return toast('Confirme que ha descargado el archivo', 'err');
+    if ($('#lconf').value.trim().toUpperCase() !== 'LIBERAR') return toast('Escriba LIBERAR', 'err');
+    $('#lgo').disabled = true; $('#lpr').style.display = 'block'; let tot = 0, bytes = 0;
+    try {
+      for (let i = 0; i < 200; i++) {
+        const r = await call('liberar', { anio: $('#lanio2').value, confirmacion: 'LIBERAR' });
+        tot += r.hechos; bytes += r.bytes; S.storage = r.storage;
+        $('#lmsg').textContent = `${tot} documentos retirados (${size(bytes)}) · quedan ${r.pendientes}`; $('#lbar').style.width = (r.pendientes ? Math.min(95, tot / (tot + r.pendientes) * 100) : 100) + '%';
+        if (!r.pendientes) break;
+      }
+      toast('Espacio liberado: ' + size(bytes)); $('.mdl-f').innerHTML = `<button class="btn p" onclick="App.close();App.go('informes')">Terminar</button>`;
+    } catch (x) { toast(x.message, 'err'); $('#lgo').disabled = false; }
+  };
+}
+
+/* ------------------------------ ASISTENTE DE AYUDA (chat) ------------------------------ */
+const Chat = (() => {
+  let msgs = [], busy = false;
+  const KEY = () => 'rl_chat_' + (S.user ? S.user.email : '');
+  const fmt = t => esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[-•]\s+/g, '$1• ');
+  const SUG = () => [S.user && S.user.rol === 'ADJUNTO' ? '¿Qué tengo que revisar?' : '¿Qué tengo pendiente?', '¿Cómo subo una respuesta redactada en Word?', '¿Cómo registro una salida?', 'Fórmula de cierre de una nota verbal', '¿Cómo instalo el escáner del ordenador?'];
+  function init() {
+    if ($('#chatb')) return;
+    try { msgs = JSON.parse(ls.get(KEY()) || '[]'); } catch (e) { msgs = []; }
+    document.body.insertAdjacentHTML('beforeend', `<button id="chatb" title="Ayuda" onclick="Chat.open()">${ic('mail')}<span>¿Necesita ayuda?</span></button>
+      <div id="chatw"><div class="ch">${seal()}<div><b>Asistente de la plataforma</b><span>Pregunte lo que necesite</span></div><button title="Nueva conversación" onclick="Chat.reset()">${ic('undo')}</button><button title="Cerrar" style="margin-left:0" onclick="Chat.close()">${ic('x')}</button></div>
+      <div class="cm" id="chatm"></div><form class="cf" onsubmit="Chat.send();return false"><textarea id="chati" placeholder="Escriba su pregunta…" rows="1"></textarea><button type="submit" title="Enviar">${ic('send')}</button></form></div>`);
+    const ta = $('#chati'); ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+    ta.oninput = () => { ta.style.height = '44px'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; };
+    pinta();
+  }
+  function pinta() {
+    const m = $('#chatm'); if (!m) return;
+    const nombre = S.user ? (/embajador/i.test(S.user.rolLabel) ? 'Embajador' : S.user.nombre.split(' ')[0]) : '';
+    m.innerHTML = `<div class="bub as">Hola${nombre ? ', ' + esc(nombre) : ''}. Soy el Asistente de la plataforma de Registro. Puedo explicarle cómo hacer cualquier cosa aquí, ayudarle a redactar o responder dudas sobre la CPLP, la ZOPACAS o cualquier otro tema.</div>`
+      + (msgs.length ? '' : `<div class="sugs">${SUG().map(x => `<button onclick="Chat.send(this.textContent)">${esc(x)}</button>`).join('')}</div>`)
+      + msgs.map(x => `<div class="bub ${x.de === 'yo' ? 'yo' : 'as'}">${x.de === 'yo' ? esc(x.texto) : fmt(x.texto)}</div>`).join('')
+      + (busy ? '<div class="bub as"><span class="typing"><i></i><i></i><i></i></span></div>' : '');
+    m.scrollTop = m.scrollHeight;
+  }
+  async function send(t) {
+    const ta = $('#chati'); t = (t || ta.value).trim(); if (!t || busy) return;
+    ta.value = ''; ta.style.height = '44px';
+    msgs.push({ de: 'yo', texto: t }); busy = true; pinta();
+    try { const r = await call('chat', { mensajes: msgs, expId: S.view === 'exp' && S.cur ? S.cur.id : '' }); msgs.push({ de: 'as', texto: r.texto }); }
+    catch (e) { msgs.push({ de: 'as', texto: e.message }); }
+    busy = false; msgs = msgs.slice(-30); ls.set(KEY(), JSON.stringify(msgs)); pinta();
+  }
+  return { init, send, ctx() {}, open() { $('#chatw').classList.add('on'); $('#chatb').style.display = 'none'; setTimeout(() => $('#chati').focus(), 50); },
+    close() { $('#chatw').classList.remove('on'); $('#chatb').style.display = ''; }, reset() { msgs = []; ls.set(KEY(), null); pinta(); },
+    destroy() { const a = $('#chatb'), b = $('#chatw'); a && a.remove(); b && b.remove(); } };
+})();
+window.Chat = Chat;
+
 /* ------------------------------ API PÚBLICA ------------------------------ */
 window.App = {
   go, close: closeModal, logout: () => logout(), login: () => viewLogin(),
@@ -1385,7 +1857,8 @@ window.App = {
   async scanNueva() { const r = await escanear('Escanear el documento de entrada'); if (!r) return; S.nueva.file = { nombre: r.nombre, mime: 'application/pdf', base64: await blobB64(r.blob) }; S.nueva.scan = { fileId: '', nombre: r.nombre, local: true }; await go('nueva'); if (S.cfg.geminiKey) readIA(); },
   profile() { personForm(S.user); },
   tab(t) { S.tab = t; $$('.tab').forEach(b => b.classList.toggle('on', b.getAttribute('onclick').includes("'" + t + "'"))); $('#tabc').innerHTML = tabHtml(S.cur); bindExp(); },
-  act, view: viewFile, download, editOnline, delFile, review, applyIA, pickScan, attach, toExp, editExp,
+  act, view: viewFile, print: printFile, download, editOnline, delFile, review, applyIA, pickScan, attach, toExp, editExp,
+  subirWord, delExp, restoreExp, purgeExp, backup, liberar, caratula, etiqueta, saveSalida, instalarEscaner,
   viewScan: id => viewFile(id), newFromScan: async id => { S.nueva = { scan: null, ia: {} }; await go('nueva'); selScan(id); }, selScan, readIA, saveNueva,
   csv, libro, contact, user, userSet, approve: email => userSet(email, 'SI', $('#pr-' + CSS.escape(email)).value), saveCfg
 };
@@ -1414,7 +1887,7 @@ const Mock = (() => {
     { email: 'nuevo@ejemplo.com', nombre: 'Funcionario en prácticas (ejemplo)', cargo: 'Técnico', rol: 'CONSULTA', activo: 'PENDIENTE' }];
   const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
   const Y = String(new Date().getFullYear());
-  const base = (i, est, o) => Object.assign({ id: 'x' + i, numEntrada: 'E-' + Y + '/0' + (140 + i), anio: Y, estado: est, fechaEntrada: d(-30 + i * 3), fechaDocumento: d(-34 + i * 3), idioma: 'Portugués', clasificacion: 'Ordinario', urgencia: 'Normal',
+  const base = (i, est, o) => Object.assign({ id: 'x' + i, numEntrada: (60 + i) + '/' + Y.slice(-3), sentido: 'ENTRADA', anio: Y, estado: est, fechaEntrada: d(-30 + i * 3), fechaDocumento: d(-34 + i * 3), idioma: 'Portugués', clasificacion: 'Ordinario', urgencia: 'Normal',
     medioLlegada: 'Valija diplomática', numPaginas: '3', numAnexos: '1', decretadoPor: 'Ministro', fechaDecreto: d(-29 + i * 3), creado: d(-30 + i * 3) + ' 09:1' + i, carpetaId: 'f' }, o);
   const exps = [
     base(9, 'REGISTRADO', { tipoDocumento: 'Nota verbal', numDocumento: 'NV/112/CV', organismo: 'Embajada de la República de Cabo Verde', pais: 'Cabo Verde', asunto: 'Solicitud de apoyo a candidatura en la Asamblea de la CPLP', ambito: 'CPLP', tipoMandato: 'Informar', mandato: 'A la Oficina de la Lusofonía para informe sobre la posición de Guinea Ecuatorial.', plazo: d(-2), decretadoPor: 'Secretario General', urgencia: 'Urgente', resumen: 'La Embajada solicita el apoyo del Gobierno a su candidatura para un cargo en los órganos de la Comunidad.', palabrasClave: 'candidatura, CPLP, apoyo', remitente: 'Embajador', cargoRemitente: 'Embajador de Cabo Verde' }),
@@ -1427,20 +1900,23 @@ const Mock = (() => {
     base(2, 'ACUSE', { tipoDocumento: 'Nota verbal', numDocumento: 'EMB-BR/509', organismo: 'Embajada de la República Federativa de Brasil', pais: 'Brasil', asunto: 'Agradecimiento por la participación en la Semana de la Lengua', ambito: 'Bilateral', tipoMandato: 'Acusar recibo', numSalidaMinisterio: 'S-' + Y + '/2101', fechaSalida: d(-18), fechaAcuse: d(-12), iaSemaforo: 'verde' }),
     base(1, 'ARCHIVADO', { tipoDocumento: 'Informe', numDocumento: 'MP-LIS/88', organismo: 'Misión Permanente ante la CPLP (Lisboa)', pais: 'Portugal', idioma: 'Español', asunto: 'Informe del Consejo de Ministros de la CPLP', ambito: 'CPLP', tipoMandato: 'Para conocimiento y archivo', fechaArchivoGeneral: d(-20), copiaDGDestino: 'Dirección General de Organismos Internacionales', copiaDGFecha: d(-20), clasificacion: 'Reservado' })
   ];
+  exps.forEach((e, k) => { if (ORDEN.indexOf(e.estado) >= 4) { e.numSalidaOficina = (20 - k) + '/' + Y.slice(-3); e.fechaSalidaOficina = e.fechaEntrada; } });
+  exps.splice(2, 0, Object.assign(base(10, 'EN_REDACCION', { tipoDocumento: 'Nota verbal', asunto: 'Propuesta de calendario de consultas políticas con Santo Tomé y Príncipe', ambito: 'Bilateral', destinatarioSalida: 'Embajada de la República Democrática de Santo Tomé y Príncipe', organismoSalida: 'Embajada de Santo Tomé y Príncipe', pais: 'Santo Tomé y Príncipe', decretadoPor: '', mandato: 'Proponer las fechas del primer trimestre para la ronda de consultas políticas.', resumen: 'Escrito por iniciativa propia de la Oficina.' }),
+    { numEntrada: '', sentido: 'SALIDA', numSalidaOficina: '21/' + Y.slice(-3), fechaSalidaOficina: d(-1), creado: d(-1) + ' 10:00' }));
   const arch = id => {
     const e = exps.find(x => x.id === id); const n = ORDEN.indexOf(e.estado); const a = [];
     const A = (tipo, nombre, mime, version, nota) => a.push({ id: id + a.length, expId: id, tipo, nombre, fileId: 'demo-' + id + '-' + a.length, mime, tamano: String(90000 + a.length * 37000), version: String(version || 1), subidoPor: tipo === 'ENTRADA' || tipo === 'FIRMADO' || tipo === 'ACUSE' ? 'Secretaría (ejemplo)' : 'Coordinador General (ejemplo)', fecha: e.fechaEntrada + ' 10:2' + a.length, nota: nota || '' });
-    A('ENTRADA', 'ENTRADA · ' + e.numEntrada.replace('/', '-') + ' · ' + e.numDocumento + '.pdf', 'application/pdf');
+    A('ENTRADA', 'ENTRADA · ' + nref(e).replace('/', '-') + ' · ' + e.numDocumento + '.pdf', 'application/pdf');
     if (n >= 1 && e.estado !== 'ARCHIVADO' || e.id === 'x1') A('ANEXO', 'Anexo I · programa provisional.pdf', 'application/pdf');
-    if (n >= 1) { A('BORRADOR', 'v1 · Respuesta ' + e.numEntrada.replace('/', '-') + '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 1); }
-    if (n >= 2) { A('BORRADOR', 'v2 · corregido IA · Respuesta ' + e.numEntrada.replace('/', '-') + '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 2, '4 correcciones de la IA aceptadas'); }
+    if (n >= 1) { A('BORRADOR', 'v1 · Respuesta ' + nref(e).replace('/', '-') + '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 1); }
+    if (n >= 2) { A('BORRADOR', 'v2 · corregido · Respuesta ' + nref(e).replace('/', '-') + '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 2, '4 correcciones automáticas aceptadas'); }
     if (n >= 4) { A('VALIDADO', 'VALIDADO · Respuesta.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 2, 'Validado por Ricardo Mateo Sila'); A('IMPRIMIR', 'PARA IMPRIMIR · ' + e.numEntrada.replace('/', '-') + '.pdf', 'application/pdf', 2, 'PDF generado automáticamente'); }
-    if (n >= 6) A('FIRMADO', 'FIRMADO · ' + e.numEntrada.replace('/', '-') + '.pdf', 'application/pdf');
+    if (n >= 6) A('FIRMADO', 'FIRMADO · ' + nref(e).replace('/', '-') + '.pdf', 'application/pdf');
     if (n >= 8) A('ACUSE', 'ACUSE · sello de entrada.pdf', 'application/pdf');
     return a;
   };
-  const hist = e => { const h = [{ fecha: e.creado, usuario: 'Secretaría (ejemplo)', accion: 'Entrada registrada', detalle: e.numEntrada + ' · decretado por ' + e.decretadoPor }]; const n = ORDEN.indexOf(e.estado);
-    if (n >= 1) h.push({ fecha: e.fechaEntrada + ' 11:05', usuario: 'Coordinador General (ejemplo)', accion: 'Documento subido', detalle: 'Borrador Word (v1)' }, { fecha: e.fechaEntrada + ' 11:06', usuario: 'Coordinador General (ejemplo)', accion: 'Revisión de la IA', detalle: 'Semáforo amarillo sobre v1' });
+  const hist = e => { const h = [{ fecha: e.creado, usuario: 'Secretaría (ejemplo)', accion: 'Entrada registrada', detalle: nref(e) + ' · decretado por ' + e.decretadoPor }]; const n = ORDEN.indexOf(e.estado);
+    if (n >= 1) h.push({ fecha: e.fechaEntrada + ' 11:05', usuario: 'Coordinador General (ejemplo)', accion: 'Documento subido', detalle: 'Borrador Word (v1)' }, { fecha: e.fechaEntrada + ' 11:06', usuario: 'Coordinador General (ejemplo)', accion: 'Revisión automática', detalle: 'Semáforo amarillo sobre v1' });
     for (let i = 2; i <= n; i++) h.push({ fecha: e.fechaEntrada + ' 1' + (i + 1) + ':30', usuario: i === 3 ? 'Ricardo Mateo Sila' : i === 2 ? 'Coordinador General (ejemplo)' : 'Secretaría (ejemplo)', accion: ESTADOS[ORDEN[i]].label, detalle: '' });
     return h.reverse(); };
   const ia = { semaforo: 'amarillo', cumpleMandato: true, version: '2', fecha: d(-1) + ' 12:40', por: 'Coordinador General (ejemplo)',
@@ -1455,24 +1931,34 @@ const Mock = (() => {
     ] };
   const scans = [{ fileId: 'scan1', nombre: 'Escaneo ' + d(0) + ' 09-14.pdf', tamano: 182000, mime: 'application/pdf', fecha: d(0) + ' 09:14' }, { fileId: 'scan2', nombre: 'Escaneo ' + d(0) + ' 09-31.pdf', tamano: 96000, mime: 'application/pdf', fecha: d(0) + ' 09:31' }];
   let contactos = [{ id: 'c1', organismo: 'Secretariado Ejecutivo de la CPLP', pais: 'Portugal', nombre: 'Dirección de Cooperación', cargo: '', email: 'cooperacao@cplp.org', telefono: '' }, { id: 'c2', organismo: 'Embajada de la República de Angola', pais: 'Angola', nombre: 'Cancillería', cargo: '', email: '', telefono: '' }];
-  const cfg = { revisionAdjunto: 'SI', delegarValidacion: 'NO', prefijoEntrada: 'E', avisosCorreo: 'SI', resumenDiario: 'SI', geminiKey: '••••••', geminiModelo: 'gemini-2.5-flash', normasEstilo: '…', nombreOficina: 'Oficina de la Lusofonía', nombreMinisterio: 'Ministerio de Asuntos Exteriores, Cooperación Internacional y Diáspora', ['contador_' + Y]: '149' };
+  const cfg = { revisionAdjunto: 'SI', delegarValidacion: 'NO', prefijoEntrada: 'E', avisosCorreo: 'SI', resumenDiario: 'SI', geminiKey: '••••••', geminiModelo: 'gemini-2.5-flash', normasEstilo: '…', nombreOficina: 'Oficina de la Lusofonía', nombreMinisterio: 'Ministerio de Asuntos Exteriores, Cooperación Internacional y Diáspora', ['contador_' + Y]: '69', ['contadorSal_' + Y]: '21' };
   const wait = (v, ms = 250) => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), ms));
   const H = {
     requestCode: () => wait({ sent: true }), verifyCode: p => p.code === '123456' ? wait({ token: 'demo', user: U }) : Promise.reject(new Error('Código incorrecto (en la vista previa es 123456)')),
     requestAccess: () => wait({}), logout: () => wait(true),
     saveProfile: p => { Object.assign(U, p); return wait(U); },
-    bootstrap: () => wait({ gobierno: { dep: ['Ministerio de Asuntos Exteriores, Cooperación Internacional y Diáspora', 'Presidencia del Gobierno'], cargos: [['Excmo. Sr.', 'Ministro de Estado de Asuntos Exteriores, Cooperación Internacional y Diáspora', '—']] }, user: U, config: cfg, roles: ROLES, estados: ESTADOS, flujo: FLUJO, users, contactos, storage: { used: 2.1e9, limit: 16106127360, pct: 13 }, scans: scans.length }),
-    listExp: () => wait(exps.map(e => Object.assign({}, e, { resumenCorto: e.resumen || '' }))),
-    getExp: p => { const e = exps.find(x => x.id === p.id); return wait(Object.assign({}, e, { archivos: arch(e.id), historial: hist(e), iaInforme: e.iaSemaforo ? (() => { const bs = arch(e.id).filter(a => a.tipo === 'BORRADOR').sort((a, b) => b.version - a.version); return Object.assign({}, ia, { semaforo: e.iaSemaforo, fileId: bs.length ? bs[0].fileId : '', version: bs.length ? bs[0].version : '1' }); })() : null })); },
+    bootstrap: async () => Object.assign(await H.boot0(), { exps: await H.listExp({}), stats: await H.stats() }),
+    tasks: async () => ({ exps: await H.listExp({}), scans: scans.length, storage: { used: 2.1e9, limit: 16106127360, pct: 13 } }),
+    deleteExp: p => { const e = exps.find(x => x.id === p.id); Object.assign(e, { eliminado: 'SI', eliminadoPor: U.nombre, eliminadoFecha: d(0) + ' 12:00', motivoEliminado: p.motivo }); return wait(true); },
+    restoreExp: p => { const e = exps.find(x => x.id === p.id); e.eliminado = ''; return wait(true); },
+    purgeExp: p => { const e = exps.find(x => x.id === p.id); e.eliminado = 'DEFINITIVO'; return wait(true); },
+    backupList: () => wait({ generado: d(0), por: U.nombre, exps: exps.filter(e => e.eliminado !== 'DEFINITIVO').map(e => Object.assign({}, e, { archivos: [], historial: hist(e) })) }),
+    fileText: () => wait({ texto: 'Texto de ejemplo' }), liberar: () => wait({ hechos: 3, bytes: 3e6, pendientes: 0, storage: { used: 2e9, limit: 16106127360, pct: 12 } }),
+    numSalida: p => { const e = exps.find(x => x.id === p.id); e.numSalidaOficina = e.numSalidaOficina || '22/' + Y.slice(-3); return wait({ num: e.numSalidaOficina }); },
+    chat: p => wait({ texto: 'En la plataforma real, el Asistente responde aquí a su pregunta: «' + p.mensajes[p.mensajes.length - 1].texto + '».' }, 900),
+    boot0: () => wait({ gobierno: { dep: ['Ministerio de Asuntos Exteriores, Cooperación Internacional y Diáspora', 'Presidencia del Gobierno'], cargos: [['Excmo. Sr.', 'Ministro de Estado de Asuntos Exteriores, Cooperación Internacional y Diáspora', '—']] }, user: U, config: cfg, roles: ROLES, estados: ESTADOS, flujo: FLUJO, users, contactos, storage: { used: 2.1e9, limit: 16106127360, pct: 13 }, scans: scans.length }),
+    listExp: p => wait(exps.filter(e => p && p.papelera ? e.eliminado === 'SI' : p && p.anulados ? !!e.eliminado : !e.eliminado).map(e => Object.assign({}, e, { resumenCorto: e.resumen || '' }))),
+    getExp: p => { const e = exps.find(x => x.id === p.id); return wait(Object.assign({}, e, { puedeDocs: true, archivos: arch(e.id), historial: hist(e), iaInforme: e.iaSemaforo ? (() => { const bs = arch(e.id).filter(a => a.tipo === 'BORRADOR').sort((a, b) => b.version - a.version); return Object.assign({}, ia, { semaforo: e.iaSemaforo, fileId: bs.length ? bs[0].fileId : '', version: bs.length ? bs[0].version : '1' }); })() : null })); },
     stats: () => { const pe = {}; ORDEN.forEach(k => pe[k] = exps.filter(e => e.estado === k).length); const pm = {}; for (let i = 5; i >= 0; i--) { const x = new Date(); x.setMonth(x.getMonth() - i); pm[x.toISOString().slice(0, 7)] = [11, 15, 9, 18, 14, 9][5 - i]; }
       return wait({ total: 149, porEstado: pe, porAmbito: { CPLP: 61, Bilateral: 44, ZOPACAS: 12, 'Interno MAECID': 21, Multilateral: 11 }, porMes: pm, vencidos: 1, proximos: 1, tiempoMedio: 11,
-        actividad: [].concat(...exps.slice(0, 5).map(e => hist(e).slice(0, 1).map(h => Object.assign(h, { expId: e.id, numEntrada: e.numEntrada })))), storage: { used: 2.1e9, limit: 16106127360, pct: 13 } }); },
+        actividad: [].concat(...exps.slice(0, 5).map(e => hist(e).slice(0, 1).map(h => Object.assign(h, { expId: e.id, numEntrada: nref(e) })))), storage: { used: 2.1e9, limit: 16106127360, pct: 13 } }); },
     listScans: () => wait(scans), users: () => wait(users), contacts: () => wait(contactos),
     saveContact: p => { if (p.id) Object.assign(contactos.find(c => c.id === p.id), p); else contactos.push(Object.assign({}, p, { id: 'c' + Date.now() })); return wait(contactos); },
     saveUser: p => { const u = users.find(x => x.email === p.email); if (u) Object.assign(u, p); else users.push(p); return wait(users); },
     saveConfig: p => { Object.assign(cfg, p, { geminiKey: '••••••' }); return wait(cfg); },
     saveExp: p => { if (p.id) { Object.assign(exps.find(e => e.id === p.id), p.data); return H.getExp({ id: p.id }); }
-      const n = Number(cfg['contador_' + Y]) + 1; cfg['contador_' + Y] = String(n); const e = base(n - 140, 'REGISTRADO', Object.assign({}, p.data, { id: 'n' + n, numEntrada: 'E-' + Y + '/0' + n, creado: d(0) + ' 12:00' })); exps.unshift(e);
+      if (p.sentido === 'SALIDA') { const n = Number(cfg['contadorSal_' + Y] || 21) + 1; cfg['contadorSal_' + Y] = String(n); const e = base(30 + n, 'EN_REDACCION', Object.assign({}, p.data, { id: 's' + n, numEntrada: '', sentido: 'SALIDA', numSalidaOficina: n + '/' + Y.slice(-3), creado: d(0) + ' 12:00' })); exps.unshift(e); return H.getExp({ id: e.id }); }
+      const n = Number(cfg['contador_' + Y]) + 1; cfg['contador_' + Y] = String(n); const e = base(n - 60, 'REGISTRADO', Object.assign({}, p.data, { id: 'n' + n, numEntrada: n + '/' + Y.slice(-3), creado: d(0) + ' 12:00' })); exps.unshift(e);
       if (p.scans) p.scans.forEach(s => { const i = scans.findIndex(x => x.fileId === s.fileId); i > -1 && scans.splice(i, 1); }); return H.getExp({ id: e.id }); },
     transition: p => { const e = exps.find(x => x.id === p.id); let a = FLUJO[p.accion].a; if (a === '*') a = cfg.revisionAdjunto === 'NO' || e.saltarAdjunto === 'SI' ? 'VALIDACION' : 'REVISION_ADJUNTO'; e.estado = a; Object.assign(e, p.datos || {}); return H.getExp({ id: p.id }); },
     iaExtract: () => wait({ tipoDocumento: 'Nota verbal', numDocumento: 'SE/CPLP/2026/431', fechaDocumento: d(-3), organismo: 'Secretariado Ejecutivo de la CPLP', pais: 'Portugal', remitente: 'Secretariado Ejecutivo', cargoRemitente: 'Director de Cooperación',
