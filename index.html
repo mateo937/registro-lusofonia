@@ -406,8 +406,9 @@ function viewLogin(step = 1, email = '') {
         <button class="btn p" style="width:100%;justify-content:center;margin-top:16px;padding:12px" onclick="App.sendCode()">Continuar ${ic('arrow')}</button>
         <div class="callout" style="margin-top:24px">${ic('users')}<div>¿Es la primera vez que entra? <a href="#" onclick="App.access();return false"><b>Regístrese aquí</b></a> con su fotografía y datos. El Embajador aprobará su acceso.</div></div>`
       : `<h2>Introduzca su clave</h2><div class="sub">Es la clave de 6 cifras que le llegó a <b>${esc(email)}</b> (vale 3 meses). Si no la encuentra, revise la carpeta de spam.</div>
-        <div class="otp">${[0, 1, 2, 3, 4, 5].map(i => `<input inputmode="numeric" autocomplete="${i ? 'off' : 'one-time-code'}" data-i="${i}" aria-label="Cifra ${i + 1} del código">`).join('')}</div>
-        <button class="btn p" style="width:100%;justify-content:center;padding:12px" onclick="App.verify('${esc(email)}')">Entrar ${ic('arrow')}</button>
+        <form onsubmit="App.verify('${esc(email)}');return false"><input type="email" name="username" autocomplete="username" value="${esc(email)}" hidden>
+        <div class="otp">${[0, 1, 2, 3, 4, 5].map(i => `<input inputmode="numeric" autocomplete="${i ? 'off' : 'one-time-code'}" data-i="${i}" aria-label="Cifra ${i + 1} de la clave">`).join('')}</div>
+        <button type="submit" class="btn p" style="width:100%;justify-content:center;padding:12px">Entrar ${ic('arrow')}</button></form>
         <p class="sm muted" style="margin-top:18px"><a href="#" onclick="App.login();return false">Cambiar de correo</a> · <a href="#" onclick="App.sendCode('${esc(email)}');return false">Volver a enviarme la clave</a></p>`}
     </div></div>
   </div>`;
