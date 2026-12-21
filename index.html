@@ -350,17 +350,17 @@ const IC = {
 };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24"><path d="${IC[n] || ''}"/></svg>`;
 
-const COLORS = { REGISTRADO: '#64748B', EN_REDACCION: '#2563EB', REVISION_ADJUNTO: '#7C3AED', VALIDACION: '#C2410C', LISTO_IMPRIMIR: '#0891B2', EN_FIRMA: '#B45309', FIRMADO: '#0D9488', ENVIADO: '#4F46E5', ACUSE: '#15803D', ARCHIVADO: '#334155' };
+const COLORS = { REGISTRADO: '#64748B', EN_REDACCION: '#2563EB', REVISION_ADJUNTO: '#7C3AED', VALIDACION: '#C2410C', LISTO_IMPRIMIR: '#0891B2', EN_FIRMA: '#B45309', FIRMADO: '#0D9488', EN_SALIDA: '#4F46E5', ARCHIVADO: '#334155', ENVIADO: '#4F46E5', ACUSE: '#15803D' };
 const BG = c => c + '18';
-const ORDEN = Object.keys(COLORS);
-const TIPOS = { ENTRADA: 'Documento de entrada (con decreto)', ANEXO: 'Anexos', BORRADOR: 'Borradores Word (versiones)', VALIDADO: 'Versión validada', IMPRIMIR: 'PDF para imprimir', FIRMADO: 'Documento firmado', ACUSE: 'Acuse con sello de entrada', OTRO: 'Otros' };
+const ORDEN = ['REGISTRADO', 'EN_REDACCION', 'REVISION_ADJUNTO', 'VALIDACION', 'LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'EN_SALIDA', 'ARCHIVADO'];
+const TIPOS = { ENTRADA: 'Documento de entrada (con decreto)', ANEXO: 'Anexos', BORRADOR: 'Borradores Word (versiones)', VALIDADO: 'Versión validada', IMPRIMIR: 'PDF para imprimir', FIRMADO: 'Documento firmado', CORRECCIONES: 'Devuelto del portafirmas con correcciones', ACUSE: 'Acuse con sello de entrada', OTRO: 'Otros' };
 const OPT = {
   tipoDocumento: ['Nota verbal', 'Oficio', 'Carta', 'Invitación', 'Informe', 'Memorando', 'Correo electrónico', 'Fax', 'Resolución', 'Convenio', 'Otro'],
   ambito: ['CPLP', 'ZOPACAS', 'Bilateral', 'Multilateral', 'Interno MAECID', 'Otro'], idioma: ['Español', 'Portugués', 'Francés', 'Inglés', 'Otro'],
   clasificacion: ['Ordinario', 'Reservado', 'Confidencial'], urgencia: ['Normal', 'Urgente', 'Muy urgente'],
-  medioLlegada: ['En mano', 'Valija diplomática', 'Correo postal', 'Correo electrónico', 'Fax', 'Mensajería'],
+  medioLlegada: ['Circuito interno', 'En mano', 'Valija diplomática', 'Correo postal', 'Correo electrónico', 'Fax', 'Mensajería'],
   decretadoPor: ['Ministro', 'Secretario General', 'Otro'], firmante: ['Ministro', 'Secretario General', 'Otro'],
-  tipoMandato: ['Preparar respuesta', 'Informar', 'Acusar recibo', 'Remitir', 'Asistir/participar', 'Para conocimiento y archivo', 'Otro'],
+  tipoMandato: ['Tramitar', 'Analizar y recomendar', 'Preparar respuesta', 'Informar', 'Acusar recibo', 'Remitir', 'Asistir/participar', 'Para conocimiento y archivo', 'Otro'],
   medioEnvio: ['En mano', 'Valija diplomática', 'Correo postal', 'Correo electrónico', 'Mensajería'],
   pais: ['Angola', 'Brasil', 'Cabo Verde', 'Guinea-Bissau', 'Guinea Ecuatorial', 'Mozambique', 'Portugal', 'Santo Tomé y Príncipe', 'Timor Oriental', 'Camerún', 'Gabón', 'Nigeria', 'España', 'Francia', 'Estados Unidos', 'China', 'Rusia', 'Marruecos', 'Sudáfrica']
 };
@@ -370,7 +370,7 @@ const LBL = {
   asunto: 'Asunto', resumen: 'Resumen', palabrasClave: 'Palabras clave', ambito: 'Ámbito', idioma: 'Idioma', clasificacion: 'Clasificación', urgencia: 'Urgencia',
   medioLlegada: 'Medio de llegada', numPaginas: 'Nº de páginas', numAnexos: 'Nº de anexos', decretadoPor: 'Decretado por', fechaDecreto: 'Fecha del decreto',
   tipoMandato: 'Tipo de mandato', mandato: 'Texto del decreto / mandato', plazo: 'Plazo', antecedentes: 'Antecedentes (nº de entrada)', observaciones: 'Observaciones',
-  firmante: 'Va a la firma de', fechaFirma: 'Fecha de firma', numSalidaMinisterio: 'Nº de salida (Registro General del Ministerio)', fechaSalida: 'Fecha de salida',
+  firmante: 'Va al portafirmas de', fechaFirma: 'Fecha de firma', fechaDesglose: 'Fecha del desglose', numSalidaMinisterio: 'Nº de salida (Registro General del Ministerio)', fechaSalida: 'Fecha de salida',
   destinatarioSalida: 'Destinatario (tratamiento y cargo)', organismoSalida: 'Organismo destinatario', medioEnvio: 'Medio de envío', fechaEnvio: 'Fecha de envío',
   fechaAcuse: 'Fecha del sello de entrada en destino', fechaArchivoGeneral: 'Fecha de entrega al Archivo General', copiaDGDestino: 'Copia entregada a (Dirección General)', copiaDGFecha: 'Fecha de entrega de la copia',
   numSalidaOficina: 'Nº de salida (Oficina)', fechaSalidaOficina: 'Fecha de salida (Oficina)'
@@ -380,9 +380,10 @@ const ACC = {
   iniciar: { l: 'Iniciar el trabajo', i: 'pen', c: 'p' }, enviarRevision: { l: 'Enviar a revisión', i: 'send', c: 'p' },
   enviarTitular: { l: 'Enviar al Embajador', i: 'send', c: 'p' }, saltarAdjunto: { l: 'Saltar al Adjunto y revisar yo', i: 'skip', c: '' },
   validar: { l: 'Revisar y validar', i: 'stamp', c: 'ok' }, devolver: { l: 'Devolver con comentarios', i: 'undo', c: 'w' },
-  aFirma: { l: 'Impreso · enviado a la firma', i: 'print', c: 'p' }, devueltoFirma: { l: 'Devuelto sin firmar', i: 'undo', c: 'w' },
-  firmado: { l: 'Ha vuelto firmado', i: 'pen', c: 'p' }, salida: { l: 'Registrar salida y envío', i: 'send', c: 'p' },
-  acuse: { l: 'Ha vuelto con sello de entrada', i: 'stamp', c: 'p' }, archivar: { l: 'Archivar expediente', i: 'archive', c: 'ok' },
+  aFirma: { l: 'Enviado al portafirmas', i: 'send', c: 'p' }, devueltoFirma: { l: 'Ha vuelto con correcciones', i: 'undo', c: 'w' },
+  firmado: { l: 'Ha vuelto firmado', i: 'pen', c: 'ok' }, reenviarFirma: { l: 'Corregido · volver al portafirmas', i: 'send', c: 'p' },
+  desglose: { l: 'Desglosado y llevado a Salida', i: 'archive', c: 'p' }, anotarSalida: { l: 'Anotar el nº de salida', i: 'stamp', c: 'ok' },
+  archivar: { l: 'Archivar expediente', i: 'archive', c: 'ok' },
   archivarDirecto: { l: 'Archivar sin respuesta', i: 'archive', c: '' }, reabrir: { l: 'Reabrir', i: 'undo', c: 'ghost' }
 };
 
@@ -440,7 +441,7 @@ const fileKind = (m, n) => /pdf/.test(m) ? 'pdf' : /word|msword|document/.test(m
 const fileIcon = (m, n) => { const k = fileKind(m, n); return `<div class="fi ${k}">${{ pdf: 'PDF', doc: 'DOCX', img: 'IMG', oth: 'FILE' }[k]}</div>`; };
 const isTit = () => S.user && S.user.rol === 'TITULAR';
 function misEstados() { const r = S.user.rol; return Object.keys(S.estados).filter(k => (S.estados[k].resp || []).includes(r)); }
-function misTareas() { const m = misEstados(); return S.exps.filter(e => m.includes(e.estado) && !(e.sentido === 'SALIDA' && e.estado === 'REGISTRADO')).sort((a, b) => (a.plazo || '9').localeCompare(b.plazo || '9')); }
+function misTareas() { const m = misEstados().filter(k => k !== 'EN_FIRMA'); return S.exps.filter(e => m.includes(e.estado) && !(e.sentido === 'SALIDA' && e.estado === 'REGISTRADO')).sort((a, b) => (a.plazo || '9').localeCompare(b.plazo || '9')); }
 
 /* ------------------------------ ACCESO ------------------------------ */
 function seal(sz) { return `<div class="seal" ${sz ? `style="width:${sz}px;height:${sz}px"` : ''}><img src="${S.cfg.logoEscudo ? esc(S.cfg.logoEscudo) : IMG.emblem}" alt="Oficina de la Lusofonía"></div>`; }
@@ -478,18 +479,30 @@ function viewLogin(step = 1, email = '') {
     });
   }
 }
-async function logout(silent) { if (!silent && S.token) { try { await call('logout', { token: S.token }); } catch (e) {} } S.token = null; ls.set('rl_token', null); clearInterval(_vig); Chat.destroy(); viewLogin(); }
+async function logout(silent) { if (!silent && S.token) { try { await call('logout', { token: S.token }); } catch (e) {} } S.token = null; ls.set('rl_token', null); ls.set('rl_snap', null); clearInterval(_vig); Chat.destroy(); viewLogin(); }
 
 /* ------------------------------ ARRANQUE ------------------------------ */
 async function boot() {
   if (!S.token) return viewLogin();
   $('#app').innerHTML = `<div style="display:grid;place-items:center;height:100vh"><div class="spin"></div></div>`;
+  let snap = null; try { snap = JSON.parse(ls.get('rl_snap') || 'null'); } catch (e) {}
+  if (snap && snap.d && snap.d.user && Date.now() - snap.t < 30 * 864e5) {   // arranque instantáneo con lo último conocido
+    Object.assign(S, snap.d, { stFresh: true });
+    const m0 = (location.hash || '').match(/exp=([\w-]+)/);
+    try { m0 && !VIA_GAS ? await go('exp', m0[1]) : await go('panel'); Chat.init(); } catch (e) {}
+    call('bootstrap').then(b => {
+      Object.assign(S, { gob: b.gobierno, user: b.user, cfg: b.config, roles: b.roles, estados: b.estados, flujo: b.flujo, users: b.users, contactos: b.contactos || [], storage: b.storage, scans: b.scans, exps: b.exps || [], stats: b.stats || null });
+      guardarSnap(); vigilar(); if (quieto() && S.view !== 'exp') repinta().catch(() => {});
+    }).catch(e => { if (/sesión|caducado/i.test(e.message)) { ls.set('rl_snap', null); logout(true); } });
+    return;
+  }
   try {
     const b = await call('bootstrap');
     Object.assign(S, { gob: b.gobierno, user: b.user, cfg: b.config, roles: b.roles, estados: b.estados, flujo: b.flujo, users: b.users, contactos: b.contactos || [], storage: b.storage, scans: b.scans, exps: b.exps || [], stats: b.stats || null, stFresh: true });
     let h = '';
     if (!VIA_GAS) h = location.hash; else await new Promise(r => google.script.url.getLocation(l => { h = l.hash ? '#' + l.hash : ''; r(); }));
     const m = h.match(/exp=([\w-]+)/);
+    guardarSnap();
     m ? go('exp', m[1]) : go('panel');
     Chat.init(); vigilar();
   } catch (e) { if (S.token) { toast(e.message, 'err'); } viewLogin(); }
@@ -568,7 +581,9 @@ async function refreshList() { S.exps = await call('listExp'); }
 
 /* ------------------------------ PANEL ------------------------------ */
 async function vPanel() {
-  const st = S.stFresh && S.stats ? S.stats : (S.stats = await call('stats')); S.stFresh = false; S.storage = st.storage || S.storage;
+  const st = S.stats || (S.stats = await call('stats')); S.storage = st.storage || S.storage;
+  if (!S._sinBg && !S.stFresh) setTimeout(() => call('stats').then(n => { const c = JSON.stringify(n) !== JSON.stringify(S.stats); S.stats = n; if (c && S.view === 'panel' && quieto()) repinta(); }).catch(() => {}), 50);
+  if (!S._sinBg && !S.stFresh) setTimeout(bgList, 60); S.stFresh = false;
   const h = new Date().getHours(), sal = h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
   const trato = /embajador/i.test(S.user.rolLabel) ? 'Embajador' : S.user.nombre.split(' ')[0];
   const tareas = misTareas();
@@ -612,6 +627,7 @@ function liExp(e) {
 
 /* ------------------------------ TAREAS ------------------------------ */
 async function vTareas() {
+  if (!S._sinBg) setTimeout(bgList, 50);
   const t = misTareas();
   const grupos = misEstados().map(k => ({ k, l: t.filter(e => e.estado === k) })).filter(g => g.l.length);
   const adj = isTit() ? S.exps.filter(e => e.estado === 'REVISION_ADJUNTO') : [];
@@ -625,7 +641,7 @@ async function vTareas() {
 
 /* ------------------------------ EXPEDIENTES ------------------------------ */
 async function vExps() {
-  if (!S._expsFresh) await refreshList(); S._expsFresh = false;
+  if (!S.exps.length && !S._sinBg) await refreshList(); else if (!S._sinBg) setTimeout(bgList, 50);
   const f = S.f, q = (f.q || '').toLowerCase().trim(), sal = f.sentido === 'SALIDA';
   const anios = [...new Set(S.exps.map(e => e.anio))].sort().reverse();
   const l = S.exps.filter(e => (!f.sentido || (e.sentido || 'ENTRADA') === f.sentido || (sal && e.numSalidaOficina)) && (!f.estado || e.estado === f.estado) && (!f.anio || e.anio === f.anio) && (!f.ambito || e.ambito === f.ambito)
@@ -670,6 +686,7 @@ function acciones(e) {
   Object.keys(S.flujo).forEach(k => {
     const f = S.flujo[k]; if (!f.de.includes(e.estado)) return;
     if (k === 'iniciar' && e.sentido === 'SALIDA') return;
+    if (k === 'reenviarFirma' && e.correccionesFirma !== 'SI') return;
     let ok;
     if (u.rol === 'ADJUNTO') ok = k === 'validar' ? delegado(e) : (e.estado === 'REVISION_ADJUNTO' && ['enviarTitular', 'devolver'].includes(k));
     else ok = u.rol === 'TITULAR' || f.roles.includes(u.rol);
@@ -681,17 +698,22 @@ function enviarLabel(e) { return (S.cfg.revisionAdjunto === 'NO' || e.saltarAdju
 const REDACCION = ['REGISTRADO', 'EN_REDACCION', 'REVISION_ADJUNTO', 'VALIDACION'];
 function ultimoWord(e) { return e.archivos.filter(x => x.tipo === 'BORRADOR' && fileKind(x.mime, x.nombre) === 'doc' && x.borrado !== 'LIBERADO').sort((x, y) => y.version - x.version)[0]; }
 async function vExp(id) {
-  const e = S.cur = await call('getExp', { id });
+  let e;
+  if (S._usar && S.cur && S.cur.id === id) e = S.cur;
+  else if (!S._fresh && EXPC[id]) { e = EXPC[id]; setTimeout(() => bgExp(id), 50); }
+  else e = await call('getExp', { id });
+  S._usar = S._fresh = false; EXPC[id] = S.cur = e;
   const acts = acciones(e), sal = e.sentido === 'SALIDA';
   const pasos = ORDEN.filter(k => !(sal && k === 'REGISTRADO')), idx = pasos.indexOf(e.estado);
   const resp = (S.estados[e.estado] || {}).resp || [];
   const quien = resp.map(r => S.roles[r]).join(', ');
-  const miTurno = resp.includes(S.user.rol) || (isTit() && e.estado === 'REVISION_ADJUNTO');
+  const miTurno = (resp.includes(S.user.rol) && e.estado !== 'EN_FIRMA') || (isTit() && e.estado === 'REVISION_ADJUNTO');
   const nDocs = e.archivos.length, ub = ultimoWord(e);
   const puedeDocs = e.puedeDocs !== false && S.user.rol !== 'CONSULTA';
   let who;
   if (e.eliminado) who = `<b style="color:var(--bad)">En la papelera</b> · eliminado por ${esc(e.eliminadoPor)} (${esc(e.motivoEliminado || '')})`;
   else if (e.estado === 'ARCHIVADO') who = 'Expediente cerrado y archivado.';
+  else if (e.estado === 'EN_FIRMA') who = `Fuera de la Oficina: en el portafirmas ${e.firmante === 'Secretario General' ? 'del Secretario General' : 'del Ministro'}. Cuando la Coordinación lo reciba, súbalo con <b>«Ha vuelto firmado»</b> o <b>«Ha vuelto con correcciones»</b>.`;
   else if (S.user.rol === 'ADJUNTO' && e.estado !== 'REVISION_ADJUNTO' && !(e.estado === 'VALIDACION' && delegado(e))) who = `Está en <b>${esc(estLabel(e.estado))}</b>. ${ORDEN.indexOf(e.estado) < 2 ? 'Le llegará cuando pase a su primera revisión (recibirá un aviso).' : 'Su primera revisión ya terminó.'}`;
   else who = miTurno ? `<b style="color:#8A5A00">Le toca a usted</b> · ${esc(estLabel(e.estado))}` : `Ahora le toca a: <b>${esc(quien || '—')}</b>`;
   const menu = [
@@ -709,6 +731,7 @@ async function vExp(id) {
     return h;
   })();
   return `<div class="row" style="margin-bottom:14px"><button class="btn sm ghost" onclick="App.go('${sal ? 'salidas' : 'entradas'}')">${ic('back')} ${sal ? 'Registro de salida' : 'Registro de entrada'}</button></div>
+  ${e.correccionesFirma === 'SI' && e.estado === 'EN_REDACCION' ? `<div class="turno" style="background:#FFF1F0;border-color:#F5C2BE;color:#7A1C14">${ic('undo')}<div><b>Ha vuelto del portafirmas con correcciones.</b> Corrija el Word (el escaneo con las correcciones está en Documentos) y pulse <b>«Corregido · volver al portafirmas»</b>.</div></div>` : ''}
   ${miTurno && !e.eliminado && e.estado !== 'ARCHIVADO' ? `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${S.user.rol === 'ADJUNTO' ? 'Haga la primera revisión del Word y pulse «Enviar al Embajador» o «Devolver con comentarios».' : isTit() && e.estado === 'VALIDACION' ? 'Revise y valide el documento para que se pueda imprimir.' : isTit() && e.estado === 'REVISION_ADJUNTO' ? 'Está en la revisión del Adjunto: puede adelantarse con «Saltar al Adjunto y revisar yo».' : 'Use los botones de la barra de abajo.'}</div></div>` : ''}
   <div class="card">
     <div class="dhead"><div style="flex:1;min-width:260px">
@@ -751,7 +774,7 @@ function tDocs(e) {
   const puede = e.puedeDocs !== false && S.user.rol !== 'CONSULTA';
   const borrarOk = puede && (esSec() || S.user.rol === 'ADJUNTO');
   const groups = Object.keys(TIPOS).map(t => ({ t, l: e.archivos.filter(a => a.tipo === t).sort((a, b) => (+b.version) - (+a.version) || String(b.fecha).localeCompare(a.fecha)) })).filter(g => g.l.length);
-  const defTipo = { REGISTRADO: 'ENTRADA', EN_REDACCION: 'BORRADOR', REVISION_ADJUNTO: 'BORRADOR', VALIDACION: 'BORRADOR', EN_FIRMA: 'FIRMADO', FIRMADO: 'FIRMADO', ENVIADO: 'ACUSE' }[e.estado] || 'ANEXO';
+  const defTipo = { REGISTRADO: 'ENTRADA', EN_REDACCION: 'BORRADOR', REVISION_ADJUNTO: 'BORRADOR', VALIDACION: 'BORRADOR', EN_FIRMA: 'FIRMADO', FIRMADO: 'FIRMADO' }[e.estado] || 'ANEXO';
   return `<div class="grid g32" style="align-items:start"><div class="card">${groups.map(g => `<div class="gt">${esc(TIPOS[g.t])}</div>${g.l.map((a, i) => { const lib = a.borrado === 'LIBERADO', k = fileKind(a.mime, a.nombre);
     return `<div class="doc">${lib ? '<div class="fi oth">TXT</div>' : fileIcon(a.mime, a.nombre)}
       <div style="min-width:0;flex:1"><div class="nm">${esc(a.nombre)} ${g.t === 'BORRADOR' && i === 0 ? '<span class="chip" style="background:#E8F6EC;color:var(--ok)">Última versión</span>' : ''}${lib ? '<span class="chip">Original descargado · se conserva el texto</span>' : ''}</div>
@@ -821,7 +844,36 @@ async function uploadFiles(files, tipo) {
   if (tipo === 'BORRADOR' && isWord && S.cfg.geminiKey && S.user.rol !== 'CONSULTA') { S.tab = 'ia'; await reload(); return review(); }
   await reload();
 }
-async function reload() { const html = await vExp(S.cur.id); $('#app').innerHTML = shell(html); after('exp'); }
+/* ---------- Caché en pantalla: se muestra al instante lo último conocido y se actualiza por detrás ---------- */
+const EXPC = {};
+const quieto = () => !$('.ov') && !$('#wed') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+async function reload(usarActual) {
+  if (usarActual && S.cur) { EXPC[S.cur.id] = S.cur; S._usar = true; } else S._fresh = true;
+  const y = window.scrollY, html = await vExp(S.cur.id); $('#app').innerHTML = shell(html); after('exp'); window.scrollTo(0, y);
+}
+function bgExp(id) {
+  call('getExp', { id }).then(n => {
+    const old = JSON.stringify(EXPC[id]); EXPC[id] = n;
+    if (S.view === 'exp' && S.arg === id && quieto() && JSON.stringify(n) !== old) { S.cur = n; reload(true); }
+  }).catch(() => {});
+}
+let _bgl = 0;
+function bgList() {
+  const v = S.view, a = S.arg, t = ++_bgl;
+  call('listExp').then(l => {
+    const cambio = JSON.stringify(l) !== JSON.stringify(S.exps); S.exps = l; guardarSnap();
+    if (cambio && t === _bgl && S.view === v && S.arg === a && quieto() && ['panel', 'tareas', 'entradas', 'salidas', 'expedientes'].includes(v)) repinta();
+  }).catch(() => {});
+}
+async function repinta() { const y = window.scrollY; const V = { panel: vPanel, tareas: vTareas, expedientes: vExps, entradas: vExps, salidas: vExps }; S._sinBg = true; const html = await V[S.view](S.arg); S._sinBg = false; $('#app').innerHTML = shell(html); after(S.view); window.scrollTo(0, y); }
+function guardarSnap() { try { if (S.user) ls.set('rl_snap', JSON.stringify({ email: S.user.email, t: Date.now(), d: { gob: S.gob, user: S.user, cfg: S.cfg, roles: S.roles, estados: S.estados, flujo: S.flujo, users: S.users, contactos: S.contactos, storage: S.storage, scans: S.scans, exps: S.exps, stats: S.stats } })); } catch (e) {} }
+/* Al pasar el ratón por un expediente se precarga, para que se abra al instante */
+let _pref = 0;
+document.addEventListener('pointerover', ev => {
+  const el = ev.target.closest && ev.target.closest('[onclick*="App.go(\'exp\'"]'); if (!el || !S.user) return;
+  const m = el.getAttribute('onclick').match(/App\.go\('exp','([\w-]+)'\)/); if (!m || EXPC[m[1]] || _pref > 1) return;
+  _pref++; EXPC[m[1]] = null; call('getExp', { id: m[1] }).then(e => { EXPC[m[1]] = e; }).catch(() => { delete EXPC[m[1]]; }).finally(() => _pref--);
+}, { passive: true });
 async function review() {
   const r = await run(() => call('iaReview', { id: S.cur.id }), 'Revisando el borrador según el mandato…');
   S.cur.iaInforme = r; S.tab = 'ia'; toast('Revisión terminada'); reload();
@@ -864,21 +916,25 @@ async function act(k) {
   const e = S.cur, f = S.flujo[k], a = ACC[k];
   if (k === 'validar') { const ub = e.archivos.filter(x => x.tipo === 'BORRADOR' && fileKind(x.mime, x.nombre) === 'doc').sort((x, y) => y.version - x.version)[0]; if (ub) return openEditor(ub.fileId, { validar: true }); }
   const label = k === 'enviarRevision' ? enviarLabel(e) : a.l;
-  const req = f.requiere, tieneReq = req && e.archivos.some(x => x.tipo === req);
-  const defs = { fechaFirma: today(), fechaSalida: today(), fechaEnvio: today(), fechaAcuse: today(), fechaArchivoGeneral: today(), copiaDGFecha: today(),
+  const req = f.requiere, tieneReq = req && !['firmado', 'devueltoFirma'].includes(k) && e.archivos.some(x => x.tipo === req);
+  const defs = { fechaFirma: today(), fechaSalida: today(), fechaDesglose: today(), fechaEnvio: today(), fechaAcuse: today(), fechaArchivoGeneral: today(), copiaDGFecha: today(),
     firmante: e.decretadoPor === 'Secretario General' ? 'Secretario General' : 'Ministro', destinatarioSalida: e.cargoRemitente || '', organismoSalida: e.organismo || '', copiaDGDestino: e.copiaDGDestino || '' };
   const help = {
     enviarRevision: 'Se guarda una copia de la versión actual y se avisa por correo a quien le toca revisar.',
     validar: 'Al validar, la plataforma guarda la versión validada y genera el PDF para imprimir. Se avisa a la Secretaría.',
     saltarAdjunto: 'El expediente pasa directamente a su validación final, sin esperar al Embajador Adjunto.',
-    aFirma: 'Indique a la firma de quién va el documento impreso.', firmado: 'Adjunte el escaneo del documento firmado.',
-    salida: 'Anote el número que le ha dado el Registro General del Ministerio.', acuse: 'Adjunte el escaneo de la página con el sello de entrada del destinatario.',
-    archivar: 'El original va al Archivo General y la Dirección General recibe una copia.'
+    aFirma: 'El documento impreso sale de la Oficina al portafirmas. Volverá cuando la Coordinación lo suba firmado o con correcciones.',
+    firmado: 'Adjunte el escaneo del documento firmado que ha vuelto del portafirmas.',
+    devueltoFirma: 'Adjunte el escaneo con las correcciones del Ministro o del Secretario General. El expediente vuelve a redacción para corregirlo.',
+    reenviarFirma: 'La última versión del Word corregido se convierte en PDF y el expediente vuelve al portafirmas.',
+    desglose: 'El documento firmado se ha desglosado y se ha llevado al Registro de Salida del Ministerio.',
+    anotarSalida: 'Anote el número que le ha puesto el Registro General del Ministerio. El expediente queda cerrado y archivado.',
+    archivar: 'El expediente queda cerrado y archivado.'
   }[k] || '';
   if (!f.datos && !f.comentario && !req) {
     if (!await ask(label, `¿Confirma <b>${esc(label.toLowerCase())}</b> en el expediente ${esc(nref(e))}?`, label, a.c === 'ghost' ? 'p' : a.c)) return;
     S.cur = await run(() => call('transition', { id: e.id, accion: k }), 'Guardando…');
-    toast(label + ' · hecho'); await refreshList(); return reload();
+    toast(label + ' · hecho'); bgList(); return reload(true);
   }
   modal(esc(label), `${help ? `<div class="callout" style="margin-bottom:16px">${ic('alert')}<div>${help}</div></div>` : ''}
     ${req ? `<div style="margin-bottom:16px"><label class="b sm">${esc(TIPOS[req])}</label>
@@ -887,7 +943,7 @@ async function act(k) {
         <button class="btn p" style="width:100%;justify-content:center;margin-top:8px" id="mscan">${ic('scan')} Escanear ahora (escáner o cámara)</button>
         ${S.scans ? `<button class="btn" style="width:100%;justify-content:center;margin-top:8px" onclick="App.pickScan('${req}',true)">${ic('scan')} Elegir de los escaneos recibidos</button>` : ''}<div id="mok"></div>`}</div>` : ''}
     <form id="mf" class="form" onsubmit="return false">${(f.datos || []).map(d => fld(d, e[d] || defs[d] || '', 'fld s3')).join('')}
-    ${f.comentario ? `<div class="fld s6"><label>${k === 'devolver' || k === 'devueltoFirma' ? 'Comentarios para corregir' : 'Motivo'}</label><textarea name="_c" placeholder="Escriba aquí…"></textarea></div>` : ''}</form>${datalists()}`,
+    ${f.comentario ? `<div class="fld s6"><label>${k === 'devolver' || k === 'devueltoFirma' ? 'Correcciones que hay que hacer' : 'Motivo'}</label><textarea name="_c" placeholder="Escriba aquí…"></textarea></div>` : ''}</form>${datalists()}`,
     `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn ${a.c === 'ghost' ? 'p' : a.c}" id="mgo">${ic(a.i)} ${esc(label)}</button>`);
   const msb = $('#mscan');
   if (msb) msb.onclick = async () => {
@@ -906,7 +962,7 @@ async function act(k) {
     const falta = (f.datos || []).filter(x => !d[x] && !['copiaDGDestino', 'copiaDGFecha', 'organismoSalida'].includes(x));
     if (falta.length) return toast('Complete: ' + falta.map(x => LBL[x]).join(', '), 'err');
     S.cur = await run(() => call('transition', { id: e.id, accion: k, datos: d, comentario: c }), 'Guardando…');
-    closeModal(); toast(label + ' · hecho'); await refreshList(); reload();
+    closeModal(); toast(label + ' · hecho'); bgList(); reload(true);
   };
 }
 
@@ -1083,7 +1139,6 @@ async function readIA() {
   S.nueva.ia = merged; await go('nueva'); toast('Datos rellenados · revíselos');
 }
 async function vSalida() {
-  await refreshList();
   const y = new Date().getFullYear(), sig = (Number(S.cfg['contadorSal_' + y] || 0) + 1) + '/' + String(y).slice(-3);
   return `<div class="card card-b" style="max-width:980px"><div class="callout" style="margin-bottom:18px">${ic('send')}<div><b>Registro de salida por iniciativa propia</b> (escritos que no responden a una entrada). Recibe su nº de salida de la Oficina al registrarse. Después se redacta, se revisa y se valida igual que una respuesta.</div></div>
   <form id="nf" class="form" onsubmit="return false">
@@ -1396,6 +1451,62 @@ function subirWord() {
 const SD_V = '1.47.7';
 const SD_TXT = { bold: 'Negrita', fontFamily: 'Fuente', fontSize: 'Tamaño de fuente', italic: 'Cursiva', underline: 'Subrayado', highlight: 'Color de resaltado', strikethrough: 'Tachado', color: 'Color de fuente', search: 'Buscar', link: 'Vínculo', image: 'Imagen', tableOfContents: 'Índice', table: 'Insertar tabla', tableActions: 'Opciones de tabla', addRowBefore: 'Insertar fila arriba', addRowAfter: 'Insertar fila debajo', addColumnBefore: 'Insertar columna a la izquierda', addColumnAfter: 'Insertar columna a la derecha', deleteRow: 'Eliminar fila', deleteColumn: 'Eliminar columna', deleteTable: 'Eliminar tabla', removeBorders: 'Quitar bordes', mergeCells: 'Combinar celdas', splitCell: 'Dividir celda', fixTables: 'Reparar tablas', textAlign: 'Alineación', bulletList: 'Viñetas', numberedList: 'Numeración', indentLeft: 'Disminuir sangría', indentRight: 'Aumentar sangría', directionLtr: 'Izquierda a derecha', directionRtl: 'Derecha a izquierda', zoom: 'Zoom', undo: 'Deshacer', redo: 'Rehacer', trackChanges: 'Control de cambios', trackChangesAccept: 'Aceptar cambios de la selección', trackChangesReject: 'Rechazar cambios de la selección', trackChangesOriginal: 'Ver original', trackChangesFinal: 'Ver final', clearFormatting: 'Borrar formato', copyFormat: 'Copiar formato', lineHeight: 'Interlineado', formatText: 'Formato de texto', ruler: 'Mostrar u ocultar la regla', formattingMarks: 'Mostrar marcas de formato', pageBreak: 'Insertar salto de página', documentEditingMode: 'Edición', documentSuggestingMode: 'Sugerencias', documentViewingMode: 'Lectura', documentEditingModeDescription: 'Editar el documento directamente', documentSuggestingModeDescription: 'Los cambios quedan marcados como en Word', documentViewingModeDescription: 'Ver solo la versión limpia', linkedStyles: 'Estilos' };
 const EDS = { sd: null, ed: null, fileId: null, dirty: false, validar: false };
+/* Reglas en centímetros alrededor de la página (arriba, abajo y a los dos lados), como en Word */
+const Reglas = (() => {
+  let M = { w: 21, h: 29.7, t: 2.5, b: 2.5, l: 3, r: 3 }, tmr = 0, firma = '';
+  async function margenes(blob) {
+    M = { w: 21, h: 29.7, t: 2.5, b: 2.5, l: 3, r: 3 };
+    try {
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip');
+      const z = await JSZip.loadAsync(blob), x = await z.file('word/document.xml').async('string');
+      const sec = x.slice(x.lastIndexOf('<w:sectPr'));
+      const g = (tag, at) => { const m = sec.match(new RegExp('<w:' + tag + '\\b[^>]*\\bw:' + at + '="(-?\\d+)"')); return m ? Math.abs(+m[1]) / 566.929 : null; };
+      const v = { w: g('pgSz', 'w'), h: g('pgSz', 'h'), t: g('pgMar', 'top'), b: g('pgMar', 'bottom'), l: g('pgMar', 'left'), r: g('pgMar', 'right') };
+      Object.keys(v).forEach(k => { if (v[k] != null && v[k] < 60) M[k] = v[k]; });
+    } catch (e) {}
+  }
+  const num = (i, m) => { const v = Math.round(Math.abs(i - m)); return v ? v : ''; };
+  function svgH(px, cm, m1, m2) {
+    const k = px / cm;
+    let s = `<svg width="${px}" height="20" xmlns="http://www.w3.org/2000/svg" style="display:block"><rect width="${px}" height="20" fill="#fff"/><rect width="${m1 * k}" height="20" fill="#D5DDEA"/><rect x="${px - m2 * k}" width="${m2 * k}" height="20" fill="#D5DDEA"/>`;
+    for (let i = 0; i <= Math.floor(cm * 4); i++) {
+      const x = (i * k / 4).toFixed(1), big = i % 4 === 0, half = i % 2 === 0;
+      s += big ? `<text x="${x}" y="13" font-size="9.5" text-anchor="middle" fill="#3D4A60" font-family="Inter,Arial">${num(i / 4, m1)}</text>` : `<line x1="${x}" x2="${x}" y1="${half ? 6 : 8}" y2="${half ? 14 : 12}" stroke="#8592A8"/>`;
+    }
+    return s + `<rect x="0.5" y="0.5" width="${px - 1}" height="19" fill="none" stroke="#B8C3D4"/></svg>`;
+  }
+  function svgV(px, cm, m1, m2) {
+    const k = px / cm;
+    let s = `<svg width="20" height="${px}" xmlns="http://www.w3.org/2000/svg" style="display:block"><rect width="20" height="${px}" fill="#fff"/><rect width="20" height="${m1 * k}" fill="#D5DDEA"/><rect y="${px - m2 * k}" width="20" height="${m2 * k}" fill="#D5DDEA"/>`;
+    for (let i = 0; i <= Math.floor(cm * 4); i++) {
+      const y = (i * k / 4).toFixed(1), big = i % 4 === 0, half = i % 2 === 0;
+      s += big ? `<text x="10" y="${(+y + 3).toFixed(1)}" font-size="9.5" text-anchor="middle" fill="#3D4A60" font-family="Inter,Arial">${num(i / 4, m1)}</text>` : `<line y1="${y}" y2="${y}" x1="${half ? 6 : 8}" x2="${half ? 14 : 12}" stroke="#8592A8"/>`;
+    }
+    return s + `<rect x="0.5" y="0.5" width="19" height="${px - 1}" fill="none" stroke="#B8C3D4"/></svg>`;
+  }
+  function pinta(forzar) {
+    const doc = $('#wdoc'), ov = $('#wrv'), top = $('#wrtop'), bot = $('#wrbot');
+    if (!doc || !ov) return stop();
+    const pages = $$('.superdoc-page', doc);
+    const vis = pages.length && !$('#wed').classList.contains('web');
+    [top, bot, ov].forEach(x => x.style.display = vis ? '' : 'none');
+    if (!vis) return;
+    const p0 = pages[0].getBoundingClientRect(), dr = doc.getBoundingClientRect();
+    const f = pages.length + '|' + Math.round(p0.width) + '|' + Math.round(p0.left - dr.left) + '|' + Math.round(pages[pages.length - 1].getBoundingClientRect().top - p0.top);
+    if (f === firma && !forzar) return; firma = f;
+    const hs = svgH(Math.round(p0.width), M.w, M.l, M.r);
+    [top, bot].forEach(h => { h.innerHTML = `<div style="margin-left:${(p0.left - h.getBoundingClientRect().left).toFixed(1)}px">${hs}</div>`; });
+    ov.innerHTML = pages.map(pg => {
+      const r = pg.getBoundingClientRect(), y = r.top - dr.top + doc.scrollTop, vs = svgV(Math.round(r.height), M.h, M.t, M.b);
+      return `<div style="position:absolute;top:${y}px;left:${r.left - dr.left + doc.scrollLeft - 28}px">${vs}</div><div style="position:absolute;top:${y}px;left:${r.right - dr.left + doc.scrollLeft + 8}px">${vs}</div>`;
+    }).join('');
+  }
+  function start(blob) { stop(); firma = ''; margenes(blob).then(() => pinta(true)); tmr = setInterval(() => pinta(), 700); window.addEventListener('resize', onR); }
+  const onR = () => { firma = ''; pinta(true); };
+  function stop() { clearInterval(tmr); tmr = 0; window.removeEventListener('resize', onR); }
+  return { start, stop, pinta };
+})();
+
 async function openEditor(fileId, opts) {
   opts = opts || {};
   const e = S.cur, a = e.archivos.find(x => x.fileId === fileId) || {};
@@ -1417,12 +1528,15 @@ async function openEditor(fileId, opts) {
     #wed .wman b{white-space:nowrap}
     #wed #wtb{background:#fff;border-bottom:1px solid var(--line)}
     #wed .wbody{flex:1;display:flex;min-height:0}
-    #wed #wdoc{flex:1;overflow:auto;padding:18px 10px}#wed #wdoc>*{margin-left:auto;margin-right:auto}
+    #wed #wdoc{flex:1;overflow:auto;padding:0 10px;position:relative}
+    #wed #wsd{padding:14px 40px 14px}#wed #wsd .superdoc__layers,#wed #wsd .superdoc__document{margin-left:auto;margin-right:auto}
+    #wed .rul{position:sticky;z-index:6;background:#E9EDF3;height:24px;padding-top:2px}#wed #wrtop{top:0;border-bottom:1px solid #D9E0EA}#wed #wrbot{bottom:0;border-top:1px solid #D9E0EA}
+    #wed #wrv{position:absolute;top:0;left:0;width:0;height:0;z-index:4;pointer-events:none}
     #wed .wia{width:340px;background:#fff;border-left:1px solid var(--line);overflow:auto;display:none}
     #wed.ia .wia{display:block}
     #wed .wia .s{padding:12px 14px;border-bottom:1px solid var(--line2);font-size:13px}
     #wed .wload{position:absolute;inset:0;display:grid;place-items:center;background:#E9EDF3;z-index:2}
-    #wed .lb{display:inline}
+    #wed .lb{display:inline}@media(max-width:1600px){#wed .lb2{display:none}}
     @media(max-width:900px){#wed .wia{position:absolute;right:0;top:0;bottom:0;z-index:3;box-shadow:var(--sh2);width:100%}
       #wed .wtop{padding:8px 10px;gap:6px}#wed .wtop .t{flex-basis:calc(100% - 110px);order:-1}#wed .wtop .t span{display:none}
       #wed .lb{display:none}#wed .wtop .btn{padding:8px 10px}#wed .wseg button{padding:6px 8px;font-size:12px}
@@ -1433,17 +1547,17 @@ async function openEditor(fileId, opts) {
   <div class="wtop"><button class="btn sm wh" id="wclose">${ic('back')} <span class="lb">Volver</span></button>
     <div class="t"><b>${esc(a.nombre || 'Documento')}</b><span>${esc(nref(e))} · ${esc(e.asunto)}</span></div>
     ${puede ? `<div class="wseg" id="wmodes">${[['editing', 'Edición'], ['suggesting', 'Sugerencias'], ['viewing', 'Lectura']].map(m => `<button data-m="${m[0]}" class="${m[0] === modo ? 'on' : ''}">${m[1]}</button>`).join('')}</div>
-    <button class="btn sm" id="waccept" title="Aceptar todos los cambios marcados">${ic('check')} <span class="lb">Aceptar todo</span></button>
-    <button class="btn sm" id="wreject" title="Rechazar todos los cambios marcados">${ic('x')} <span class="lb">Rechazar todo</span></button>
-    ${S.cfg.geminiKey ? `<button class="btn sm" id="wia" title="Correcciones propuestas">${ic('check')} <span class="lb">Correcciones</span></button>` : ''}` : ''}
-    <button class="btn sm" id="wvista" title="Cambiar entre vista de página y vista adaptada a la pantalla">${ic('file')} <span class="lb">${movil ? 'Vista de página' : 'Ajustar a la pantalla'}</span></button>
+    <button class="btn sm" id="waccept" title="Aceptar todos los cambios marcados">${ic('check')} <span class="lb lb2">Aceptar todo</span></button>
+    <button class="btn sm" id="wreject" title="Rechazar todos los cambios marcados">${ic('x')} <span class="lb lb2">Rechazar todo</span></button>
+    ${S.cfg.geminiKey ? `<button class="btn sm" id="wia" title="Correcciones propuestas">${ic('check')} <span class="lb lb2">Correcciones</span></button>` : ''}` : ''}
+    <button class="btn sm" id="wvista" title="Cambiar entre vista de página y vista adaptada a la pantalla">${ic('file')} <span class="lb lb2">${movil ? 'Vista de página' : 'Ajustar a la pantalla'}</span></button>
     <button class="btn sm" id="wprint" title="Imprimir">${ic('print')}</button>
     <button class="btn sm" id="wdown" title="Descargar el Word">${ic('download')}</button>
     ${!puede ? '' : opts.validar ? `<button class="btn sm ok" id="wval">${ic('stamp')} Validar<span class="lb"> · listo para imprimir</span></button>` : `<button class="btn sm g" id="wsave">${ic('check')} Guardar<span class="lb"> versión</span></button>`}
   </div>
   <div class="wman">${ic(puede ? 'pen' : 'eye')}<div>${puede ? '' : '<b>Solo lectura</b> (no es su turno en este expediente) · '}<b>${e.sentido === 'SALIDA' ? 'Instrucciones' : 'Mandato'}${e.decretadoPor ? ' (' + esc(e.decretadoPor) + ')' : ''}:</b> ${esc(e.mandato || e.resumen || 'sin texto del decreto')}${e.plazo ? ` · <b>Plazo:</b> ${fd(e.plazo)}` : ''}</div></div>
   <div id="wtb"></div>
-  <div class="wbody" style="position:relative"><div id="wdoc"></div><div class="wia" id="wiap"></div>
+  <div class="wbody" style="position:relative"><div id="wdoc"><div class="rul" id="wrtop"></div><div id="wsd"></div><div class="rul" id="wrbot"></div><div id="wrv"></div></div><div class="wia" id="wiap"></div>
     <div class="wload" id="wload"><div style="text-align:center"><div class="spin" style="margin:auto"></div><div class="loadmsg">Abriendo el editor…</div></div></div></div>`;
   document.body.appendChild(el); el.classList.toggle('web', movil);
   $('#wclose').onclick = async () => { if (EDS.dirty && !await ask('Salir del editor', 'Hay cambios sin guardar. ¿Salir sin guardar?', 'Salir sin guardar', 'd')) return; closeEditor(); };
@@ -1453,12 +1567,12 @@ async function openEditor(fileId, opts) {
     const blob = new Blob([b64bytes(f.base64)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const C = window.SuperDoc.SuperDoc || window.SuperDoc;
     EDS.blob = blob; EDS.C = C; EDS.modo = modo;
-    EDS.sd = new C({ selector: '#wdoc', toolbar: puede ? '#wtb' : undefined, document: blob, documentMode: modo, rulers: !movil, telemetry: { enabled: false },
-      viewOptions: movil ? { layout: 'web' } : undefined,
+    EDS.sd = new C({ selector: '#wsd', toolbar: puede ? '#wtb' : undefined, document: blob, documentMode: modo, rulers: false, telemetry: { enabled: false },
+      viewOptions: movil ? { layout: 'web' } : undefined, layoutEngineOptions: movil ? { flowMode: 'semantic' } : undefined,
       user: { name: S.user.nombre, email: S.user.email },
       modules: { toolbar: { texts: SD_TXT, fonts: ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Edwardian Script ITC'], excludeItems: ['ai'] } },
       onEditorCreate: ({ editor }) => { EDS.ed = editor; editor.on && editor.on('update', () => EDS.dirty = true); },
-      onReady: () => { const l = $('#wload'); l && l.remove(); if (!movil) { try { EDS.sd.setZoomMode && window.innerWidth < 1100 && EDS.sd.setZoomMode('fit-width'); } catch (x) {} } } });
+      onReady: () => { const l = $('#wload'); l && l.remove(); if (!movil) { try { EDS.sd.setZoomMode && window.innerWidth < 1100 && EDS.sd.setZoomMode('fit-width'); } catch (x) {} } Reglas.start(blob); } });
     setTimeout(() => { const l = $('#wload'); l && l.remove(); }, 15000);
   } catch (err) { toast(err.message, 'err'); closeEditor(); return; }
   $$('#wmodes button').forEach(b => b.onclick = () => { EDS.sd.setDocumentMode(b.dataset.m); $$('#wmodes button').forEach(x => x.classList.toggle('on', x === b)); });
@@ -1469,11 +1583,11 @@ async function openEditor(fileId, opts) {
   $('#wvista').onclick = async () => {   // vista de página (como Word) ↔ texto adaptado a la pantalla del móvil
     const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false }); const dirty = EDS.dirty;
     try { EDS.sd.destroy(); } catch (x) {}
-    EDS.movil = !EDS.movil; $('#wdoc').innerHTML = ''; if (puede) $('#wtb').innerHTML = '';
-    EDS.sd = new EDS.C({ selector: '#wdoc', toolbar: puede ? '#wtb' : undefined, document: b, documentMode: EDS.modo, rulers: !EDS.movil, telemetry: { enabled: false }, viewOptions: EDS.movil ? { layout: 'web' } : undefined,
+    EDS.movil = !EDS.movil; $('#wsd').innerHTML = ''; if (puede) $('#wtb').innerHTML = '';
+    EDS.sd = new EDS.C({ selector: '#wsd', toolbar: puede ? '#wtb' : undefined, document: b, documentMode: EDS.modo, rulers: false, telemetry: { enabled: false }, viewOptions: EDS.movil ? { layout: 'web' } : undefined, layoutEngineOptions: EDS.movil ? { flowMode: 'semantic' } : undefined,
       user: { name: S.user.nombre, email: S.user.email }, modules: { toolbar: { texts: SD_TXT, fonts: ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Edwardian Script ITC'], excludeItems: ['ai'] } },
       onEditorCreate: ({ editor }) => { EDS.ed = editor; editor.on && editor.on('update', () => EDS.dirty = true); } });
-    EDS.dirty = dirty; $('#wvista .lb').textContent = EDS.movil ? 'Vista de página' : 'Ajustar a la pantalla';
+    EDS.dirty = dirty; $('#wvista .lb2').textContent = EDS.movil ? 'Vista de página' : 'Ajustar a la pantalla';
     $('#wed').classList.toggle('web', EDS.movil);
   };
   $('#wprint').onclick = async () => {
@@ -1484,7 +1598,7 @@ async function openEditor(fileId, opts) {
   const ia = $('#wia'); if (ia) ia.onclick = () => { $('#wed').classList.toggle('ia'); if ($('#wed').classList.contains('ia')) panelIA(); };
   const sv = $('#wsave'); if (sv) sv.onclick = () => guardarEditor();
   const vl = $('#wval'); if (vl) vl.onclick = async () => {
-    if (!await ask('Validar el documento', 'Se aceptarán todos los cambios marcados, se escribirá el <b>nº de salida de la Oficina</b> en el escrito, se guardará la versión final y el expediente pasará a <b>Listo para imprimir</b>.', 'Validar', 'ok')) return;
+    if (!await ask('Validar el documento', 'Se aceptarán todos los cambios marcados, se escribirá el <b>nº de salida de la Oficina</b> en el escrito, se guardará la versión final y el expediente pasará a <b>Listo para el portafirmas</b>.', 'Validar', 'ok')) return;
     EDS.sd.setDocumentMode('editing'); EDS.ed.commands.acceptAllTrackedChanges();
     try {   // nº de salida 12/026 en la línea «Núm.» del membrete
       const { num } = await run(() => call('numSalida', { id: S.cur.id }), 'Asignando el nº de salida…');
@@ -1493,7 +1607,7 @@ async function openEditor(fileId, opts) {
     } catch (x) { console.warn(x); }
     await guardarEditor('Versión final aceptada y validada', true);
     S.cur = await run(() => call('transition', { id: S.cur.id, accion: 'validar' }), 'Validando y generando el PDF para imprimir…');
-    closeEditor(); toast('Validado · la Secretaría ya puede imprimir'); await refreshList(); reload();
+    EXPC[S.cur.id] = S.cur; closeEditor(true); toast('Validado · listo para el portafirmas'); bgList();
   };
 }
 async function guardarEditor(nota, silent) {
@@ -1505,7 +1619,7 @@ async function guardarEditor(nota, silent) {
   if (!silent) toast('Guardado como versión v' + r.version);
   return r;
 }
-function closeEditor() { try { EDS.sd && EDS.sd.destroy && EDS.sd.destroy(); } catch (x) {} const w = $('#wed'); w && w.remove(); EDS.sd = EDS.ed = null; reload(); }
+function closeEditor(usarActual) { Reglas.stop(); try { EDS.sd && EDS.sd.destroy && EDS.sd.destroy(); } catch (x) {} const w = $('#wed'); w && w.remove(); EDS.sd = EDS.ed = null; reload(usarActual === true); }
 async function panelIA() {
   const p = $('#wiap'); const r = S.cur.iaInforme;
   const head = `<div class="s" style="background:#F2F6FD"><div class="row"><b>Correcciones propuestas</b><button class="btn sm sp" id="wiare">${ic('check')} Revisar este texto</button></div>
@@ -1547,19 +1661,22 @@ async function aPdf(imgs, color) {
   return pdf.output('blob');
 }
 const esMovil = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 1100);
-/* Instalador del puente del escáner (una sola vez por ordenador): usa el escáner de Windows, sin otros programas */
-function instalarEscaner() {
-  const ps = (S.cfg.urlPublica || 'https://mateo937.github.io/registro-lusofonia/').replace(/\/?$/, '/') + 'puente-escaner.ps1';
-  const Q = '"';
-  const cmd = ['@echo off', 'title Instalar el escaner - Registro Oficina de la Lusofonia', 'echo.', 'echo   Instalando el escaner para la plataforma de Registro...', 'echo.',
-    'set "D=%LOCALAPPDATA%\\RegistroLusofonia"', 'if not exist "%D%" mkdir "%D%"',
-    `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing '${ps}' -OutFile ($env:LOCALAPPDATA + '\\RegistroLusofonia\\puente-escaner.ps1')"`,
-    'if errorlevel 1 goto error',
-    '> "%D%\\iniciar.vbs" echo CreateObject("WScript.Shell").Run "powershell -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File ' + Q + Q + '%D%\\puente-escaner.ps1' + Q + Q + Q + ', 0, False',
-    'copy /y "%D%\\iniciar.vbs" "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Escaner Registro Lusofonia.vbs" >nul',
-    'wscript "%D%\\iniciar.vbs"', 'echo   LISTO. Vuelva a la plataforma y pulse "Comprobar de nuevo".', 'echo   El escaner quedara disponible cada vez que encienda el ordenador.', 'echo.', 'pause', 'exit /b',
-    ':error', 'echo   No se pudo descargar. Compruebe la conexion a internet y vuelva a intentarlo.', 'pause'].join('\r\n');
-  const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([cmd], { type: 'application/octet-stream' })); l.download = 'Instalar escaner Registro.cmd'; l.click();
+/* Instalación del puente del escáner (una sola vez por ordenador): Windows + R, pegar, Intro. Usa el escáner de Windows. */
+const ORDEN_ESC = () => `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm ${(S.cfg.urlPublica || 'https://mateo937.github.io/registro-lusofonia/').replace(/\/?$/, '/')}instalar-escaner.ps1 | iex"`;
+function instalarEscaner(volver) {
+  const cmd = ORDEN_ESC();
+  modal('Conectar el escáner de este ordenador', `<div class="callout" style="margin-bottom:14px">${ic('alert')}<div>Por seguridad, ningún navegador puede usar el escáner por sí solo. Hace falta un pequeño enlace con el escáner de Windows, que se instala <b>una sola vez</b> en cada ordenador (sin descargar programas) y queda funcionando siempre.</div></div>
+    <ol style="margin:0 0 14px;padding-left:20px;line-height:2">
+      <li>Pulse <b>Copiar la orden</b>.</li>
+      <li>En el teclado, pulse a la vez <b>⊞ Windows + R</b>.</li>
+      <li>En la ventanita «Ejecutar», pulse <b>Ctrl + V</b> y luego <b>Intro</b>.</li>
+      <li>Cuando la ventana azul diga <b>LISTO</b>, ciérrela y pulse aquí <b>Comprobar de nuevo</b>.</li>
+      <li>Si Chrome pregunta si la página puede <i>acceder a dispositivos de la red local</i>, pulse <b>Permitir</b>.</li>
+    </ol>
+    <div class="row" style="background:#0B1E3F;color:#DCE6F7;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all">${esc(cmd)}</div>`,
+    `<button class="btn" onclick="App.close()">Cerrar</button><button class="btn" id="escre">${ic('undo')} Comprobar de nuevo</button><button class="btn p" id="esccp">${ic('file')} Copiar la orden</button>`);
+  $('#esccp').onclick = async () => { try { await navigator.clipboard.writeText(cmd); toast('Orden copiada. Ahora: Windows + R, Ctrl + V, Intro'); } catch (e) { toast('Seleccione el texto y cópielo con Ctrl + C', 'err'); } };
+  $('#escre').onclick = async () => { const p = await puenteDisponible(); if (p && p.version) { toast('Escáner conectado' + (p.escaner ? ': ' + p.escaner : '')); closeModal(); volver && volver(); } else toast('Todavía no se detecta. Si acaba de instalarlo, espere unos segundos y vuelva a probar.', 'err'); };
 }
 async function puenteDisponible() {
   try { const c = new AbortController(); setTimeout(() => c.abort(), 1500); const r = await fetch(PUENTE + '/estado', { signal: c.signal }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
@@ -1601,10 +1718,10 @@ function escanear(titulo) {
         };
       } else {
         p.innerHTML = `<div class="card card-b" style="background:#FFFBEB;border-color:#F3D98B"><b>${ic('print')} Escáner del ordenador ${puente ? '· hay que actualizarlo' : ''}</b>
-          <p class="sm" style="margin:8px 0">Para escanear directamente desde la impresora conectada a este ordenador hay que instalar, <b>una sola vez</b>, el puente del escáner (1 minuto, sin programas adicionales):</p>
-          <ol class="sm" style="margin:0 0 10px;padding-left:18px"><li>Pulse <b>Descargar el instalador</b>.</li><li>Abra el archivo descargado «Instalar escaner Registro». Si Windows avisa, pulse <b>Más información → Ejecutar de todas formas</b>.</li><li>Cuando diga LISTO, pulse <b>Comprobar de nuevo</b>.</li></ol>
-          <div class="row wrap"><button class="btn p" id="scinst">${ic('download')} Descargar el instalador</button><button class="btn" id="scre">${ic('undo')} Comprobar de nuevo</button></div></div>`;
-        $('#scinst').onclick = instalarEscaner;
+          <p class="sm" style="margin:8px 0">Para escanear con la impresora de este ordenador hay que conectarla <b>una sola vez</b> (1 minuto, sin descargar programas):</p>
+          <ol class="sm" style="margin:0 0 10px;padding-left:18px;line-height:1.9"><li>Pulse <b>Copiar la orden</b>.</li><li>Pulse a la vez <b>⊞ Windows + R</b>, luego <b>Ctrl + V</b> e <b>Intro</b>.</li><li>Cuando la ventana azul diga <b>LISTO</b>, pulse <b>Comprobar de nuevo</b>. Si Chrome pide permiso para acceder a la red local, pulse <b>Permitir</b>.</li></ol>
+          <div class="row wrap"><button class="btn p" id="scinst">${ic('file')} Copiar la orden</button><button class="btn" id="scre">${ic('undo')} Comprobar de nuevo</button></div></div>`;
+        $('#scinst').onclick = async () => { try { await navigator.clipboard.writeText(ORDEN_ESC()); toast('Orden copiada. Ahora: Windows + R, Ctrl + V, Intro'); } catch (e) { toast(ORDEN_ESC(), 'err'); } };
         $('#scre').onclick = async () => { $('#scre').disabled = true; puente = await puenteDisponible(); panelPC(); if (!puente || !puente.version) toast('Todavía no se detecta el escáner en este ordenador', 'err'); };
       }
     };
@@ -1871,18 +1988,18 @@ window.App = {
    MODO DEMOSTRACIÓN (solo cuando se abre fuera de Google, para ver el diseño)
    ========================================================================= */
 const Mock = (() => {
-  const ESTADOS = { REGISTRADO: { label: 'Registrado', resp: ['COORDINADOR'] }, EN_REDACCION: { label: 'En redacción', resp: ['COORDINADOR'] }, REVISION_ADJUNTO: { label: 'Revisión del Adjunto', resp: ['ADJUNTO'] },
-    VALIDACION: { label: 'Validación final', resp: ['TITULAR'] }, LISTO_IMPRIMIR: { label: 'Listo para imprimir', resp: ['SECRETARIA'] }, EN_FIRMA: { label: 'En firma', resp: ['SECRETARIA'] },
-    FIRMADO: { label: 'Firmado', resp: ['SECRETARIA'] }, ENVIADO: { label: 'Enviado', resp: ['SECRETARIA'] }, ACUSE: { label: 'Acuse recibido', resp: ['SECRETARIA'] }, ARCHIVADO: { label: 'Archivado', resp: [] } };
+  const ESTADOS = { REGISTRADO: { label: 'Registrado', resp: ['COORDINADOR', 'SECRETARIA'] }, EN_REDACCION: { label: 'En redacción', resp: ['COORDINADOR', 'SECRETARIA'] }, REVISION_ADJUNTO: { label: 'Revisión del Adjunto', resp: ['ADJUNTO'] },
+    VALIDACION: { label: 'Validación final', resp: ['TITULAR'] }, LISTO_IMPRIMIR: { label: 'Listo para el portafirmas', resp: ['SECRETARIA', 'COORDINADOR'] }, EN_FIRMA: { label: 'En el portafirmas', resp: ['COORDINADOR', 'SECRETARIA'] },
+    FIRMADO: { label: 'Firmado · para desglose', resp: ['COORDINADOR', 'SECRETARIA'] }, EN_SALIDA: { label: 'Pendiente del nº de salida', resp: ['COORDINADOR', 'SECRETARIA'] }, ARCHIVADO: { label: 'Archivado', resp: [] } };
   const SEC = ['SECRETARIA', 'COORDINADOR', 'TITULAR'];
-  const FLUJO = { iniciar: { de: ['REGISTRADO'], a: 'EN_REDACCION', roles: ['COORDINADOR', 'TITULAR'] }, archivarDirecto: { de: ['REGISTRADO', 'EN_REDACCION'], a: 'ARCHIVADO', roles: ['COORDINADOR', 'TITULAR'], comentario: true },
-    enviarRevision: { de: ['EN_REDACCION'], a: '*', roles: ['COORDINADOR', 'TITULAR'], requiere: 'BORRADOR' }, enviarTitular: { de: ['REVISION_ADJUNTO'], a: 'VALIDACION', roles: ['ADJUNTO', 'TITULAR'] },
+  const FLUJO = { iniciar: { de: ['REGISTRADO'], a: 'EN_REDACCION', roles: SEC }, archivarDirecto: { de: ['REGISTRADO', 'EN_REDACCION'], a: 'ARCHIVADO', roles: SEC, comentario: true },
+    enviarRevision: { de: ['EN_REDACCION'], a: '*', roles: SEC, requiere: 'BORRADOR' }, enviarTitular: { de: ['REVISION_ADJUNTO'], a: 'VALIDACION', roles: ['ADJUNTO', 'TITULAR'] },
     saltarAdjunto: { de: ['REVISION_ADJUNTO'], a: 'VALIDACION', roles: ['TITULAR'] }, devolver: { de: ['REVISION_ADJUNTO', 'VALIDACION'], a: 'EN_REDACCION', roles: ['ADJUNTO', 'TITULAR'], comentario: true },
     validar: { de: ['REVISION_ADJUNTO', 'VALIDACION'], a: 'LISTO_IMPRIMIR', roles: ['TITULAR'] }, aFirma: { de: ['LISTO_IMPRIMIR'], a: 'EN_FIRMA', roles: SEC, datos: ['firmante'] },
-    devueltoFirma: { de: ['EN_FIRMA'], a: 'EN_REDACCION', roles: SEC, comentario: true }, firmado: { de: ['EN_FIRMA'], a: 'FIRMADO', roles: SEC, requiere: 'FIRMADO', datos: ['fechaFirma'] },
-    salida: { de: ['FIRMADO'], a: 'ENVIADO', roles: SEC, datos: ['numSalidaMinisterio', 'fechaSalida', 'destinatarioSalida', 'organismoSalida', 'medioEnvio', 'fechaEnvio'] },
-    acuse: { de: ['ENVIADO'], a: 'ACUSE', roles: SEC, requiere: 'ACUSE', datos: ['fechaAcuse'] }, archivar: { de: ['ENVIADO', 'ACUSE'], a: 'ARCHIVADO', roles: SEC, datos: ['fechaArchivoGeneral', 'copiaDGDestino', 'copiaDGFecha'] },
-    reabrir: { de: ['LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'ENVIADO', 'ACUSE', 'ARCHIVADO'], a: 'EN_REDACCION', roles: ['TITULAR'], comentario: true } };
+    firmado: { de: ['EN_FIRMA'], a: 'FIRMADO', roles: SEC, requiere: 'FIRMADO', datos: ['fechaFirma'] }, devueltoFirma: { de: ['EN_FIRMA'], a: 'EN_REDACCION', roles: SEC, requiere: 'CORRECCIONES', comentario: true },
+    reenviarFirma: { de: ['EN_REDACCION'], a: 'EN_FIRMA', roles: SEC, requiere: 'BORRADOR' }, desglose: { de: ['FIRMADO'], a: 'EN_SALIDA', roles: SEC, datos: ['fechaDesglose'] },
+    anotarSalida: { de: ['EN_SALIDA'], a: 'ARCHIVADO', roles: SEC, datos: ['numSalidaMinisterio', 'fechaSalida'] },
+    reabrir: { de: ['LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'EN_SALIDA', 'ARCHIVADO'], a: 'EN_REDACCION', roles: ['TITULAR'], comentario: true } };
   const ROLES = { TITULAR: 'Embajador Titular', ADJUNTO: 'Embajador Adjunto', COORDINADOR: 'Coordinador General', SECRETARIA: 'Secretaría', CONSULTA: 'Solo consulta' };
   const U = { email: 'ricardomateosila@gmail.com', nombre: 'Ricardo Mateo Sila', cargo: 'Embajador encargado de la Lusofonía', rol: 'TITULAR', rolLabel: 'Embajador Titular', activo: 'SI' };
   const users = [U, { email: 'adjunto@ejemplo.com', nombre: 'Embajador Adjunto (ejemplo)', cargo: 'Embajador Adjunto', rol: 'ADJUNTO', activo: 'SI' },
@@ -1900,8 +2017,8 @@ const Mock = (() => {
     base(6, 'EN_REDACCION', { tipoDocumento: 'Invitación', numDocumento: 'EMB-AO/77', organismo: 'Embajada de la República de Angola', pais: 'Angola', asunto: 'Invitación a seminario sobre la enseñanza de la lengua portuguesa', ambito: 'Bilateral', tipoMandato: 'Preparar respuesta', mandato: 'Agradecer y aceptar; proponer dos funcionarios de la Oficina.', plazo: d(9), iaSemaforo: 'rojo' }),
     base(5, 'LISTO_IMPRIMIR', { tipoDocumento: 'Carta', numDocumento: 'ZOP/SP/22', organismo: 'Secretaría Permanente de la ZOPACAS', pais: 'Brasil', asunto: 'Preparación de la reunión ministerial de la ZOPACAS', ambito: 'ZOPACAS', tipoMandato: 'Preparar respuesta', mandato: 'Responder con las prioridades de Guinea Ecuatorial.', iaSemaforo: 'verde' }),
     base(4, 'EN_FIRMA', { tipoDocumento: 'Nota verbal', numDocumento: 'EP/MLB/2026/301', organismo: 'Embajada de Portugal', pais: 'Portugal', asunto: 'Programa de formación de traductores e intérpretes', ambito: 'Bilateral', tipoMandato: 'Preparar respuesta', firmante: 'Ministro', iaSemaforo: 'verde' }),
-    base(3, 'ENVIADO', { tipoDocumento: 'Oficio', numDocumento: 'IILP/2026/55', organismo: 'Instituto Internacional de la Lengua Portuguesa', pais: 'Cabo Verde', asunto: 'Actualización del Vocabulario Ortográfico Común', ambito: 'CPLP', tipoMandato: 'Informar', numSalidaMinisterio: 'S-' + Y + '/2214', fechaSalida: d(-10), fechaEnvio: d(-10), medioEnvio: 'Valija diplomática', iaSemaforo: 'verde' }),
-    base(2, 'ACUSE', { tipoDocumento: 'Nota verbal', numDocumento: 'EMB-BR/509', organismo: 'Embajada de la República Federativa de Brasil', pais: 'Brasil', asunto: 'Agradecimiento por la participación en la Semana de la Lengua', ambito: 'Bilateral', tipoMandato: 'Acusar recibo', numSalidaMinisterio: 'S-' + Y + '/2101', fechaSalida: d(-18), fechaAcuse: d(-12), iaSemaforo: 'verde' }),
+    base(3, 'EN_SALIDA', { tipoDocumento: 'Oficio', numDocumento: 'IILP/2026/55', organismo: 'Instituto Internacional de la Lengua Portuguesa', pais: 'Cabo Verde', asunto: 'Actualización del Vocabulario Ortográfico Común', ambito: 'CPLP', tipoMandato: 'Informar', numSalidaMinisterio: 'S-' + Y + '/2214', fechaSalida: d(-10), fechaEnvio: d(-10), medioEnvio: 'Valija diplomática', iaSemaforo: 'verde' }),
+    base(2, 'FIRMADO', { tipoDocumento: 'Nota verbal', numDocumento: 'EMB-BR/509', organismo: 'Embajada de la República Federativa de Brasil', pais: 'Brasil', asunto: 'Agradecimiento por la participación en la Semana de la Lengua', ambito: 'Bilateral', tipoMandato: 'Acusar recibo', numSalidaMinisterio: 'S-' + Y + '/2101', fechaSalida: d(-18), fechaAcuse: d(-12), iaSemaforo: 'verde' }),
     base(1, 'ARCHIVADO', { tipoDocumento: 'Informe', numDocumento: 'MP-LIS/88', organismo: 'Misión Permanente ante la CPLP (Lisboa)', pais: 'Portugal', idioma: 'Español', asunto: 'Informe del Consejo de Ministros de la CPLP', ambito: 'CPLP', tipoMandato: 'Para conocimiento y archivo', fechaArchivoGeneral: d(-20), copiaDGDestino: 'Dirección General de Organismos Internacionales', copiaDGFecha: d(-20), clasificacion: 'Reservado' })
   ];
   exps.forEach((e, k) => { if (ORDEN.indexOf(e.estado) >= 4) { e.numSalidaOficina = (20 - k) + '/' + Y.slice(-3); e.fechaSalidaOficina = e.fechaEntrada; } });
@@ -1964,7 +2081,7 @@ const Mock = (() => {
       if (p.sentido === 'SALIDA') { const n = Number(cfg['contadorSal_' + Y] || 21) + 1; cfg['contadorSal_' + Y] = String(n); const e = base(30 + n, 'EN_REDACCION', Object.assign({}, p.data, { id: 's' + n, numEntrada: '', sentido: 'SALIDA', numSalidaOficina: n + '/' + Y.slice(-3), creado: d(0) + ' 12:00' })); exps.unshift(e); return H.getExp({ id: e.id }); }
       const n = Number(cfg['contador_' + Y]) + 1; cfg['contador_' + Y] = String(n); const e = base(n - 60, 'REGISTRADO', Object.assign({}, p.data, { id: 'n' + n, numEntrada: n + '/' + Y.slice(-3), creado: d(0) + ' 12:00' })); exps.unshift(e);
       if (p.scans) p.scans.forEach(s => { const i = scans.findIndex(x => x.fileId === s.fileId); i > -1 && scans.splice(i, 1); }); return H.getExp({ id: e.id }); },
-    transition: p => { const e = exps.find(x => x.id === p.id); let a = FLUJO[p.accion].a; if (a === '*') a = cfg.revisionAdjunto === 'NO' || e.saltarAdjunto === 'SI' ? 'VALIDACION' : 'REVISION_ADJUNTO'; e.estado = a; Object.assign(e, p.datos || {}); return H.getExp({ id: p.id }); },
+    transition: p => { const e = exps.find(x => x.id === p.id); let a = FLUJO[p.accion].a; if (a === '*') a = cfg.revisionAdjunto === 'NO' || e.saltarAdjunto === 'SI' ? 'VALIDACION' : 'REVISION_ADJUNTO'; e.estado = a; Object.assign(e, p.datos || {}); if (p.accion === 'devueltoFirma') e.correccionesFirma = 'SI'; if (['firmado', 'reenviarFirma'].includes(p.accion)) e.correccionesFirma = ''; return H.getExp({ id: p.id }); },
     iaExtract: () => wait({ tipoDocumento: 'Nota verbal', numDocumento: 'SE/CPLP/2026/431', fechaDocumento: d(-3), organismo: 'Secretariado Ejecutivo de la CPLP', pais: 'Portugal', remitente: 'Secretariado Ejecutivo', cargoRemitente: 'Director de Cooperación',
       asunto: 'Solicitud de propuestas de proyectos para el Fondo Especial de la CPLP', resumen: 'El Secretariado Ejecutivo invita a los Estados miembros a presentar propuestas de proyectos de cooperación para su financiación por el Fondo Especial, con fecha límite indicada en la nota.',
       palabrasClave: 'Fondo Especial, proyectos, cooperación', ambito: 'CPLP', idioma: 'Portugués', clasificacion: 'Ordinario', urgencia: 'Urgente', numPaginas: '2', numAnexos: '1', decretadoPor: 'Ministro', fechaDecreto: d(-1),
