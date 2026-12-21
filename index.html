@@ -1573,10 +1573,11 @@ const Membrete = (() => {
     if (c.destinatario) { o += vacio(nv ? 3 : 2); String(c.destinatario).split('\n').forEach(l => o += par(l, { jc: 'left', b: true, sz, after: 0 })); }
     return o;
   }
-  let rec = null;
+  let rec = null, recP = null;
+  const recursos = () => rec ? Promise.resolve(rec) : (recP = recP || call('recursos').then(r => (rec = r)).catch(e => { recP = null; throw e; }));
   async function construir(d) {
     await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip');
-    rec = rec || await call('recursos');
+    await recursos();
     const zip = await JSZip.loadAsync(b64bytes(rec.plantilla));
     let xml = await zip.file('word/document.xml').async('string');
     let rels = await zip.file('word/_rels/document.xml.rels').async('string');
@@ -1589,7 +1590,7 @@ const Membrete = (() => {
     zip.file('word/document.xml', xml); zip.file('word/media/image1.png', b64bytes(rec.emblema));
     return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   }
-  return { construir };
+  return { construir, precarga: () => { if (!DEMO) recursos().catch(() => {}); } };
 })();
 function loadScript(src, globalName) {
   if (globalName && window[globalName]) return Promise.resolve();
@@ -1605,16 +1606,17 @@ const plantDe = t => { t = String(t || '').toLowerCase(); return /nota verbal/.t
 const plantLabel = k => (PLANT.find(x => x[0] === k) || PLANT[0])[1];
 const ABREV = { 'Oficio': 'OF', 'Nota verbal': 'NV', 'Carta': 'CTA', 'Informe': 'INF', 'Nota interior': 'NI' }, ABRF = { 'Ministro': 'Mº', 'Secretario General': 'SG' };
 const VACIAS = 'a al ante con de del desde e el en entre la las lo los o para por que se según sin sobre su sus u un una y'.split(' ');
-function descAuto(e) { const t = String(e.asunto || e.resumen || 'documento').toLowerCase().replace(/[«»"“”()\[\]\/\\:;.,]/g, ' ').split(/\s+/).filter(w => w && !VACIAS.includes(w)).slice(0, 5).join(' '); return t.charAt(0).toUpperCase() + t.slice(1); }
+function descAuto(e) { const t = String(e.asunto || e.resumen || 'documento').toLowerCase().replace(/[«»"“”()\[\]\/\\:;.,·•–—-]/g, ' ').split(/\s+/).filter(w => w && !VACIAS.includes(w)).slice(0, 5).join(' '); return t.charAt(0).toUpperCase() + t.slice(1); }
 function nombreVista(tipo, firma, desc) { const d = new Date(), z = n => String(n).padStart(2, '0'); return (ABREV[tipo] || 'DOC') + (ABRF[firma] ? '.' + ABRF[firma] : '') + ' (' + (desc || '…') + ') ' + z(d.getDate()) + z(d.getMonth() + 1) + String(d.getFullYear()).slice(-2) + '.' + z(d.getHours()) + '.' + z(d.getMinutes()); }
 /* La plataforma se adelanta: lee el documento de entrada y deja preparado el borrador mientras se trabaja en otra cosa */
-const PREP = {};
+const PREP = {}, PREPC = {};
 function preparar(e, plantilla) {
+  Membrete.precarga();
   if (!e || DEMO || !S.cfg.geminiKey || !esSec() || e.eliminado) return null;
   if (['Reservado', 'Confidencial'].includes(e.clasificacion) && S.cfg.iaReservados !== 'SI') return null;
   const pl = plantilla || plantDe(e.tipoRespuesta || e.tipoDocumento), k = e.id + '|' + pl;
   if (PREP[k]) return PREP[k];
-  PREP[k] = call('preparar', { id: e.id, borrador: true, plantilla: pl }).then(r => { if (r && r.borrador) { [e, EXPC[e.id], S.cur && S.cur.id === e.id ? S.cur : null].forEach(x => { if (x) x.borradorListo = r.borrador; }); } return r; }).catch(() => { delete PREP[k]; });
+  PREP[k] = call('preparar', { id: e.id, borrador: true, plantilla: pl }).then(r => { if (r && r.contenido) PREPC[k] = r.contenido; if (r && r.borrador) { [e, EXPC[e.id], S.cur && S.cur.id === e.id ? S.cur : null].forEach(x => { if (x) x.borradorListo = r.borrador; }); } return r; }).catch(() => { delete PREP[k]; });
   return PREP[k];
 }
 function nuevoBorrador(modo) {
@@ -1646,8 +1648,9 @@ function nuevoBorrador(modo) {
     const d = datos(), ins = ($('#nbins') || {}).value || '';
     let contenido = { parrafos: [''], referencia: 'Oficina de la Lusofonía' };
     if (conIA) {
-      if (!ins) { const p = PREP[e.id + '|' + d.plantilla]; if (p) await run(() => p, 'Terminando el borrador…'); }
-      contenido = await run(() => call('iaDraft', { id: e.id, plantilla: d.plantilla, instrucciones: ins }), 'Preparando el borrador según el mandato…');
+      const k = e.id + '|' + d.plantilla;
+      if (!ins) { const p = PREP[k]; if (p) await run(() => p, 'Terminando el borrador…'); }
+      contenido = !ins && PREPC[k] ? PREPC[k] : await run(() => call('iaDraft', { id: e.id, plantilla: d.plantilla, instrucciones: ins }), 'Preparando el borrador según el mandato…');
     }
     if (d.plantilla === 'nv' && !contenido.titulo) contenido.titulo = 'NOTA VERBAL';
     const blob = await run(() => Membrete.construir({ plantilla: d.plantilla, referencia: contenido.referencia || 'Oficina de la Lusofonía', contenido, num: e.numSalidaOficina }), 'Preparando el documento…');
@@ -1877,7 +1880,16 @@ async function openEditor(fileId, opts) {
     <div class="wload" id="wload"><div style="text-align:center;max-width:420px;padding:20px"><div class="spin" style="margin:auto"></div><div class="loadmsg" id="wlmsg">Abriendo el documento…</div><div class="sm muted" id="wlsub" style="margin-top:6px"></div></div></div></div>`;
   document.body.appendChild(el); el.classList.toggle('web', movil);
   if (!VIA_GAS) history.pushState({ editor: 1, view: S.view, arg: S.arg }, '', location.hash);
-  $('#wclose').onclick = async () => { if (EDS.dirty && puede && !await ask('Salir del editor', 'Hay cambios sin guardar. ¿Qué quiere hacer?', 'Salir sin guardar', 'd')) return; closeEditor(); };
+  $('#wclose').onclick = async () => {
+    if (GUARD) { try { await run(() => GUARD, 'Terminando de guardar…'); } catch (x) { return; } }
+    if (EDS.dirty && puede) {
+      modal('Salir del editor', '<p style="margin:0">Hay cambios sin guardar.</p>', `<button class="btn" id="qno">Seguir editando</button><button class="btn d" id="qsal">Salir sin guardar</button><button class="btn g" id="qgs">${ic('check')} Guardar y salir</button>`);
+      $('#qno').onclick = closeModal; $('#qsal').onclick = () => { closeModal(); closeEditor(); };
+      $('#qgs').onclick = async () => { closeModal(); try { await run(() => guardarEditor(null, true), 'Guardando…'); closeEditor(true); } catch (x) {} };
+      return;
+    }
+    closeEditor(true);
+  };
   try {
     loadCss(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/style.css`);
     const lento = setTimeout(() => { const m = $('#wlsub'); if (m) m.textContent = 'La primera vez el editor tarda un poco en cargarse en este ordenador; después se abre al momento.'; }, 5000);
@@ -1915,21 +1927,32 @@ async function openEditor(fileId, opts) {
     if (!await ask('Validar el documento', 'Se aceptarán los cambios marcados, se escribirá el <b>nº de salida de la Oficina</b> en la línea «Núm.» del escrito y el expediente pasará a <b>Listo para el portafirmas</b>.', 'Validar', 'ok')) return;
     try { EDS.sd.setDocumentMode('editing'); EDS.ed.commands.acceptAllTrackedChanges(); } catch (x) {}
     if (EDS.subiendo) await EDS.subiendo;
+    if (GUARD) { try { await GUARD; } catch (x) {} }
     const b = await exportarEditor();
     S.cur = await run(async () => call('transition', { id: S.cur.id, accion: 'validar', base64: await blobB64(b) }), 'Validando y poniendo el nº de salida…');
     EXPC[S.cur.id] = S.cur; EDS.dirty = false; closeEditor(true); toast('Validado · nº de salida ' + (S.cur.numSalidaOficina || '')); bgList();
   };
 }
+/* Guardar sin hacer esperar: se sigue trabajando mientras la versión se guarda por detrás */
+let GUARD = null;
+function estadoGuardado(txt, cls) { const b = $('#wsave'); if (b) { b.innerHTML = txt; b.disabled = cls === 'w'; } }
 async function guardarEditor(nota, silent) {
   const e = S.cur;
+  if (GUARD) { try { await GUARD; } catch (x) {} }
   if (EDS.subiendo) { try { await EDS.subiendo; } catch (x) {} }
-  const b = await run(() => exportarEditor(), 'Guardando…');
-  const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'documento.docx', mime: Docx.WT, base64: await blobB64(b), nota: nota || ('Corregido en el editor por ' + S.user.nombre) }), 'Guardando la nueva versión…');
-  EDS.fileId = r.fileId; EDS.dirty = false; EDS.blobActual = b; EDS.nombre = r.nombre;
-  if (r && r.fileId) { S.cur.archivos.push(r); if (r.estado) S.cur.estado = r.estado; EXPC[e.id] = S.cur; } else S.cur = await call('getExp', { id: e.id });
-  const t = $('#wtit'); if (t) t.textContent = r.nombre;
-  if (!silent) toast('Guardado · versión v' + r.version);
-  return r;
+  const b = await exportarEditor(); EDS.dirty = false; EDS.blobActual = b;
+  estadoGuardado(`<span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span> Guardando…`, 'w');
+  const p = (async () => {
+    const r = await call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'documento.docx', mime: Docx.WT, base64: await blobB64(b), nota: nota || ('Corregido en el editor por ' + S.user.nombre) });
+    EDS.fileId = r.fileId; EDS.nombre = r.nombre;
+    if (r && r.fileId) { e.archivos.push(r); if (r.estado) e.estado = r.estado; EXPC[e.id] = e; }
+    const t = $('#wtit'); if (t) t.textContent = r.nombre;
+    return r;
+  })();
+  GUARD = p;
+  try { const r = await p; estadoGuardado(`${ic('check')} Guardado · v${esc(r.version)}`); setTimeout(() => estadoGuardado(`${ic('check')} Guardar`), 4000); if (!silent) toast('Guardado · versión v' + r.version); return r; }
+  catch (err) { EDS.dirty = true; estadoGuardado(`${ic('check')} Guardar`); toast('No se pudo guardar: ' + err.message, 'err'); throw err; }
+  finally { if (GUARD === p) GUARD = null; }
 }
 function closeEditor(usarActual) {
   Reglas.stop(); try { EDS.sd && EDS.sd.destroy && EDS.sd.destroy(); } catch (x) {}
