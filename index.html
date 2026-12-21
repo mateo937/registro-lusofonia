@@ -509,8 +509,14 @@ async function boot() {
 }
 /* Cada minuto comprueba si a esta persona le ha llegado trabajo nuevo */
 let _vig = null, _avisadas = null;
+/* Descarga por adelantado el editor (1,4 MB) cuando el ordenador está libre, para que luego se abra al instante */
+function precargarEditor() {
+  if (window._preEd || S.user.rol === 'CONSULTA') return; window._preEd = 1;
+  const go = () => { try { fetch(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, { priority: 'low' }).catch(() => {}); fetch(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/style.css`, { priority: 'low' }).catch(() => {}); } catch (e) {} };
+  (window.requestIdleCallback || setTimeout)(go, { timeout: 8000 });
+}
 function vigilar() {
-  clearInterval(_vig);
+  clearInterval(_vig); setTimeout(precargarEditor, 4000);
   const marca = () => { const t = misTareas(); document.title = (t.length ? '(' + t.length + ') ' : '') + 'Registro · ' + (S.cfg.nombreOficina || 'Oficina de la Lusofonía'); return t; };
   _avisadas = new Set(marca().map(e => e.id + e.estado));
   _vig = setInterval(async () => {
@@ -795,6 +801,7 @@ function tDocs(e) {
   </div>` : `<div class="card card-b sm muted">${S.user.rol === 'ADJUNTO' ? 'Podrá corregir y subir documentos cuando el expediente llegue a su primera revisión.' : 'Solo consulta.'}</div>`}</div>`;
 }
 function tIA(e) {
+  if (S.revisando === e.id) return `<div class="card empty"><div class="spin" style="margin:0 auto 12px"></div><h3 style="margin:6px 0">Revisando el borrador según el mandato…</h3><div class="muted">Puede seguir trabajando; le avisará al terminar.</div></div>`;
   const r = e.iaInforme;
   const ult = e.archivos.filter(a => a.tipo === 'BORRADOR').sort((a, b) => b.version - a.version)[0];
   const puede = S.user.rol !== 'CONSULTA';
@@ -841,7 +848,7 @@ async function uploadFiles(files, tipo) {
   }
   toast('Documento añadido');
   const isWord = files.some(f => /\.docx?$/i.test(f.name));
-  if (tipo === 'BORRADOR' && isWord && S.cfg.geminiKey && S.user.rol !== 'CONSULTA') { S.tab = 'ia'; await reload(); return review(); }
+  if (tipo === 'BORRADOR' && isWord && S.cfg.geminiKey && S.user.rol !== 'CONSULTA') { await reload(); return review(true); }
   await reload();
 }
 /* ---------- Caché en pantalla: se muestra al instante lo último conocido y se actualiza por detrás ---------- */
@@ -874,9 +881,20 @@ document.addEventListener('pointerover', ev => {
   const m = el.getAttribute('onclick').match(/App\.go\('exp','([\w-]+)'\)/); if (!m || EXPC[m[1]] || _pref > 1) return;
   _pref++; EXPC[m[1]] = null; call('getExp', { id: m[1] }).then(e => { EXPC[m[1]] = e; }).catch(() => { delete EXPC[m[1]]; }).finally(() => _pref--);
 }, { passive: true });
-async function review() {
-  const r = await run(() => call('iaReview', { id: S.cur.id }), 'Revisando el borrador según el mandato…');
-  S.cur.iaInforme = r; S.tab = 'ia'; toast('Revisión terminada'); reload();
+async function review(bg) {
+  const id = S.cur.id;
+  if (bg) {   // por detrás: se puede seguir trabajando mientras la plataforma revisa
+    S.revisando = id; toast('La revisión automática está en marcha; puede seguir trabajando.');
+    if (S.view === 'exp' && S.tab === 'ia') reload(true);
+    call('iaReview', { id }).then(r => {
+      S.revisando = null; if (EXPC[id]) EXPC[id].iaInforme = r; if (S.cur && S.cur.id === id) S.cur.iaInforme = r;
+      toast('Revisión automática terminada · ' + ({ verde: 'semáforo verde', amarillo: 'semáforo amarillo', rojo: 'semáforo rojo' }[r.semaforo] || 'lista'));
+      if (S.view === 'exp' && S.arg === id && quieto()) reload(true);
+    }).catch(e => { S.revisando = null; toast(e.message, 'err'); });
+    return;
+  }
+  const r = await run(() => call('iaReview', { id }), 'Revisando el borrador según el mandato…');
+  S.cur.iaInforme = r; S.tab = 'ia'; toast('Revisión terminada'); reload(true);
 }
 async function applyIA() {
   const r = S.cur.iaInforme; const items = $$('.sugc').filter(c => c.checked).map(c => r.sugerencias[+c.dataset.i]);
@@ -1558,12 +1576,14 @@ async function openEditor(fileId, opts) {
   <div class="wman">${ic(puede ? 'pen' : 'eye')}<div>${puede ? '' : '<b>Solo lectura</b> (no es su turno en este expediente) · '}<b>${e.sentido === 'SALIDA' ? 'Instrucciones' : 'Mandato'}${e.decretadoPor ? ' (' + esc(e.decretadoPor) + ')' : ''}:</b> ${esc(e.mandato || e.resumen || 'sin texto del decreto')}${e.plazo ? ` · <b>Plazo:</b> ${fd(e.plazo)}` : ''}</div></div>
   <div id="wtb"></div>
   <div class="wbody" style="position:relative"><div id="wdoc"><div class="rul" id="wrtop"></div><div id="wsd"></div><div class="rul" id="wrbot"></div><div id="wrv"></div></div><div class="wia" id="wiap"></div>
-    <div class="wload" id="wload"><div style="text-align:center"><div class="spin" style="margin:auto"></div><div class="loadmsg">Abriendo el editor…</div></div></div></div>`;
+    <div class="wload" id="wload"><div style="text-align:center;max-width:420px;padding:20px"><div class="spin" style="margin:auto"></div><div class="loadmsg" id="wlmsg">Abriendo el documento…</div><div class="sm muted" id="wlsub" style="margin-top:6px"></div></div></div></div>`;
   document.body.appendChild(el); el.classList.toggle('web', movil);
   $('#wclose').onclick = async () => { if (EDS.dirty && !await ask('Salir del editor', 'Hay cambios sin guardar. ¿Salir sin guardar?', 'Salir sin guardar', 'd')) return; closeEditor(); };
   try {
     loadCss(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/style.css`);
+    const lento = setTimeout(() => { const m = $('#wlsub'); if (m) m.textContent = 'La primera vez el editor tarda un poco en cargarse en este dispositivo; después se abre al momento.'; }, 5000);
     const [f] = await Promise.all([call('getFile', { fileId, original: true }), loadScript(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, 'SuperDoc')]);
+    clearTimeout(lento); const lm = $('#wlmsg'); if (lm) lm.textContent = 'Preparando la página…';
     const blob = new Blob([b64bytes(f.base64)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const C = window.SuperDoc.SuperDoc || window.SuperDoc;
     EDS.blob = blob; EDS.C = C; EDS.modo = modo;
@@ -1573,7 +1593,7 @@ async function openEditor(fileId, opts) {
       modules: { toolbar: { texts: SD_TXT, fonts: ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Edwardian Script ITC'], excludeItems: ['ai'] } },
       onEditorCreate: ({ editor }) => { EDS.ed = editor; editor.on && editor.on('update', () => EDS.dirty = true); },
       onReady: () => { const l = $('#wload'); l && l.remove(); if (!movil) { try { EDS.sd.setZoomMode && window.innerWidth < 1100 && EDS.sd.setZoomMode('fit-width'); } catch (x) {} } Reglas.start(blob); } });
-    setTimeout(() => { const l = $('#wload'); l && l.remove(); }, 15000);
+    setTimeout(() => { const l = $('#wload'); if (l && !$$('#wsd .superdoc-page, #wsd .ProseMirror').length) { const m = $('#wlsub'); if (m) m.innerHTML = 'Está tardando más de lo normal. <a href="#" onclick="App.close();location.reload();return false">Volver a intentarlo</a>'; } else if (l) l.remove(); }, 45000);
   } catch (err) { toast(err.message, 'err'); closeEditor(); return; }
   $$('#wmodes button').forEach(b => b.onclick = () => { EDS.sd.setDocumentMode(b.dataset.m); $$('#wmodes button').forEach(x => x.classList.toggle('on', x === b)); });
   if (puede) {
@@ -1613,9 +1633,10 @@ async function openEditor(fileId, opts) {
 async function guardarEditor(nota, silent) {
   const e = S.cur, a = e.archivos.find(x => x.fileId === EDS.fileId) || {};
   const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false });
-  const base = String(a.nombre || 'documento.docx').replace(/^v\d+ · (corregido (IA )?· |editor · )?/, '').replace(/\.docx?$/i, '');
-  const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'editor · ' + base + '.docx', mime: b.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', base64: await blobB64(b), nota: nota || ('Corregido en el editor por ' + S.user.nombre) }), 'Guardando la nueva versión…');
-  EDS.fileId = r.fileId; EDS.dirty = false; S.cur = await call('getExp', { id: e.id });
+  const base = String(a.nombre || 'documento.docx').replace(/^((v\d+|editor|corregido( IA)?|VALIDADO) · )+/i, '').replace(/\.docx?$/i, '');
+  const sig = Math.max(0, ...e.archivos.filter(x => x.tipo === 'BORRADOR').map(x => +x.version || 0)) + 1;
+  const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'v' + sig + ' · ' + base + '.docx', mime: b.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', base64: await blobB64(b), nota: nota || ('Corregido en el editor por ' + S.user.nombre) }), 'Guardando la nueva versión…');
+  EDS.fileId = r.fileId; EDS.dirty = false; if (r && r.fileId) { S.cur.archivos.push(r); EXPC[e.id] = S.cur; } else S.cur = await call('getExp', { id: e.id });
   if (!silent) toast('Guardado como versión v' + r.version);
   return r;
 }
