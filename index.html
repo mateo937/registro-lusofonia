@@ -223,7 +223,7 @@ select.f,input.f{padding:8px 12px;border:1px solid var(--line);border-radius:9px
 .hb .tr{height:10px;background:#EEF2F7;border-radius:6px;overflow:hidden}.hb .tr i{display:block;height:100%;border-radius:6px}
 .gauge{height:10px;border-radius:6px;background:#EEF2F7;overflow:hidden;margin:10px 0 6px}.gauge i{display:block;height:100%;border-radius:6px}
 /* modal / toast */
-.ov{position:fixed;inset:0;background:rgba(7,22,46,.55);backdrop-filter:blur(3px);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow:auto;animation:fd .15s}
+.ov{position:fixed;inset:0;background:rgba(7,22,46,.55);backdrop-filter:blur(3px);z-index:160;display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow:auto;animation:fd .15s}
 .mdl{background:#fff;border-radius:16px;box-shadow:var(--sh2);width:100%;max-width:620px;animation:up .2s}
 .mdl.xl{max-width:1000px}.mdl-h{display:flex;align-items:center;gap:10px;padding:18px 22px;border-bottom:1px solid var(--line2)}
 .mdl-h h3{font-size:19px}.mdl-b{padding:20px 22px}.mdl-f{display:flex;gap:10px;justify-content:flex-end;padding:14px 22px;border-top:1px solid var(--line2);background:#FAFBFD;border-radius:0 0 16px 16px}
@@ -233,7 +233,7 @@ select.f,input.f{padding:8px 12px;border:1px solid var(--line);border-radius:9px
 #toasts{position:fixed;right:20px;bottom:20px;z-index:200;display:flex;flex-direction:column;gap:10px}
 .toast{background:var(--navy);color:#fff;padding:12px 16px;border-radius:10px;box-shadow:var(--sh2);display:flex;gap:10px;align-items:center;max-width:380px;animation:up .2s;font-weight:500}
 .toast.err{background:#912018}.toast.ok .ic{color:#6CE9A6}
-.load{position:fixed;inset:0;background:rgba(255,255,255,.65);z-index:150;display:grid;place-items:center}
+.load{position:fixed;inset:0;background:rgba(255,255,255,.65);z-index:170;display:grid;place-items:center}
 .spin{width:38px;height:38px;border-radius:50%;border:3px solid #DCE3EE;border-top-color:var(--navy);animation:sp .8s linear infinite}
 .loadmsg{margin-top:14px;color:var(--navy);font-weight:600;text-align:center}
 .skel{height:14px;border-radius:6px;background:linear-gradient(90deg,#EEF2F7,#F8FAFC,#EEF2F7);background-size:200% 100%;animation:sk 1.2s infinite}
@@ -360,6 +360,7 @@ const OPT = {
   clasificacion: ['Ordinario', 'Reservado', 'Confidencial'], urgencia: ['Normal', 'Urgente', 'Muy urgente'],
   medioLlegada: ['Circuito interno', 'En mano', 'Valija diplomática', 'Correo postal', 'Correo electrónico', 'Fax', 'Mensajería'],
   decretadoPor: ['Ministro', 'Secretario General', 'Otro'], firmante: ['Ministro', 'Secretario General', 'Otro'],
+  tipoRespuesta: ['Oficio', 'Nota verbal', 'Carta', 'Informe', 'Nota interior'],
   tipoMandato: ['Tramitar', 'Analizar y recomendar', 'Preparar respuesta', 'Informar', 'Acusar recibo', 'Remitir', 'Asistir/participar', 'Para conocimiento y archivo', 'Otro'],
   medioEnvio: ['En mano', 'Valija diplomática', 'Correo postal', 'Correo electrónico', 'Mensajería'],
   pais: ['Angola', 'Brasil', 'Cabo Verde', 'Guinea-Bissau', 'Guinea Ecuatorial', 'Mozambique', 'Portugal', 'Santo Tomé y Príncipe', 'Timor Oriental', 'Camerún', 'Gabón', 'Nigeria', 'España', 'Francia', 'Estados Unidos', 'China', 'Rusia', 'Marruecos', 'Sudáfrica']
@@ -373,7 +374,8 @@ const LBL = {
   firmante: 'Va al portafirmas de', fechaFirma: 'Fecha de firma', fechaDesglose: 'Fecha del desglose', numSalidaMinisterio: 'Nº de salida (Registro General del Ministerio)', fechaSalida: 'Fecha de salida',
   destinatarioSalida: 'Destinatario (tratamiento y cargo)', organismoSalida: 'Organismo destinatario', medioEnvio: 'Medio de envío', fechaEnvio: 'Fecha de envío',
   fechaAcuse: 'Fecha del sello de entrada en destino', fechaArchivoGeneral: 'Fecha de entrega al Archivo General', copiaDGDestino: 'Copia entregada a (Dirección General)', copiaDGFecha: 'Fecha de entrega de la copia',
-  numSalidaOficina: 'Nº de salida (Oficina)', fechaSalidaOficina: 'Fecha de salida (Oficina)'
+  numSalidaOficina: 'Nº de salida (Oficina)', fechaSalidaOficina: 'Fecha de salida (Oficina)',
+  tipoRespuesta: 'Tipo de escrito de respuesta', descBreve: 'Descripción breve (para el nombre del documento)'
 };
 const DATE_F = ['fechaEntrada', 'fechaDocumento', 'fechaDecreto', 'plazo', 'fechaFirma', 'fechaSalida', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGFecha', 'fechaSalidaOficina'];
 const ACC = {
@@ -489,7 +491,8 @@ async function boot() {
   if (snap && snap.d && snap.d.user && Date.now() - snap.t < 30 * 864e5) {   // arranque instantáneo con lo último conocido
     Object.assign(S, snap.d, { stFresh: true });
     const m0 = (location.hash || '').match(/exp=([\w-]+)/);
-    try { m0 && !VIA_GAS ? await go('exp', m0[1]) : await go('panel'); Chat.init(); } catch (e) {}
+    const v0 = (location.hash || '').match(/v=(\w+)/), ok0 = v0 && ['tareas', 'entradas', 'salidas', 'escaneos', 'informes', 'contactos', 'expedientes', 'papelera'].includes(v0[1]);
+    try { m0 && !VIA_GAS ? await go('exp', m0[1]) : ok0 && !VIA_GAS ? await go(v0[1]) : await go('panel'); Chat.init(); } catch (e) {}
     call('bootstrap').then(b => {
       Object.assign(S, { gob: b.gobierno, user: b.user, cfg: b.config, roles: b.roles, estados: b.estados, flujo: b.flujo, users: b.users, contactos: b.contactos || [], storage: b.storage, scans: b.scans, exps: b.exps || [], stats: b.stats || null });
       guardarSnap(); vigilar(); if (quieto() && S.view !== 'exp') repinta().catch(() => {});
@@ -530,7 +533,17 @@ function vigilar() {
     } catch (e) {}
   }, 60000);
 }
-window.addEventListener('hashchange', () => { const m = location.hash.match(/exp=([\w-]+)/); if (m && S.user && (!S.cur || S.cur.id !== m[1] || S.view !== 'exp')) go('exp', m[1]); });
+function alVolver(st) {
+  if (!S.user) return;
+  if (window._sinPop) { window._sinPop = false; return; }
+  if ($('#wed')) { if (EDS.dirty && !confirm('Hay cambios sin guardar en el Word. ¿Salir sin guardar?')) { history.pushState({ editor: 1 }, '', location.hash); return; } closeEditor(); return; }
+  if ($('.ov')) closeModal();
+  if (st && st.view) return go(st.view, st.arg, true);
+  const m = location.hash.match(/exp=([\w-]+)/), v = location.hash.match(/v=(\w+)/);
+  go(m ? 'exp' : v ? v[1] : 'panel', m ? m[1] : null, true);
+}
+if (VIA_GAS) { try { google.script.history.setChangeHandler(e => alVolver(e.state)); } catch (e) {} }
+else window.addEventListener('popstate', ev => alVolver(ev.state));
 
 /* ------------------------------ SHELL ------------------------------ */
 const NAV = [
@@ -570,11 +583,17 @@ function navBtn(n, cnt) {
   return `<button class="nav ${on ? 'on' : ''}" onclick="App.go('${n[0]}')">${ic(n[1])}<span>${n[2]}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
 }
 
-async function go(view, arg) {
+/* Navegación con el botón «Atrás» del navegador o del móvil: cada pantalla queda en el historial */
+function ruta(view, arg) { return view === 'exp' ? 'exp=' + arg : view && view !== 'panel' ? 'v=' + view : ''; }
+async function go(view, arg, desdeHistorial) {
   if (view === 'exp' && (!S.cur || S.cur.id !== arg)) S.tab = 'resumen';
+  const cambia = S.view !== view || S.arg !== arg;
   S.view = view; S.arg = arg;
   const side = $('#side'); side && side.classList.remove('open');
-  if (VIA_GAS) google.script.history.replace(null, null, view === 'exp' ? 'exp=' + arg : ''); else history.replaceState(null, '', view === 'exp' ? '#exp=' + arg : '#');
+  if (!desdeHistorial) {
+    if (VIA_GAS) google.script.history[cambia ? 'push' : 'replace']({ view, arg }, null, ruta(view, arg));
+    else history[cambia ? 'pushState' : 'replaceState']({ view, arg }, '', '#' + ruta(view, arg));
+  }
   if (view === 'entradas') S.f.sentido = 'ENTRADA'; else if (view === 'salidas') S.f.sentido = 'SALIDA';
   const V = { panel: vPanel, tareas: vTareas, expedientes: vExps, entradas: vExps, salidas: vExps, exp: vExp, nueva: vNueva, salida: vSalida, escaneos: vScans, informes: vInformes, contactos: vContactos, ajustes: vAjustes, papelera: vPapelera };
   $('#app').innerHTML = shell(`<div class="card card-b"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`);
@@ -691,7 +710,7 @@ function acciones(e) {
   if (e.eliminado) return out;
   Object.keys(S.flujo).forEach(k => {
     const f = S.flujo[k]; if (!f.de.includes(e.estado)) return;
-    if (k === 'iniciar' && e.sentido === 'SALIDA') return;
+    if (k === 'iniciar') return;   // se pasa a «En redacción» solo, al crear o subir el primer Word
     if (k === 'reenviarFirma' && e.correccionesFirma !== 'SI') return;
     let ok;
     if (u.rol === 'ADJUNTO') ok = k === 'validar' ? delegado(e) : (e.estado === 'REVISION_ADJUNTO' && ['enviarTitular', 'devolver'].includes(k));
@@ -730,15 +749,14 @@ async function vExp(id) {
   ].join('');
   const bWord = (() => {
     if (S.user.rol === 'CONSULTA' || e.eliminado || !REDACCION.includes(e.estado)) return '';
-    let h = '';
-    if (ub) h += puedeDocs ? `<button class="btn" onclick="App.editor('${ub.fileId}')">${ic('edit')} Abrir el Word en el editor</button>` : `<button class="btn" onclick="App.editor('${ub.fileId}')">${ic('eye')} Ver el Word</button>`;
-    if (puedeDocs && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) && !ub) h += `<button class="btn g" onclick="App.nuevoBorrador()">${ic('pen')} Redactar la respuesta</button>`;
-    if (puedeDocs) h += `<button class="btn" onclick="App.subirWord()">${ic('upload')} Subir Word${ub ? ' (nueva versión)' : ''}</button>`;
-    return h;
+    if (!ub) return puedeDocs && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) ? `<button class="btn g" onclick="App.nuevoBorrador()">${ic('pen')} Preparar la respuesta</button>` : '';
+    return puedeDocs ? `<button class="btn ${e.estado === 'VALIDACION' && isTit() ? '' : 'g'}" onclick="App.editor('${ub.fileId}')">${ic('edit')} Abrir el Word (v${esc(ub.version)})</button><button class="btn ghost" onclick="App.subirWord()" title="Subir una versión nueva redactada fuera de la plataforma">${ic('upload')} Subir otra versión</button>`
+      : `<button class="btn" onclick="App.editor('${ub.fileId}',0,1)">${ic('eye')} Ver el Word</button>`;
   })();
+  if (puedeDocs && !ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado)) setTimeout(() => preparar(e), 400);
   return `<div class="row" style="margin-bottom:14px"><button class="btn sm ghost" onclick="App.go('${sal ? 'salidas' : 'entradas'}')">${ic('back')} ${sal ? 'Registro de salida' : 'Registro de entrada'}</button></div>
   ${e.correccionesFirma === 'SI' && e.estado === 'EN_REDACCION' ? `<div class="turno" style="background:#FFF1F0;border-color:#F5C2BE;color:#7A1C14">${ic('undo')}<div><b>Ha vuelto del portafirmas con correcciones.</b> Corrija el Word (el escaneo con las correcciones está en Documentos) y pulse <b>«Corregido · volver al portafirmas»</b>.</div></div>` : ''}
-  ${miTurno && !e.eliminado && e.estado !== 'ARCHIVADO' ? `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${S.user.rol === 'ADJUNTO' ? 'Haga la primera revisión del Word y pulse «Enviar al Embajador» o «Devolver con comentarios».' : isTit() && e.estado === 'VALIDACION' ? 'Revise y valide el documento para que se pueda imprimir.' : isTit() && e.estado === 'REVISION_ADJUNTO' ? 'Está en la revisión del Adjunto: puede adelantarse con «Saltar al Adjunto y revisar yo».' : 'Use los botones de la barra de abajo.'}</div></div>` : ''}
+  ${miTurno && !e.eliminado && e.estado !== 'ARCHIVADO' ? `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${S.user.rol === 'ADJUNTO' ? 'Haga la primera revisión del Word y pulse «Enviar al Embajador» o «Devolver con comentarios».' : isTit() && e.estado === 'VALIDACION' ? 'Revise y valide el documento para que se pueda imprimir.' : isTit() && e.estado === 'REVISION_ADJUNTO' ? 'Está en la revisión del Adjunto: puede adelantarse con «Saltar al Adjunto y revisar yo».' : (!ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) ? 'Pulse <b>«Preparar la respuesta»</b>: elija el tipo de escrito y cómo empezar (borrador preparado por la plataforma, en blanco o subiendo un Word).' : 'Use los botones de la barra de abajo.')}</div></div>` : ''}
   <div class="card">
     <div class="dhead"><div style="flex:1;min-width:260px">
       <div class="nums">${e.numEntrada ? `<div class="numbox"><small>Nº de entrada</small><b>${esc(e.numEntrada)}</b></div>` : ''}${e.numSalidaOficina ? `<div class="numbox"><small>Nº de salida</small><b>${esc(e.numSalidaOficina)}</b></div>` : ''}${e.numSalidaMinisterio ? `<div class="numbox"><small>Registro General</small><b>${esc(e.numSalidaMinisterio)}</b></div>` : ''}</div>
@@ -780,50 +798,45 @@ function tDocs(e) {
   const puede = e.puedeDocs !== false && S.user.rol !== 'CONSULTA';
   const borrarOk = puede && (esSec() || S.user.rol === 'ADJUNTO');
   const groups = Object.keys(TIPOS).map(t => ({ t, l: e.archivos.filter(a => a.tipo === t).sort((a, b) => (+b.version) - (+a.version) || String(b.fecha).localeCompare(a.fecha)) })).filter(g => g.l.length);
-  const defTipo = { REGISTRADO: 'ENTRADA', EN_REDACCION: 'BORRADOR', REVISION_ADJUNTO: 'BORRADOR', VALIDACION: 'BORRADOR', EN_FIRMA: 'FIRMADO', FIRMADO: 'FIRMADO' }[e.estado] || 'ANEXO';
+  const defTipo = { REGISTRADO: 'ENTRADA', EN_FIRMA: 'FIRMADO', FIRMADO: 'FIRMADO' }[e.estado] || 'ANEXO';
   return `<div class="grid g32" style="align-items:start"><div class="card">${groups.map(g => `<div class="gt">${esc(TIPOS[g.t])}</div>${g.l.map((a, i) => { const lib = a.borrado === 'LIBERADO', k = fileKind(a.mime, a.nombre);
     return `<div class="doc">${lib ? '<div class="fi oth">TXT</div>' : fileIcon(a.mime, a.nombre)}
       <div style="min-width:0;flex:1"><div class="nm">${esc(a.nombre)} ${g.t === 'BORRADOR' && i === 0 ? '<span class="chip" style="background:#E8F6EC;color:var(--ok)">Última versión</span>' : ''}${lib ? '<span class="chip">Original descargado · se conserva el texto</span>' : ''}</div>
       <div class="sm muted">${g.t === 'BORRADOR' ? 'v' + esc(a.version) + ' · ' : ''}${size(a.tamano)} · ${esc(a.subidoPor)} · ${fd(a.fecha)}${a.nota ? ' · ' + esc(a.nota) : ''}</div></div>
       <div class="acts"><button class="btn sm" onclick="App.view('${a.fileId}')">${ic('eye')} Ver</button>
-      ${!lib && k === 'doc' && g.t === 'BORRADOR' && i === 0 && REDACCION.includes(e.estado) ? `<button class="btn sm p" onclick="App.editor('${a.fileId}')">${ic('edit')} ${puede ? 'Editor' : 'Ver en el editor'}</button>` : ''}
-      ${!lib && (k === 'pdf' || k === 'doc' || k === 'img') ? `<button class="btn sm ${g.t === 'IMPRIMIR' ? 'g' : ''}" onclick="App.print('${a.fileId}')">${ic('print')} Imprimir</button>` : ''}
+      ${!lib && k === 'doc' && g.t === 'BORRADOR' && i === 0 && REDACCION.includes(e.estado) && puede ? `<button class="btn sm p" onclick="App.editor('${a.fileId}')">${ic('edit')} Abrir en el editor</button>` : ''}
+      ${!lib && (k === 'pdf' || k === 'doc' || k === 'img') ? `<button class="btn sm ${g.t === 'VALIDADO' || g.t === 'IMPRIMIR' ? 'g' : ''}" onclick="App.print('${a.fileId}')">${ic('print')} Imprimir</button>` : ''}
       <button class="btn sm ghost" title="Descargar" onclick="App.download('${a.fileId}')">${ic('download')}</button>
       ${borrarOk && !lib && (S.user.rol !== 'ADJUNTO' || g.t === 'BORRADOR') ? `<button class="btn sm d" title="Eliminar este documento" onclick="App.delFile('${a.id}')">${ic('trash')} Eliminar</button>` : ''}</div></div>`; }).join('')}`).join('')
     || `<div class="empty">${ic('file')}<div>Todavía no hay documentos en este expediente.</div></div>`}</div>
-  ${puede ? `<div class="card card-b">${REDACCION.includes(e.estado) ? `<button class="btn g" style="width:100%;justify-content:center;padding:12px;margin-bottom:10px" onclick="App.nuevoBorrador()">${ic('pen')} Redactar la respuesta</button>
-    <button class="btn" style="width:100%;justify-content:center;padding:11px;margin-bottom:16px" onclick="App.subirWord()">${ic('upload')} Subir Word redactado fuera (.docx, .doc, .odt, .rtf, PDF)</button>` : ''}<h3 style="font-size:16px;margin-bottom:12px">Añadir documento</h3>
-    <div class="fld s6" style="margin-bottom:12px"><label>¿Qué documento es?</label><select id="uptipo">${Object.keys(TIPOS).filter(t => !['VALIDADO', 'IMPRIMIR'].includes(t) && (S.user.rol !== 'ADJUNTO' || t === 'BORRADOR' || t === 'ANEXO')).map(t => `<option value="${t}" ${t === defTipo ? 'selected' : ''}>${esc(TIPOS[t])}</option>`).join('')}</select></div>
+  ${puede ? `<div class="card card-b">${REDACCION.includes(e.estado) ? (ultimoWord(e) ? `<button class="btn g" style="width:100%;justify-content:center;padding:12px;margin-bottom:10px" onclick="App.editor('${ultimoWord(e).fileId}')">${ic('edit')} Abrir el Word (v${esc(ultimoWord(e).version)})</button>
+    <button class="btn" style="width:100%;justify-content:center;padding:11px;margin-bottom:16px" onclick="App.subirWord()">${ic('upload')} Subir otra versión redactada fuera</button>`
+    : `<button class="btn g" style="width:100%;justify-content:center;padding:12px;margin-bottom:16px" onclick="App.nuevoBorrador()">${ic('pen')} Preparar la respuesta</button>`) : ''}<h3 style="font-size:16px;margin-bottom:12px">Añadir otro documento</h3>
+    <div class="fld s6" style="margin-bottom:12px"><label>¿Qué documento es?</label><select id="uptipo">${Object.keys(TIPOS).filter(t => !['VALIDADO', 'IMPRIMIR', 'BORRADOR'].includes(t) && (S.user.rol !== 'ADJUNTO' || t === 'ANEXO')).map(t => `<option value="${t}" ${t === defTipo ? 'selected' : ''}>${esc(TIPOS[t])}</option>`).join('')}</select></div>
     <button class="btn p" style="width:100%;justify-content:center;padding:11px;margin-bottom:10px" onclick="App.escanearA('${e.id}', $('#uptipo').value)">${ic('scan')} Escanear ahora (escáner o cámara)</button>
     <div class="drop" id="drop">${ic('upload')}<div class="b" style="margin-top:6px">Arrastre aquí o pulse para elegir</div><div class="sm">Word, PDF o imagen</div><input type="file" id="upfile" hidden multiple></div>
     ${S.scans && esSec() ? `<button class="btn" style="width:100%;justify-content:center;margin-top:10px" onclick="App.pickScan()">${ic('scan')} Elegir de los escaneos recibidos (${S.scans})</button>` : ''}
-    ${S.cfg.geminiKey ? `<div class="callout" style="margin-top:14px">${ic('check')}<div>Al subir un <b>borrador Word</b>, la plataforma hace automáticamente la primera corrección según el mandato.</div></div>` : ''}
+
   </div>` : `<div class="card card-b sm muted">${S.user.rol === 'ADJUNTO' ? 'Podrá corregir y subir documentos cuando el expediente llegue a su primera revisión.' : 'Solo consulta.'}</div>`}</div>`;
 }
 function tIA(e) {
-  if (S.revisando === e.id) return `<div class="card empty"><div class="spin" style="margin:0 auto 12px"></div><h3 style="margin:6px 0">Revisando el borrador según el mandato…</h3><div class="muted">Puede seguir trabajando; le avisará al terminar.</div></div>`;
-  const r = e.iaInforme;
-  const ult = e.archivos.filter(a => a.tipo === 'BORRADOR').sort((a, b) => b.version - a.version)[0];
-  const puede = S.user.rol !== 'CONSULTA';
-  if (!r) return `<div class="card empty">${ic('check')}<h3 style="margin:8px 0">Primera corrección automática</h3>
-    <div style="max-width:520px;margin:0 auto 16px">La plataforma compara el borrador con el <b>decreto y el mandato</b>, comprueba datos, normas de estilo del MAECID, forma y lengua, y propone correcciones que usted acepta o rechaza.</div>
-    ${ult && puede ? `<button class="btn p" onclick="App.review()">${ic('check')} Revisar la versión v${esc(ult.version)}</button>` : `<div class="sm">${ult ? '' : 'Suba primero un borrador Word en la pestaña Documentos.'}</div>`}</div>`;
-  const s = r.semaforo, desact = ult && String(ult.fileId) !== String(r.fileId);
-  const sug = r.sugerencias || [];
-  return `${desact ? `<div class="callout gold" style="margin-bottom:14px">${ic('alert')}<div>Esta revisión es de la <b>v${esc(r.version)}</b>, pero ya existe la v${esc(ult.version)}. ${puede ? `<a href="#" onclick="App.review();return false">Revisar la última versión</a>` : ''}</div></div>` : ''}
-  <div class="card"><div class="iahead"><div class="light"><i class="r ${s === 'rojo' ? 'on' : ''}"></i><i class="a ${s === 'amarillo' ? 'on' : ''}"></i><i class="v ${s === 'verde' ? 'on' : ''}"></i></div>
+  const r = e.iaInforme, ub = ultimoWord(e);
+  const puede = e.puedeDocs !== false && S.user.rol !== 'CONSULTA' && REDACCION.includes(e.estado);
+  const abrir = ub && puede ? `<button class="btn p" onclick="App.editor('${ub.fileId}',0,0,1)">${ic('edit')} ${r ? 'Corregir en el editor' : 'Revisar en el editor'}</button>` : '';
+  if (!r) return `<div class="card empty">${ic('check')}<h3 style="margin:8px 0">Revisión según el mandato</h3>
+    <div style="max-width:540px;margin:0 auto 16px">Dentro del editor, el botón <b>Revisar</b> compara el escrito con el <b>decreto y el mandato</b>, los datos, las normas de estilo del MAECID y la lengua, y propone correcciones que se aplican con un clic.</div>
+    ${abrir || `<div class="sm">${ub ? '' : 'Primero prepare la respuesta.'}</div>`}</div>`;
+  const s = r.semaforo, desact = ub && String(ub.fileId) !== String(r.fileId), sug = r.sugerencias || [];
+  return `<div class="card"><div class="iahead"><div class="light"><i class="r ${s === 'rojo' ? 'on' : ''}"></i><i class="a ${s === 'amarillo' ? 'on' : ''}"></i><i class="v ${s === 'verde' ? 'on' : ''}"></i></div>
     <div style="flex:1;min-width:240px"><div class="row wrap"><h3 style="font-size:20px">${s === 'verde' ? 'Listo para revisión' : s === 'amarillo' ? 'Cumple, con correcciones' : 'Requiere cambios importantes'}</h3>
       <span class="chip" style="${r.cumpleMandato ? 'background:#E8F6EC;color:var(--ok)' : 'background:var(--badbg);color:var(--bad)'}">${r.cumpleMandato ? ic('check') + ' Cumple el mandato' : ic('x') + ' No cumple el mandato'}</span></div>
-      <p style="margin:8px 0 4px">${esc(r.valoracion)}</p><div class="sm muted">Revisión de la v${esc(r.version)} · ${fd(r.fecha)} · solicitada por ${esc(r.por || '')}</div></div>
-    ${puede ? `<button class="btn" onclick="App.review()">${ic('check')} Volver a revisar</button>` : ''}</div>
+      <p style="margin:8px 0 4px">${esc(r.valoracion)}</p><div class="sm muted">Revisión de la v${esc(r.version)} · ${fd(r.fecha)} · ${esc(r.por || '')}${desact ? ' · <b>hay una versión más reciente</b>' : ''}</div></div>
+    ${abrir}</div>
     ${(r.puntosMandato || []).length ? `<div class="mandato" style="margin-top:0"><div class="k">Sobre el mandato</div>${r.puntosMandato.map(p => `<div style="margin-top:6px">• ${esc(p)}</div>`).join('')}</div>` : ''}
   </div>
-  <div class="card" style="margin-top:16px"><div class="card-h">${ic('edit')}<h3>Correcciones propuestas</h3><span class="muted sm">${sug.length}</span>
-    ${puede && sug.length ? `<div class="sp row"><button class="btn sm ghost" onclick="$$('.sugc').forEach(c=>c.checked=!c.disabled)">Marcar todas</button><button class="btn sm ghost" onclick="$$('.sugc').forEach(c=>c.checked=false)">Ninguna</button></div>` : ''}</div>
-    ${sug.map((x, i) => `<label class="sug"><input type="checkbox" class="sugc" data-i="${i}" ${x.original ? 'checked' : 'disabled'} ${puede ? '' : 'disabled'}>
-      <div style="flex:1"><div class="row wrap" style="gap:8px;margin-bottom:6px"><span class="cat ${esc(x.categoria)}">${esc(x.categoria)}</span><span class="sm muted">${esc(x.motivo)}</span></div>
-      ${x.original ? `<div><span class="o">${esc(x.original)}</span></div><div style="margin-top:4px">→ <span class="n">${esc(x.propuesta)}</span></div>` : `<div class="n" style="display:inline-block">${esc(x.propuesta)}</div><div class="sm muted">(Añadir a mano: no hay texto que reemplazar)</div>`}</div></label>`).join('') || '<div class="empty">Sin correcciones.</div>'}
-    ${puede && sug.some(x => x.original) ? `<div class="actbar"><span class="who">Se creará una nueva versión del Word con los cambios marcados. La versión anterior se conserva.</span><button class="btn ok" onclick="App.applyIA()">${ic('check')} Aplicar las seleccionadas</button></div>` : ''}
+  <div class="card" style="margin-top:16px"><div class="card-h">${ic('edit')}<h3>Correcciones propuestas</h3><span class="muted sm">${sug.length} · se aplican desde el editor</span></div>
+    ${sug.map(x => `<div class="sug"><div style="flex:1"><div class="row wrap" style="gap:8px;margin-bottom:6px"><span class="cat ${esc(x.categoria)}">${esc(x.categoria)}</span><span class="sm muted">${esc(x.motivo)}</span></div>
+      ${x.original ? `<div><span class="o">${esc(x.original)}</span></div><div style="margin-top:4px">→ <span class="n">${esc(x.propuesta)}</span></div>` : `<div class="n" style="display:inline-block">${esc(x.propuesta)}</div>`}</div></div>`).join('') || '<div class="empty">Sin correcciones.</div>'}
   </div>`;
 }
 function tHist(e) {
@@ -847,8 +860,6 @@ async function uploadFiles(files, tipo) {
     await run(async () => call('uploadFile', { expId: e.id, tipo, nombre: f.name, mime: f.type || 'application/octet-stream', base64: await readB64(f) }), 'Subiendo ' + f.name + '…');
   }
   toast('Documento añadido');
-  const isWord = files.some(f => /\.docx?$/i.test(f.name));
-  if (tipo === 'BORRADOR' && isWord && S.cfg.geminiKey && S.user.rol !== 'CONSULTA') { await reload(); return review(true); }
   await reload();
 }
 /* ---------- Caché en pantalla: se muestra al instante lo último conocido y se actualiza por detrás ---------- */
@@ -932,7 +943,7 @@ function ask(title, msg, okLabel, cls) {
 }
 async function act(k) {
   const e = S.cur, f = S.flujo[k], a = ACC[k];
-  if (k === 'validar') { const ub = e.archivos.filter(x => x.tipo === 'BORRADOR' && fileKind(x.mime, x.nombre) === 'doc').sort((x, y) => y.version - x.version)[0]; if (ub) return openEditor(ub.fileId, { validar: true }); }
+  if (k === 'validar') return validarRapido(e);
   const label = k === 'enviarRevision' ? enviarLabel(e) : a.l;
   const req = f.requiere, tieneReq = req && !['firmado', 'devueltoFirma'].includes(k) && e.archivos.some(x => x.tipo === req);
   const defs = { fechaFirma: today(), fechaSalida: today(), fechaDesglose: today(), fechaEnvio: today(), fechaAcuse: today(), fechaArchivoGeneral: today(), copiaDGFecha: today(),
@@ -984,6 +995,22 @@ async function act(k) {
   };
 }
 
+/* Validar: la última versión, tal como está (si no tiene cambios marcados pendientes), o revisándola antes en el editor */
+async function validarRapido(e) {
+  const ub = ultimoWord(e); if (!ub) return toast('No hay ningún Word que validar', 'err');
+  modal('Validar el documento', `<div class="callout" style="margin-bottom:14px">${ic('stamp')}<div>Al validar, la plataforma escribe el <b>nº de salida de la Oficina</b> en la línea «Núm.» del escrito, guarda la versión validada y el expediente pasa a <b>Listo para el portafirmas</b>.</div></div>
+    <div class="doc" style="border:1px solid var(--line);border-radius:10px">${fileIcon(ub.mime, ub.nombre)}<div style="flex:1;min-width:0"><div class="nm">${esc(ub.nombre)}</div><div class="sm muted">Última versión · v${esc(ub.version)} · ${esc(ub.subidoPor)} · ${fd(ub.fecha)}</div></div></div>`,
+    `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn" id="vled">${ic('edit')} Revisarlo antes en el editor</button><button class="btn ok" id="vlya">${ic('stamp')} Validar ahora</button>`);
+  $('#vled').onclick = () => { closeModal(); openEditor(ub.fileId, { validar: true }); };
+  $('#vlya').onclick = async () => {
+    closeModal();
+    const f = await run(() => call('getFile', { fileId: ub.fileId, original: true }), 'Comprobando el documento…');
+    if (await Docx.tieneCambios(new Blob([b64bytes(f.base64)]))) { toast('El Word tiene cambios marcados sin aceptar: revíselos en el editor antes de validar', 'err'); return openEditor(ub.fileId, { validar: true }); }
+    S.cur = await run(() => call('transition', { id: e.id, accion: 'validar' }), 'Validando y poniendo el nº de salida…');
+    EXPC[S.cur.id] = S.cur; toast('Validado · nº de salida ' + (S.cur.numSalidaOficina || '')); bgList(); reload(true);
+  };
+}
+
 /* ------------------------------ VISOR ------------------------------ */
 let pdfjs = null;
 async function loadPdfJs() {
@@ -995,10 +1022,16 @@ async function loadPdfJs() {
 const b64bytes = b => { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
 async function viewFile(fileId, printNow) {
   if (printNow) return printFile(fileId);
+  const ar = S.cur && S.view === 'exp' && (S.cur.archivos || []).find(x => x.fileId === fileId);
+  if (ar && fileKind(ar.mime, ar.nombre) === 'doc' && /\.docx$/i.test(ar.nombre) && ar.borrado !== 'LIBERADO') return openEditor(fileId, { ver: true });
   const f = await run(() => call('getFile', { fileId }), 'Abriendo el documento…');
-  const esPdf = /pdf/.test(f.mime);
+  return mostrarLocal(f, fileId);
+}
+/* Muestra un archivo (también uno recién escaneado o elegido que todavía no está guardado) */
+async function mostrarLocal(f, fileId) {
+  const esPdf = /pdf/.test(f.mime) || /\.pdf$/i.test(f.nombre);
   modal(esc(f.nombre), `<div class="viewer" id="vw"><div class="spin"></div></div>`,
-    `<button class="btn" onclick="App.download('${fileId}')">${ic('download')} Descargar</button>${esPdf && !f.demo ? `<button class="btn" id="vopen">${ic('eye')} Abrir PDF</button>` : ''}${f.liberado ? '' : `<button class="btn g" id="vprint">${ic('print')} Imprimir</button>`}`, true);
+    `${fileId ? `<button class="btn" onclick="App.download('${fileId}')">${ic('download')} Descargar</button>` : ''}${esPdf && !f.demo ? `<button class="btn" id="vopen">${ic('eye')} Abrir PDF</button>` : ''}${f.liberado ? '' : `<button class="btn g" id="vprint">${ic('print')} Imprimir</button>`}`, true);
   $('.mdl-b').style.padding = '0';
   const vw = $('#vw');
   if (/image/.test(f.mime)) vw.innerHTML = `<img src="data:${f.mime};base64,${f.base64}">`;
@@ -1015,6 +1048,11 @@ async function viewFile(fileId, printNow) {
 }
 /* Imprimir con el diálogo de impresión del sistema (impresora, copias, páginas, doble cara, escala…), igual que desde Adobe */
 async function printFile(fileId) {
+  const ar = S.cur && (S.cur.archivos || []).find(x => x.fileId === fileId);
+  if (ar && /\.docx$/i.test(ar.nombre) && ar.borrado !== 'LIBERADO') {   // Word: se imprime tal cual se ve en el editor (mismo formato y pie)
+    const f = await run(() => call('getFile', { fileId, original: true }), 'Preparando la impresión…');
+    return imprimirDocx(new Blob([b64bytes(f.base64)], { type: Docx.WT }), ar.nombre);
+  }
   const f = await run(() => call('getFile', { fileId }), 'Preparando la impresión…');
   printBlob(f);
 }
@@ -1040,7 +1078,9 @@ function printHtml(html, title, css) {
 async function download(fileId) {
   const f = await run(() => call('getFile', { fileId, original: true }), 'Preparando la descarga…');
   if (f.demo) return toast('En la vista previa no hay archivos reales');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b64bytes(f.base64)], { type: f.mime })); a.download = f.nombre; a.click();
+  let b = new Blob([b64bytes(f.base64)], { type: f.mime });
+  if (/\.docx$/i.test(f.nombre)) b = await Docx.sanear(b);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.nombre; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
 }
 async function editOnline(fileId) {
   const r = await run(() => call('editUrl', { fileId }), 'Abriendo el Word para corregir…');
@@ -1075,7 +1115,7 @@ async function purgeExp(id) {
 async function vScans() {
   const l = await call('listScans'); S.scans = l.length;
   return `<div class="row wrap" style="margin-bottom:18px"><div class="callout gold" style="flex:1;min-width:260px">${ic('scan')}<div>Escaneos pendientes de asignar a una entrada o a un expediente. Lo normal es escanear directamente desde <b>Registrar entrada</b> o desde cada expediente con <b>Escanear ahora</b>.</div></div>
-    ${esMovil() ? '' : `<button class="btn" onclick="App.instalarEscaner()">${ic('download')} Instalar el escáner en este ordenador</button>`}</div>
+</div>
   ${l.length ? `<div class="scans">${l.map(s => `<div class="scan"><div class="pv">${ic('file')}</div><div><div class="b" style="word-break:break-all">${esc(s.nombre)}</div><div class="sm muted">${fd(s.fecha)} · ${size(s.tamano)}</div></div>
     <div class="row wrap" style="gap:6px"><button class="btn sm" onclick="App.viewScan('${s.fileId}')">${ic('eye')}</button><button class="btn sm p" onclick="App.newFromScan('${s.fileId}')">${ic('plus')} Nueva entrada</button><button class="btn sm" onclick="App.toExp('${s.fileId}')">${ic('link')} A expediente</button></div></div>`).join('')}</div>`
     : `<div class="card empty">${ic('inbox')}<h3 style="margin:6px 0">No hay escaneos pendientes</h3><div>Cuando la Secretaría escanee, aparecerán aquí automáticamente.</div></div>`}`;
@@ -1110,7 +1150,7 @@ async function vNueva() {
   return `<div class="grid" style="grid-template-columns:minmax(0,1fr) 360px;align-items:start" id="nwrap">
   <div class="card card-b"><form id="nf" class="form" onsubmit="return false">
     <div class="sect"><span class="num">1</span>Registro en la Oficina</div>
-    <div class="fld"><label>Nº de entrada</label><input value="Se asigna al guardar (p. ej. ${(Number(S.cfg['contador_' + new Date().getFullYear()] || 0) + 1)}/${String(new Date().getFullYear()).slice(-3)})" disabled></div>
+    <div class="fld"><label>Nº de entrada <span class="sm muted">(puede cambiarlo)</span></label><input name="numEntrada" data-def="${(Number(S.cfg['contador_' + new Date().getFullYear()] || 0) + 1) + '/' + String(new Date().getFullYear()).slice(-3)}" value="${esc(d.numEntrada || ((Number(S.cfg['contador_' + new Date().getFullYear()] || 0) + 1) + '/' + String(new Date().getFullYear()).slice(-3)))}" placeholder="15/026" pattern="\\d+/\\d{3}"></div>
     ${fld('fechaEntrada', d.fechaEntrada || today())}${F('urgencia')}
     <div class="sect"><span class="num">2</span>Documento recibido</div>
     ${F('tipoDocumento')}${F('numDocumento')}${F('fechaDocumento')}
@@ -1129,7 +1169,7 @@ async function vNueva() {
   <div class="grid" style="position:sticky;top:90px">
     <div class="card"><div class="card-h">${ic('scan')}<h3>Documento escaneado</h3></div><div class="card-b">
       ${n.scan ? `<div class="scan sel"><div class="pv">${ic('file')}</div><div class="b sm" style="word-break:break-all">${esc(n.scan.nombre)}</div>
-        <div class="row" style="gap:6px"><button class="btn sm" onclick="App.viewScan('${n.scan.fileId}')">${ic('eye')} Ver</button><button class="btn sm ghost" onclick="S.nueva.scan=null;App.go('nueva')">Cambiar</button></div></div>
+        <div class="row" style="gap:6px"><button class="btn sm" onclick="${n.scan.local ? 'App.verLocal()' : `App.viewScan('${n.scan.fileId}')`}">${ic('eye')} Ver</button><button class="btn sm ghost" onclick="guardaNueva();S.nueva.scan=null;S.nueva.file=null;App.go('nueva',null,true)">Cambiar</button></div></div>
         ${S.cfg.geminiKey ? `<button class="btn g" style="width:100%;justify-content:center;margin-top:12px" onclick="App.readIA()">${ic('scan')} Leer el documento y rellenar</button>` : ''}`
       : `${l.length ? `<div class="sm muted" style="margin-bottom:10px">Elija el escaneo de este documento:</div><div class="grid" style="gap:8px;max-height:330px;overflow:auto">${l.map(s => `<div class="scan" style="padding:10px;flex-direction:row;align-items:center" onclick="App.selScan('${s.fileId}')">${fileIcon(s.mime, s.nombre)}<div style="min-width:0"><div class="b sm" style="word-break:break-all">${esc(s.nombre)}</div><div class="sm muted">${fd(s.fecha)}</div></div></div>`).join('')}</div>`
         : `<div class="empty" style="padding:14px">${ic('inbox')}<div class="sm">No hay escaneos recibidos.</div></div>`}
@@ -1143,11 +1183,15 @@ function bindNueva() {
   const wrap = $('#nwrap'); if (wrap && window.innerWidth < 900) wrap.style.gridTemplateColumns = '1fr';
   const d = $('#ndrop'); if (!d) return; const i = $('#nfile');
   d.onclick = () => i.click();
-  i.onchange = async () => { const f = i.files[0]; if (!f) return; S.nueva.file = { nombre: f.name, mime: f.type, base64: await readB64(f) }; S.nueva.scan = { fileId: '', nombre: f.name, local: true }; go('nueva'); };
+  i.onchange = async () => { const f = i.files[0]; if (!f) return; guardaNueva(); S.nueva.file = { nombre: f.name, mime: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : ''), base64: await readB64(f) }; S.nueva.scan = { fileId: '', nombre: f.name, local: true }; await go('nueva', null, true); if (S.cfg.geminiKey) readIA(); };
+}
+/* Conserva lo ya escrito en el formulario de registro cuando se elige o cambia el documento */
+function guardaNueva() { const f = $('#nf'); if (!f) return; const c = collect(f); S.nueva.ia = Object.assign({}, S.nueva.ia || {}); Object.keys(c).forEach(k => { if (c[k] !== '' && c[k] != null) S.nueva.ia[k] = c[k]; });
 }
 async function selScan(fileId) {
+  guardaNueva();
   const l = await call('listScans'); S.nueva.scan = l.find(s => s.fileId === fileId); S.nueva.file = null;
-  await go('nueva'); if (S.cfg.geminiKey) readIA();
+  await go('nueva', null, S.view === 'nueva'); if (S.cfg.geminiKey) readIA();
 }
 async function readIA() {
   const n = S.nueva, cur = collect($('#nf'));
@@ -1161,7 +1205,7 @@ async function vSalida() {
   return `<div class="card card-b" style="max-width:980px"><div class="callout" style="margin-bottom:18px">${ic('send')}<div><b>Registro de salida por iniciativa propia</b> (escritos que no responden a una entrada). Recibe su nº de salida de la Oficina al registrarse. Después se redacta, se revisa y se valida igual que una respuesta.</div></div>
   <form id="nf" class="form" onsubmit="return false">
     <div class="sect"><span class="num">1</span>Registro de salida</div>
-    <div class="fld"><label>Nº de salida (Oficina)</label><input value="Se asigna al guardar (p. ej. ${sig})" disabled></div>
+    <div class="fld"><label>Nº de salida (Oficina) <span class="sm muted">(puede cambiarlo)</span></label><input name="numSalidaOficina" data-def="${sig}" value="${sig}" placeholder="15/026"></div>
     ${fld('fechaSalidaOficina', today())}${fld('urgencia', 'Normal')}
     <div class="sect"><span class="num">2</span>Escrito</div>
     ${fld('tipoDocumento', 'Nota verbal', 'fld', '', 'Tipo de escrito')}${fld('ambito', '')}${fld('clasificacion', 'Ordinario')}
@@ -1181,8 +1225,10 @@ async function saveSalida() {
   const d = collect($('#nf'));
   if (!d.asunto) return toast('Falta el asunto', 'err');
   if (!d.destinatarioSalida && !d.organismoSalida) return toast('Indique el destinatario', 'err');
+  if (d.numSalidaOficina === $('#nf [name=numSalidaOficina]').dataset.def) delete d.numSalidaOficina;
+  if (d.numSalidaOficina && !/^\d+\s*\/\s*\d{3,4}$/.test(d.numSalidaOficina)) return toast('El nº de salida debe tener la forma 15/026', 'err');
   const e = await run(() => call('saveExp', { sentido: 'SALIDA', data: d }), 'Registrando la salida…');
-  toast('Salida registrada: nº ' + e.numSalidaOficina); await refreshList(); S.tab = 'resumen'; await go('exp', e.id); nuevoBorrador();
+  toast('Salida registrada: nº ' + e.numSalidaOficina); EXPC[e.id] = e; S.exps.unshift(e); S.tab = 'resumen'; await go('exp', e.id); preparar(e); nuevoBorrador();
 }
 async function saveNueva() {
   const d = collect($('#nf')); const n = S.nueva;
@@ -1190,14 +1236,17 @@ async function saveNueva() {
   const p = { data: d };
   if (n.scan && !n.scan.local) p.scans = [{ fileId: n.scan.fileId, tipo: 'ENTRADA' }];
   if (n.scan && n.scan.local) p.files = [Object.assign({ tipo: 'ENTRADA' }, n.file)];
+  if (d.numEntrada === $('#nf [name=numEntrada]').dataset.def) delete d.numEntrada;
+  if (d.numEntrada && !/^\d+\s*\/\s*\d{3,4}$/.test(d.numEntrada)) return toast('El nº de entrada debe tener la forma 15/026', 'err');
   const e = await run(() => call('saveExp', p), 'Registrando la entrada…');
-  S.nueva = { scan: null, ia: {} }; toast('Entrada registrada: nº ' + e.numEntrada); await refreshList(); S.tab = 'resumen'; go('exp', e.id);
+  S.nueva = { scan: null, ia: {} }; toast('Entrada registrada: nº ' + e.numEntrada); EXPC[e.id] = e; S.exps.unshift(e); S.tab = 'resumen'; go('exp', e.id);
+  preparar(e);
 }
 function editExp() {
   const e = S.cur;
-  const ks = ['fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'asunto', 'resumen', 'palabrasClave', 'ambito', 'idioma', 'clasificacion', 'urgencia', 'numPaginas', 'numAnexos',
+  const ks = (esSec() ? (e.sentido === 'SALIDA' ? ['numSalidaOficina'] : ['numEntrada', 'numSalidaOficina']) : []).concat(['fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'asunto', 'resumen', 'palabrasClave', 'ambito', 'idioma', 'clasificacion', 'urgencia', 'numPaginas', 'numAnexos',
     'organismo', 'pais', 'remitente', 'cargoRemitente', 'medioLlegada', 'decretadoPor', 'fechaDecreto', 'tipoMandato', 'mandato', 'plazo', 'antecedentes', 'observaciones',
-    'firmante', 'fechaFirma', 'numSalidaMinisterio', 'fechaSalida', 'destinatarioSalida', 'organismoSalida', 'medioEnvio', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGDestino', 'copiaDGFecha'];
+    'tipoRespuesta', 'descBreve', 'firmante', 'fechaFirma', 'numSalidaMinisterio', 'fechaSalida', 'destinatarioSalida', 'organismoSalida', 'medioEnvio', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGDestino', 'copiaDGFecha']);
   modal('Editar datos · ' + esc(nref(e)), `<form id="ef" class="form" onsubmit="return false">${ks.map(k => fld(k, e[k], ['asunto', 'resumen', 'mandato', 'observaciones'].includes(k) ? 'fld s6' : 'fld s3')).join('')}
     ${isTit() ? `<div class="fld s6"><label class="tog"><input type="checkbox" name="saltarAdjunto" ${e.saltarAdjunto === 'SI' ? 'checked' : ''}><span class="sw"></span><span>Sin revisión previa del Embajador Adjunto</span></label></div>
     <div class="fld s6"><label class="tog"><input type="checkbox" name="delegarValidacion" ${e.delegarValidacion === 'SI' ? 'checked' : ''}><span class="sw"></span><span>Delegar la validación final de este expediente en el Embajador Adjunto</span></label></div>` : ''}</form>${datalists()}`,
@@ -1334,6 +1383,141 @@ async function userSet(email, activo, rol) {
 }
 
 /* ------------------------------ MEMBRETE (mismo generador que la plataforma de escritos) ------------------------------ */
+/* ------------------------------ WORD: limpieza, número de página e impresión fiel ------------------------------ */
+const Docx = (() => {
+  const NS = { w: 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+    w14: 'http://schemas.microsoft.com/office/word/2010/wordml', w15: 'http://schemas.microsoft.com/office/word/2012/wordml', w16: 'http://schemas.microsoft.com/office/word/2018/wordml',
+    w16se: 'http://schemas.microsoft.com/office/word/2015/wordml/symex', w16cid: 'http://schemas.microsoft.com/office/word/2016/wordml/cid', w16cex: 'http://schemas.microsoft.com/office/word/2018/wordml/cex',
+    w16sdtdh: 'http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash', wp: 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',
+    wp14: 'http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing', a: 'http://schemas.openxmlformats.org/drawingml/2006/main', pic: 'http://schemas.openxmlformats.org/drawingml/2006/picture',
+    mc: 'http://schemas.openxmlformats.org/markup-compatibility/2006', v: 'urn:schemas-microsoft-com:vml', o: 'urn:schemas-microsoft-com:office:office', w10: 'urn:schemas-microsoft-com:office:word',
+    m: 'http://schemas.openxmlformats.org/officeDocument/2006/math', wps: 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape', wpg: 'http://schemas.microsoft.com/office/word/2010/wordprocessingGroup',
+    wpc: 'http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas', wne: 'http://schemas.microsoft.com/office/word/2006/wordml', a14: 'http://schemas.microsoft.com/office/drawing/2010/main' };
+  const WT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  async function zip(blob) { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip'); return JSZip.loadAsync(blob); }
+  /* Un archivo XML con prefijos sin declarar (p. ej. w14:paraId) hace que Word diga que el documento tiene errores: se declaran */
+  function nsFix(x) {
+    const m = x.match(/<(?![?!])([\w:.-]+)((?:\s[^>]*?)?)(\/?)>/); if (!m) return x;
+    const decl = new Set([...m[2].matchAll(/xmlns:([\w.-]+)=/g)].map(z => z[1]));
+    const usados = new Set();
+    for (const z of x.matchAll(/<\/?([A-Za-z][\w.-]*):[\w.-]+/g)) usados.add(z[1]);
+    for (const z of x.matchAll(/\s([A-Za-z][\w.-]*):[\w.-]+\s*=\s*"/g)) usados.add(z[1]);
+    const ign = m[2].match(/mc:Ignorable="([^"]*)"/); if (ign) ign[1].split(/\s+/).filter(Boolean).forEach(p => usados.add(p));
+    const falta = [...usados].filter(p => p !== 'xml' && p !== 'xmlns' && !decl.has(p));
+    if (!falta.length) return x;
+    let extra = '';
+    falta.forEach(p => {
+      if (NS[p]) extra += ` xmlns:${p}="${NS[p]}"`;
+      else x = x.replace(new RegExp('\\s' + p + ':[\\w.-]+\\s*=\\s*"[^"]*"', 'g'), '').replace(/mc:Ignorable="([^"]*)"/, (a, v) => 'mc:Ignorable="' + v.split(/\s+/).filter(q => q && q !== p).join(' ') + '"');   // prefijo desconocido: se quita
+    });
+    if (!extra) return x;
+    const m2 = x.match(/<(?![?!])([\w:.-]+)((?:\s[^>]*?)?)(\/?)>/);
+    return x.replace(m2[0], m2[0].replace(/^<([\w:.-]+)/, '<$1' + extra));
+  }
+  /* Campos de página dentro de un pie: se localizan (incluido «IF NUMPAGES > 1 PAGE», que algunos programas muestran como «211») */
+  function campos(p) {
+    const runs = [...p.matchAll(/<w:r\b[^>]*>[\s\S]*?<\/w:r>|<w:r\b[^>]*\/>/g)];
+    const out = []; let depth = 0, ini = -1, instr = '';
+    runs.forEach(r => {
+      const t = r[0];
+      if (/w:fldCharType="begin"/.test(t)) { if (depth === 0) { ini = r.index; instr = ''; } depth++; }
+      if (depth > 0) { const it = t.match(/<w:instrText[^>]*>([^<]*)</); if (it) instr += it[1]; }
+      if (/w:fldCharType="end"/.test(t)) { depth--; if (depth === 0) out.push({ a: ini, b: r.index + t.length, instr }); }
+    });
+    for (const s of p.matchAll(/<w:fldSimple\b[^>]*w:instr="([^"]*)"[^>]*>[\s\S]*?<\/w:fldSimple>|<w:fldSimple\b[^>]*w:instr="([^"]*)"[^>]*\/>/g)) out.push({ a: s.index, b: s.index + s[0].length, instr: s[1] || s[2] || '' });
+    return out.filter(c => /\b(NUM)?PAGES?\b/.test(c.instr));
+  }
+  const RPR = '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/></w:rPr>';
+  const CAMPO = `<w:r>${RPR}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${RPR}<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r>${RPR}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${RPR}<w:t>1</w:t></w:r><w:r>${RPR}<w:fldChar w:fldCharType="end"/></w:r>`;
+  function pieXml(x, numerar) {     // quita los campos de página y, si se pide, pone el nº de página centrado
+    let tenia = false;
+    x = x.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, p => {
+      const cs = campos(p); if (!cs.length) return p;
+      tenia = true; cs.sort((a, b) => b.a - a.a).forEach(c => { p = p.slice(0, c.a) + p.slice(c.b); });
+      return p;
+    });
+    if (numerar) {
+      let puesto = false;
+      x = x.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>|<w:p\b[^>]*\/>/, p => { puesto = true; const ab = p.replace(/\/>$/, '>').replace(/<\/w:p>$/, ''); const pPr = /<w:pPr>/.test(ab) ? '' : '<w:pPr><w:jc w:val="center"/></w:pPr>'; return ab + pPr + CAMPO + '</w:p>'; });
+      if (!puesto) x = x.replace(/<\/w:ftr>/, `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${CAMPO}</w:p></w:ftr>`);
+    }
+    return { x, tenia };
+  }
+  async function piesDe(z) {
+    return Object.keys(z.files).filter(n => /^word\/footer\d*\.xml$/.test(n));
+  }
+  async function tieneNumero(z) { for (const n of await piesDe(z)) { const x = await z.file(n).async('string'); if (x.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, p => campos(p).length ? '§' : '').includes('§')) return true; } return false; }
+  /* Al abrir: declara los prefijos que falten y quita el número de página automático defectuoso. Devuelve si está numerado. */
+  async function preparar(blob) {
+    const z = await zip(blob); let cambio = false;
+    for (const n of Object.keys(z.files)) {
+      if (!/\.(xml|rels)$/.test(n) || z.files[n].dir) continue;
+      const x = await z.file(n).async('string'); let y = nsFix(x);
+      if (/^word\/footer\d*\.xml$/.test(n) && /NUMPAGES/.test(y)) y = pieXml(y, false).x;   // «IF NUMPAGES > 1 PAGE»: se quita y se pregunta
+      if (y !== x) { z.file(n, y); cambio = true; }
+    }
+    const numerado = await tieneNumero(z);
+    return { blob: cambio ? await z.generateAsync({ type: 'blob', mimeType: WT, compression: 'DEFLATE' }) : blob, numerado, cambio };
+  }
+  async function sanear(blob) {   // antes de guardar o descargar: que Word lo abra siempre sin errores
+    const z = await zip(blob); let cambio = false;
+    for (const n of Object.keys(z.files)) {
+      if (!/\.(xml|rels)$/.test(n) || z.files[n].dir) continue;
+      const x = await z.file(n).async('string'), y = nsFix(x); if (y !== x) { z.file(n, y); cambio = true; }
+    }
+    return cambio ? z.generateAsync({ type: 'blob', mimeType: WT, compression: 'DEFLATE' }) : (blob.type === WT ? blob : new Blob([blob], { type: WT }));
+  }
+  /* Poner o quitar el nº de página en el pie (crea el pie si el documento no tiene) */
+  async function numerar(blob, si) {
+    const z = await zip(blob); let pies = await piesDe(z);
+    if (!pies.length && si) {
+      z.file('word/footer_np.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="${NS.w}" xmlns:r="${NS.r}"><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${CAMPO}</w:p></w:ftr>`);
+      let rels = await z.file('word/_rels/document.xml.rels').async('string'); rels = rels.replace('</Relationships>', '<Relationship Id="rIdPieNum" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer_np.xml"/></Relationships>'); z.file('word/_rels/document.xml.rels', rels);
+      let ct = await z.file('[Content_Types].xml').async('string'); ct = ct.replace('</Types>', '<Override PartName="/word/footer_np.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'); z.file('[Content_Types].xml', ct);
+      let d = await z.file('word/document.xml').async('string');
+      d = d.replace(/<w:sectPr\b([^>]*)\/>/g, '<w:sectPr$1></w:sectPr>').replace(/<w:sectPr\b([^>]*)>/g, (m0) => m0 + '<w:footerReference w:type="default" r:id="rIdPieNum"/>'); if (!/xmlns:r=/.test(d.slice(0, 3000))) d = nsFix(d); z.file('word/document.xml', d);
+      return z.generateAsync({ type: 'blob', mimeType: WT, compression: 'DEFLATE' });
+    }
+    for (const n of pies) { const x = await z.file(n).async('string'); z.file(n, pieXml(x, si).x); }
+    return z.generateAsync({ type: 'blob', mimeType: WT, compression: 'DEFLATE' });
+  }
+  async function tieneCambios(blob) { const z = await zip(blob); const d = await z.file('word/document.xml').async('string'); return /<w:(ins|del)\b/.test(d); }
+  async function texto(blob) { const z = await zip(blob); const d = await z.file('word/document.xml').async('string'); return d.replace(/<w:tab\/>/g, '\t').replace(/<\/w:p>/g, '\n').replace(/<w:delText[^>]*>[^<]*<\/w:delText>/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\n{3,}/g, '\n\n').trim(); }
+  return { preparar, sanear, numerar, tieneNumero: async b => tieneNumero(await zip(b)), tieneCambios, texto, nsFix, pieXml, WT };
+})();
+
+/* Impresión idéntica a lo que se ve en el editor (mismas páginas, mismo pie): se pintan las páginas y se imprimen tal cual */
+function cssPaginas() {
+  return [...document.styleSheets].map(s => { try { return [...s.cssRules].map(r => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n');
+}
+function imprimirPaginas(pages, titulo) {
+  if (!pages.length) return toast('No hay páginas que imprimir', 'err');
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; document.body.appendChild(fr);
+  const html = pages.map(p => { const c = p.cloneNode(true); c.querySelectorAll('[class*="caret"],[class*="cursor"],[class*="selection-overlay"],.presentation-editor__selection-layer').forEach(x => x.remove()); return c.outerHTML; }).join('');
+  fr.contentDocument.open();
+  fr.contentDocument.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo || 'Documento')}</title><style>${cssPaginas()}</style><style>@page{size:A4;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important}.superdoc-page{box-shadow:none!important;border:0!important;margin:0!important;break-after:page;page-break-after:always;transform:none!important}.superdoc-page:last-child{break-after:auto;page-break-after:auto}</style></head><body>${html}</body></html>`);
+  fr.contentDocument.close();
+  setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('No se pudo abrir la impresión', 'err'); } setTimeout(() => fr.remove(), 120000); }, 700);
+}
+/* Pinta un Word en páginas (fuera de la vista) para imprimirlo exactamente como en el editor */
+async function imprimirDocx(blob, titulo) {
+  loading('Preparando la impresión…');
+  try {
+    loadCss(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/style.css`);
+    await loadScript(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, 'SuperDoc');
+    const prep = await Docx.preparar(blob);
+    const host = document.createElement('div'); host.id = 'prnhost' + Date.now(); host.style.cssText = 'position:fixed;left:-20000px;top:0;width:900px;height:1200px;overflow:hidden'; document.body.appendChild(host);
+    const C = window.SuperDoc.SuperDoc || window.SuperDoc;
+    let sd;
+    await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('El documento tarda demasiado en prepararse')), 60000);
+      sd = new C({ selector: '#' + host.id, document: prep.blob, documentMode: 'viewing', rulers: false, telemetry: { enabled: false }, onReady: () => { clearTimeout(t); res(); } }); });
+    let n = 0, prev = -1; for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 150)); n = $$('.superdoc-page', host).length; if (n && n === prev) break; prev = n; }
+    loading(false);
+    imprimirPaginas($$('.superdoc-page', host), titulo);
+    setTimeout(() => { try { sd.destroy(); } catch (e) {} host.remove(); }, 4000);
+  } catch (e) { loading(false); toast(e.message, 'err'); }
+}
+
 const Membrete = (() => {
   const EMB_W = 1924050, EMB_H = Math.round(1924050 * 324 / 378), SCRIPT = 'Edwardian Script ITC';
   const x = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1415,63 +1599,102 @@ function loadCss(href) { if ($$('link[href="' + href + '"]').length) return; con
 const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(b); });
 
 /* ------------------------------ NUEVO BORRADOR CON MEMBRETE ------------------------------ */
-function nuevoBorrador() {
+/* ---------- Preparar la respuesta: 1) qué escrito es · 2) cómo empezar · 3) se abre en el editor ---------- */
+const PLANT = [['oficio', 'Oficio'], ['nv', 'Nota verbal'], ['carta', 'Carta'], ['informe', 'Informe'], ['nota', 'Nota interior']];
+const plantDe = t => { t = String(t || '').toLowerCase(); return /nota verbal/.test(t) ? 'nv' : /informe/.test(t) ? 'informe' : /carta/.test(t) ? 'carta' : /nota interior/.test(t) ? 'nota' : 'oficio'; };
+const plantLabel = k => (PLANT.find(x => x[0] === k) || PLANT[0])[1];
+const ABREV = { 'Oficio': 'OF', 'Nota verbal': 'NV', 'Carta': 'CTA', 'Informe': 'INF', 'Nota interior': 'NI' }, ABRF = { 'Ministro': 'Mº', 'Secretario General': 'SG' };
+const VACIAS = 'a al ante con de del desde e el en entre la las lo los o para por que se según sin sobre su sus u un una y'.split(' ');
+function descAuto(e) { const t = String(e.asunto || e.resumen || 'documento').toLowerCase().replace(/[«»"“”()\[\]\/\\:;.,]/g, ' ').split(/\s+/).filter(w => w && !VACIAS.includes(w)).slice(0, 5).join(' '); return t.charAt(0).toUpperCase() + t.slice(1); }
+function nombreVista(tipo, firma, desc) { const d = new Date(), z = n => String(n).padStart(2, '0'); return (ABREV[tipo] || 'DOC') + (ABRF[firma] ? '.' + ABRF[firma] : '') + ' (' + (desc || '…') + ') ' + z(d.getDate()) + z(d.getMonth() + 1) + String(d.getFullYear()).slice(-2) + '.' + z(d.getHours()) + '.' + z(d.getMinutes()); }
+/* La plataforma se adelanta: lee el documento de entrada y deja preparado el borrador mientras se trabaja en otra cosa */
+const PREP = {};
+function preparar(e, plantilla) {
+  if (!e || DEMO || !S.cfg.geminiKey || !esSec() || e.eliminado) return null;
+  if (['Reservado', 'Confidencial'].includes(e.clasificacion) && S.cfg.iaReservados !== 'SI') return null;
+  const pl = plantilla || plantDe(e.tipoRespuesta || e.tipoDocumento), k = e.id + '|' + pl;
+  if (PREP[k]) return PREP[k];
+  PREP[k] = call('preparar', { id: e.id, borrador: true, plantilla: pl }).then(r => { if (r && r.borrador) { [e, EXPC[e.id], S.cur && S.cur.id === e.id ? S.cur : null].forEach(x => { if (x) x.borradorListo = r.borrador; }); } return r; }).catch(() => { delete PREP[k]; });
+  return PREP[k];
+}
+function nuevoBorrador(modo) {
   const e = S.cur, sal = e.sentido === 'SALIDA';
-  const tipos = [['nv', 'Nota verbal'], ['oficio', 'Oficio'], ['carta', 'Carta'], ['informe', 'Informe'], ['nota', 'Nota interior']];
-  const sug = /nota verbal/i.test(e.tipoDocumento) ? 'nv' : /informe/i.test(e.tipoDocumento) ? 'informe' : 'oficio';
   const iaOk = S.cfg.geminiKey && !(['Reservado', 'Confidencial'].includes(e.clasificacion) && S.cfg.iaReservados !== 'SI');
-  const op = (id, i, t, d, cls) => `<button class="btn ${cls || ''}" id="${id}" style="flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;padding:14px;height:auto;gap:4px">${ic(i)}<b>${t}</b><span class="sm" style="opacity:.8;font-weight:500">${d}</span></button>`;
-  modal('Redactar la respuesta', `<div class="mandato" style="margin:0 0 16px"><div class="k">${sal ? 'Instrucciones' : 'Mandato · ' + esc(e.decretadoPor || '')} ${e.tipoMandato ? '· ' + esc(e.tipoMandato) : ''}</div><p>${esc(e.mandato || e.resumen || 'Sin texto del decreto.')}</p></div>
+  const sug = plantDe(e.tipoRespuesta || e.tipoDocumento), fir0 = e.firmante || (e.decretadoPor === 'Secretario General' ? 'Secretario General' : 'Ministro');
+  const op = (id, i, t, d, cls) => `<button class="btn ${cls || ''}" id="${id}" style="flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;padding:14px;height:auto;gap:4px">${ic(i)}<b>${t}</b><span class="sm" style="opacity:.85;font-weight:500">${d}</span></button>`;
+  modal(modo === 'subir' ? 'Subir un Word redactado fuera' : 'Preparar la respuesta', `<div class="mandato" style="margin:0 0 14px"><div class="k">${sal ? 'Instrucciones' : 'Mandato · ' + esc(e.decretadoPor || '')} ${e.tipoMandato ? '· ' + esc(e.tipoMandato) : ''}</div><p>${esc(e.mandato || e.resumen || 'Sin texto del decreto.')}</p></div>
+    <div class="sect" style="margin-top:0"><span class="num">1</span>¿Qué escrito es?</div>
     <form id="nbf" class="form" onsubmit="return false">
-      <div class="fld s6"><label>Tipo de escrito</label><div class="seg">${tipos.map(t => `<label><input type="radio" name="plantilla" value="${t[0]}" ${t[0] === sug ? 'checked' : ''}><span>${t[1]}</span></label>`).join('')}</div></div>
-      <div class="fld s6"><label>Ref. (unidad que emite)</label><input name="referencia" value="Oficina de la Lusofonía"></div>
-      ${iaOk ? `<div class="fld s6"><label>Indicaciones para el asistente de redacción (opcional)</label><textarea name="instrucciones" placeholder="Ej.: proponer como fechas la segunda quincena de enero; delegación encabezada por el Embajador encargado de la CPLP"></textarea></div>` : ''}
+      <div class="fld s6"><label>Tipo de escrito</label><div class="seg">${PLANT.map(t => `<label><input type="radio" name="plantilla" value="${t[0]}" ${t[0] === sug ? 'checked' : ''}><span>${t[1]}</span></label>`).join('')}</div></div>
+      <div class="fld s3"><label>Va a la firma de</label><div class="seg">${['Ministro', 'Secretario General', 'Otro'].map(t => `<label><input type="radio" name="firmante" value="${t}" ${t === fir0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
+      <div class="fld s3"><label>Descripción breve</label><input name="descBreve" maxlength="60" value="${esc(e.descBreve || descAuto(e))}"></div>
+      <div class="fld s6" style="margin-top:-4px"><div class="sm muted">Nombre del documento: <b id="nbname"></b></div></div>
     </form>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:16px">
-      ${iaOk ? op('nbia', 'pen', 'Preparar el borrador', 'La plataforma redacta un primer borrador con membrete según el mandato.', 'g') : ''}
-      ${op('nbv', 'file', 'Documento en blanco', 'Con el emblema y el membrete oficial (Núm. y Ref.).')}
-      ${op('nbup', 'upload', 'Subir un Word redactado fuera', '.docx, .doc, .odt, .rtf o PDF: se convierte a Word.')}
+    <div class="sect"><span class="num">2</span>${modo === 'subir' ? 'Elija el archivo' : '¿Cómo quiere empezar?'}</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+      ${modo === 'subir' ? '' : iaOk ? op('nbia', 'pen', 'La plataforma prepara el borrador <span id="nblisto"></span>', 'Primer borrador con membrete, redactado según el mandato.', 'g') : ''}
+      ${modo === 'subir' ? '' : op('nbv', 'file', 'Documento en blanco', 'Con el emblema y el membrete oficial (Núm. y Ref.).')}
+      ${op('nbup', 'upload', 'Subir un Word ya redactado', '.docx, .doc, .odt, .rtf o PDF (se convierte a Word).', modo === 'subir' ? 'p' : '')}
     </div>
-    <div class="callout" style="margin-top:14px">${ic('edit')}<div>El documento se abre en el editor de la plataforma (como Word: regla, vista de página, control de cambios).</div></div>`,
-    `<button class="btn" onclick="App.close()">Cancelar</button>`);
+    ${iaOk && modo !== 'subir' ? `<details style="margin-top:12px"><summary class="sm" style="cursor:pointer">Indicaciones para el borrador (opcional)</summary><textarea id="nbins" style="width:100%;margin-top:8px" placeholder="Ej.: proponer como fechas la segunda quincena de enero"></textarea></details>` : ''}
+    <div class="sect"><span class="num">3</span>Se abre en el editor para corregirlo; cada vez que guarde queda una versión nueva.</div>`,
+    `<button class="btn" onclick="App.close()">Cancelar</button>`, true);
+  const datos = () => { const d = collect($('#nbf')); return { plantilla: d.plantilla, tipoRespuesta: plantLabel(d.plantilla), firmante: d.firmante, descBreve: d.descBreve || descAuto(e) }; };
+  const nombre = () => { const d = datos(); $('#nbname').textContent = nombreVista(d.tipoRespuesta, d.firmante, d.descBreve); const l = $('#nblisto'); if (l) l.innerHTML = e.borradorListo === d.plantilla ? '<span class="chip" style="background:#E8F6EC;color:var(--ok);margin-left:6px">listo</span>' : ''; };
+  $('#nbf').oninput = nombre; $('#nbf').onchange = () => { nombre(); const d = datos(); if (iaOk && d.plantilla !== e.borradorListo) preparar(e, d.plantilla); }; nombre();
   const crear = async conIA => {
-    const d = collect($('#nbf'));
-    let contenido = { parrafos: [''], referencia: d.referencia };
-    if (conIA) contenido = await run(() => call('iaDraft', { id: e.id, plantilla: d.plantilla, instrucciones: d.instrucciones }), 'Preparando el borrador según el mandato…');
+    const d = datos(), ins = ($('#nbins') || {}).value || '';
+    let contenido = { parrafos: [''], referencia: 'Oficina de la Lusofonía' };
+    if (conIA) {
+      if (!ins) { const p = PREP[e.id + '|' + d.plantilla]; if (p) await run(() => p, 'Terminando el borrador…'); }
+      contenido = await run(() => call('iaDraft', { id: e.id, plantilla: d.plantilla, instrucciones: ins }), 'Preparando el borrador según el mandato…');
+    }
     if (d.plantilla === 'nv' && !contenido.titulo) contenido.titulo = 'NOTA VERBAL';
-    const blob = await run(() => Membrete.construir({ plantilla: d.plantilla, referencia: d.referencia, contenido, num: e.numSalidaOficina }), 'Preparando el documento con el membrete…');
-    const nombre = { nv: 'Nota verbal', oficio: 'Oficio', carta: 'Carta', informe: 'Informe', nota: 'Nota interior' }[d.plantilla] + ' · ' + nref(e).replace('/', '-') + '.docx';
-    const a = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre, mime: blob.type, base64: await blobB64(blob), nota: conIA ? 'Primer borrador preparado por el asistente de redacción' : 'Creado en el editor' }), 'Guardando…');
-    closeModal(); S.cur = await call('getExp', { id: e.id }); openEditor(a.fileId);
+    const blob = await run(() => Membrete.construir({ plantilla: d.plantilla, referencia: contenido.referencia || 'Oficina de la Lusofonía', contenido, num: e.numSalidaOficina }), 'Preparando el documento…');
+    closeModal();
+    Object.assign(e, { tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve });
+    abrirYSubir(blob, d, conIA ? 'Primer borrador preparado por la plataforma' : 'Creado en el editor');
   };
-  $('#nbv').onclick = () => crear(false);
-  $('#nbup').onclick = () => { closeModal(); subirWord(); };
-  const ia = $('#nbia'); if (ia) ia.onclick = () => crear(true);
-}
-/* Subir la respuesta redactada fuera de la plataforma (cualquier formato de texto) */
-function subirWord() {
-  const inp = document.createElement('input'); inp.type = 'file';
-  inp.accept = '.docx,.doc,.odt,.rtf,.txt,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/pdf';
-  inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return; const e = S.cur;
-    if (f.size > 40 * 1048576) return toast('El archivo supera 40 MB.', 'err');
-    const docx = /\.docx$/i.test(f.name);
-    const mime = f.type || (docx ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : /\.doc$/i.test(f.name) ? 'application/msword' : /\.pdf$/i.test(f.name) ? 'application/pdf' : 'application/octet-stream');
-    const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: f.name, mime, base64: await readB64(f), nota: 'Redactado fuera de la plataforma · subido por ' + S.user.nombre }), docx ? 'Subiendo el Word…' : 'Subiendo y convirtiendo a Word…');
-    S.cur = await call('getExp', { id: e.id }); S.tab = 'docs';
-    toast('Respuesta subida como versión v' + r.version + (docx ? '' : ' (convertida a Word)'));
-    if (/\.docx$/i.test(r.nombre)) openEditor(r.fileId); else reload();
+  if ($('#nbv')) $('#nbv').onclick = () => crear(false);
+  if ($('#nbia')) $('#nbia').onclick = () => crear(true);
+  $('#nbup').onclick = () => {
+    const inp = document.createElement('input'); inp.type = 'file';
+    inp.accept = '.docx,.doc,.odt,.rtf,.txt,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/pdf';
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return; const d = datos();
+      if (f.size > 40 * 1048576) return toast('El archivo supera 40 MB.', 'err');
+      closeModal(); Object.assign(e, { tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve });
+      if (/\.docx$/i.test(f.name)) return abrirYSubir(new Blob([f], { type: Docx.WT }), d, 'Redactado fuera de la plataforma · subido por ' + S.user.nombre);
+      const mime = f.type || (/\.doc$/i.test(f.name) ? 'application/msword' : /\.pdf$/i.test(f.name) ? 'application/pdf' : 'application/octet-stream');
+      const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: f.name, mime, base64: await readB64(f), nota: 'Redactado fuera de la plataforma · subido por ' + S.user.nombre, tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve }), 'Subiendo y convirtiendo a Word…');
+      S.cur.archivos.push(r); if (r.estado) S.cur.estado = r.estado; EXPC[e.id] = S.cur; S.tab = 'docs';
+      if (/\.docx$/i.test(r.nombre)) openEditor(r.fileId); else reload(true);
+    };
+    document.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 60000);
   };
-  document.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 60000);
 }
+/* Abre el editor al instante con el documento y lo guarda en el servidor por detrás */
+function abrirYSubir(blob, d, nota) {
+  const e = S.cur;
+  const subida = (async () => {
+    const r = await call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'documento.docx', mime: Docx.WT, base64: await blobB64(await Docx.sanear((await Docx.preparar(blob)).blob)), nota, tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve });
+    e.archivos.push(r); if (r.estado) e.estado = r.estado; EXPC[e.id] = e;
+    if (EDS.subiendo === subida) { EDS.fileId = r.fileId; EDS.nombre = r.nombre; const t = $('#wtit'); if (t) t.textContent = r.nombre; EDS.subiendo = null; }
+    return r;
+  })();
+  subida.catch(err => toast('No se pudo guardar el documento: ' + err.message, 'err'));
+  openEditor(null, { blob, nombre: nombreVista(d.tipoRespuesta, d.firmante, d.descBreve) + '.docx', subiendo: subida });
+}
+function subirWord() { nuevoBorrador('subir'); }
 
 /* ------------------------------ EDITOR TIPO WORD ------------------------------ */
 const SD_V = '1.47.7';
 const SD_TXT = { bold: 'Negrita', fontFamily: 'Fuente', fontSize: 'Tamaño de fuente', italic: 'Cursiva', underline: 'Subrayado', highlight: 'Color de resaltado', strikethrough: 'Tachado', color: 'Color de fuente', search: 'Buscar', link: 'Vínculo', image: 'Imagen', tableOfContents: 'Índice', table: 'Insertar tabla', tableActions: 'Opciones de tabla', addRowBefore: 'Insertar fila arriba', addRowAfter: 'Insertar fila debajo', addColumnBefore: 'Insertar columna a la izquierda', addColumnAfter: 'Insertar columna a la derecha', deleteRow: 'Eliminar fila', deleteColumn: 'Eliminar columna', deleteTable: 'Eliminar tabla', removeBorders: 'Quitar bordes', mergeCells: 'Combinar celdas', splitCell: 'Dividir celda', fixTables: 'Reparar tablas', textAlign: 'Alineación', bulletList: 'Viñetas', numberedList: 'Numeración', indentLeft: 'Disminuir sangría', indentRight: 'Aumentar sangría', directionLtr: 'Izquierda a derecha', directionRtl: 'Derecha a izquierda', zoom: 'Zoom', undo: 'Deshacer', redo: 'Rehacer', trackChanges: 'Control de cambios', trackChangesAccept: 'Aceptar cambios de la selección', trackChangesReject: 'Rechazar cambios de la selección', trackChangesOriginal: 'Ver original', trackChangesFinal: 'Ver final', clearFormatting: 'Borrar formato', copyFormat: 'Copiar formato', lineHeight: 'Interlineado', formatText: 'Formato de texto', ruler: 'Mostrar u ocultar la regla', formattingMarks: 'Mostrar marcas de formato', pageBreak: 'Insertar salto de página', documentEditingMode: 'Edición', documentSuggestingMode: 'Sugerencias', documentViewingMode: 'Lectura', documentEditingModeDescription: 'Editar el documento directamente', documentSuggestingModeDescription: 'Los cambios quedan marcados como en Word', documentViewingModeDescription: 'Ver solo la versión limpia', linkedStyles: 'Estilos' };
 const EDS = { sd: null, ed: null, fileId: null, dirty: false, validar: false };
-/* Reglas en centímetros alrededor de la página (arriba, abajo y a los dos lados), como en Word */
+/* Reglas en centímetros alrededor de la página (arriba, abajo y a los dos lados), como en Word.
+   Los triángulos azules se arrastran para cambiar los márgenes de la página. */
 const Reglas = (() => {
-  let M = { w: 21, h: 29.7, t: 2.5, b: 2.5, l: 3, r: 3 }, tmr = 0, firma = '';
+  let M = { w: 21, h: 29.7, t: 2.5, b: 2.5, l: 3, r: 3 }, tmr = 0, firma = '', drag = null;
   async function margenes(blob) {
     M = { w: 21, h: 29.7, t: 2.5, b: 2.5, l: 3, r: 3 };
     try {
@@ -1484,189 +1707,278 @@ const Reglas = (() => {
     } catch (e) {}
   }
   const num = (i, m) => { const v = Math.round(Math.abs(i - m)); return v ? v : ''; };
+  const tri = (x, y, dir) => dir === 'h' ? `<path d="M${x - 6},${y} L${x + 6},${y} L${x},${y + 8} Z" fill="#2563EB"/>` : `<path d="M${y},${x - 6} L${y},${x + 6} L${y + 8},${x} Z" fill="#2563EB"/>`;
   function svgH(px, cm, m1, m2) {
     const k = px / cm;
-    let s = `<svg width="${px}" height="20" xmlns="http://www.w3.org/2000/svg" style="display:block"><rect width="${px}" height="20" fill="#fff"/><rect width="${m1 * k}" height="20" fill="#D5DDEA"/><rect x="${px - m2 * k}" width="${m2 * k}" height="20" fill="#D5DDEA"/>`;
+    let s = `<svg width="${px}" height="20" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible"><rect width="${px}" height="20" fill="#fff"/><rect width="${m1 * k}" height="20" fill="#D5DDEA"/><rect x="${px - m2 * k}" width="${m2 * k}" height="20" fill="#D5DDEA"/>`;
     for (let i = 0; i <= Math.floor(cm * 4); i++) {
       const x = (i * k / 4).toFixed(1), big = i % 4 === 0, half = i % 2 === 0;
-      s += big ? `<text x="${x}" y="13" font-size="9.5" text-anchor="middle" fill="#3D4A60" font-family="Inter,Arial">${num(i / 4, m1)}</text>` : `<line x1="${x}" x2="${x}" y1="${half ? 6 : 8}" y2="${half ? 14 : 12}" stroke="#8592A8"/>`;
+      s += big ? `<text x="${x}" y="14" font-size="9.5" text-anchor="middle" fill="#3D4A60" font-family="Inter,Arial">${num(i / 4, m1)}</text>` : `<line x1="${x}" x2="${x}" y1="${half ? 6 : 8}" y2="${half ? 14 : 12}" stroke="#8592A8"/>`;
     }
-    return s + `<rect x="0.5" y="0.5" width="${px - 1}" height="19" fill="none" stroke="#B8C3D4"/></svg>`;
+    return s + `<rect x="0.5" y="0.5" width="${px - 1}" height="19" fill="none" stroke="#B8C3D4"/>${tri(m1 * k, 0, 'h')}${tri(px - m2 * k, 0, 'h')}</svg>`;
   }
   function svgV(px, cm, m1, m2) {
     const k = px / cm;
-    let s = `<svg width="20" height="${px}" xmlns="http://www.w3.org/2000/svg" style="display:block"><rect width="20" height="${px}" fill="#fff"/><rect width="20" height="${m1 * k}" fill="#D5DDEA"/><rect y="${px - m2 * k}" width="20" height="${m2 * k}" fill="#D5DDEA"/>`;
+    let s = `<svg width="20" height="${px}" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible"><rect width="20" height="${px}" fill="#fff"/><rect width="20" height="${m1 * k}" fill="#D5DDEA"/><rect y="${px - m2 * k}" width="20" height="${m2 * k}" fill="#D5DDEA"/>`;
     for (let i = 0; i <= Math.floor(cm * 4); i++) {
       const y = (i * k / 4).toFixed(1), big = i % 4 === 0, half = i % 2 === 0;
       s += big ? `<text x="10" y="${(+y + 3).toFixed(1)}" font-size="9.5" text-anchor="middle" fill="#3D4A60" font-family="Inter,Arial">${num(i / 4, m1)}</text>` : `<line y1="${y}" y2="${y}" x1="${half ? 6 : 8}" x2="${half ? 14 : 12}" stroke="#8592A8"/>`;
     }
-    return s + `<rect x="0.5" y="0.5" width="19" height="${px - 1}" fill="none" stroke="#B8C3D4"/></svg>`;
+    return s + `<rect x="0.5" y="0.5" width="19" height="${px - 1}" fill="none" stroke="#B8C3D4"/>${tri(m1 * k, 0, 'v')}${tri(px - m2 * k, 0, 'v')}</svg>`;
+  }
+  /* Zonas que se pueden arrastrar: márgenes izquierdo/derecho (reglas horizontales) y superior/inferior (reglas verticales) */
+  function asas(el, tipo, pxTotal, cmTotal) {
+    const k = pxTotal / cmTotal;
+    const pos = tipo === 'h' ? [['l', M.l * k], ['r', pxTotal - M.r * k]] : [['t', M.t * k], ['b', pxTotal - M.b * k]];
+    pos.forEach(([lado, p]) => {
+      const a = document.createElement('div'); a.className = 'rasa'; a.title = { l: 'Margen izquierdo', r: 'Margen derecho', t: 'Margen superior', b: 'Margen inferior' }[lado] + ' · arrastre para cambiarlo';
+      a.style.cssText = tipo === 'h' ? `position:absolute;top:0;left:${p - 7}px;width:14px;height:20px;cursor:ew-resize;pointer-events:auto` : `position:absolute;left:0;top:${p - 7}px;width:20px;height:14px;cursor:ns-resize;pointer-events:auto`;
+      a.onpointerdown = ev => { if (!EDS.puede) return toast('Solo lectura: no se pueden cambiar los márgenes', 'err'); ev.preventDefault(); a.setPointerCapture(ev.pointerId); drag = { lado, k, x0: tipo === 'h' ? ev.clientX : ev.clientY, v0: M[lado], guia: guia(tipo, ev) }; };
+      a.onpointermove = ev => { if (!drag) return; const d = ((tipo === 'h' ? ev.clientX : ev.clientY) - drag.x0) / drag.k; let v = drag.lado === 'l' || drag.lado === 't' ? drag.v0 + d : drag.v0 - d; v = Math.max(0.5, Math.min(8, v)); drag.v = v; mueveGuia(tipo, ev); a.title = v.toFixed(1) + ' cm'; };
+      a.onpointerup = () => { if (!drag) return; const g = drag; drag = null; g.guia && g.guia.remove(); if (g.v == null || Math.abs(g.v - g.v0) < 0.05) return; aplica(g.lado, Math.round(g.v * 10) / 10); };
+      el.appendChild(a);
+    });
+  }
+  function guia(tipo, ev) { const g = document.createElement('div'); g.id = 'rguia'; g.style.cssText = `position:fixed;z-index:200;pointer-events:none;background:#2563EB;opacity:.7;${tipo === 'h' ? `top:0;bottom:0;width:1px;left:${ev.clientX}px` : `left:0;right:0;height:1px;top:${ev.clientY}px`}`; document.body.appendChild(g); return g; }
+  function mueveGuia(tipo, ev) { const g = $('#rguia'); if (g) { if (tipo === 'h') g.style.left = ev.clientX + 'px'; else g.style.top = ev.clientY + 'px'; } }
+  function aplica(lado, cm) {
+    const k = { l: 'leftInches', r: 'rightInches', t: 'topInches', b: 'bottomInches' }[lado];
+    try {
+      const ok = EDS.ed.commands.setSectionPageMarginsAtSelection({ [k]: cm / 2.54 });
+      if (ok === false) throw new Error('no');
+      M[lado] = cm; EDS.dirty = true; firma = ''; setTimeout(() => pinta(true), 300);
+      toast({ l: 'Margen izquierdo', r: 'Margen derecho', t: 'Margen superior', b: 'Margen inferior' }[lado] + ': ' + String(cm).replace('.', ',') + ' cm');
+    } catch (e) { toast('No se pudo cambiar el margen', 'err'); }
   }
   function pinta(forzar) {
     const doc = $('#wdoc'), ov = $('#wrv'), top = $('#wrtop'), bot = $('#wrbot');
     if (!doc || !ov) return stop();
+    if (drag) return;
     const pages = $$('.superdoc-page', doc);
     const vis = pages.length && !$('#wed').classList.contains('web');
     [top, bot, ov].forEach(x => x.style.display = vis ? '' : 'none');
+    Numeracion.revisa(pages.length);
     if (!vis) return;
     const p0 = pages[0].getBoundingClientRect(), dr = doc.getBoundingClientRect();
-    const f = pages.length + '|' + Math.round(p0.width) + '|' + Math.round(p0.left - dr.left) + '|' + Math.round(pages[pages.length - 1].getBoundingClientRect().top - p0.top);
+    const f = pages.length + '|' + Math.round(p0.width) + '|' + Math.round(p0.left - dr.left) + '|' + Math.round(pages[pages.length - 1].getBoundingClientRect().top - p0.top) + '|' + JSON.stringify(M);
     if (f === firma && !forzar) return; firma = f;
     const hs = svgH(Math.round(p0.width), M.w, M.l, M.r);
-    [top, bot].forEach(h => { h.innerHTML = `<div style="margin-left:${(p0.left - h.getBoundingClientRect().left).toFixed(1)}px">${hs}</div>`; });
+    [top, bot].forEach(h => { const ml = (p0.left - h.getBoundingClientRect().left); h.innerHTML = `<div style="position:relative;margin-left:${ml.toFixed(1)}px;width:${Math.round(p0.width)}px">${hs}</div>`; asas(h.firstChild, 'h', Math.round(p0.width), M.w); });
     ov.innerHTML = pages.map(pg => {
       const r = pg.getBoundingClientRect(), y = r.top - dr.top + doc.scrollTop, vs = svgV(Math.round(r.height), M.h, M.t, M.b);
-      return `<div style="position:absolute;top:${y}px;left:${r.left - dr.left + doc.scrollLeft - 28}px">${vs}</div><div style="position:absolute;top:${y}px;left:${r.right - dr.left + doc.scrollLeft + 8}px">${vs}</div>`;
+      return `<div class="rv" data-h="${Math.round(r.height)}" style="position:absolute;top:${y}px;left:${r.left - dr.left + doc.scrollLeft - 28}px">${vs}</div><div class="rv" data-h="${Math.round(r.height)}" style="position:absolute;top:${y}px;left:${r.right - dr.left + doc.scrollLeft + 8}px">${vs}</div>`;
     }).join('');
+    $$('.rv', ov).forEach(d => asas(d, 'v', +d.dataset.h, M.h));
   }
   function start(blob) { stop(); firma = ''; margenes(blob).then(() => pinta(true)); tmr = setInterval(() => pinta(), 700); window.addEventListener('resize', onR); }
   const onR = () => { firma = ''; pinta(true); };
   function stop() { clearInterval(tmr); tmr = 0; window.removeEventListener('resize', onR); }
   return { start, stop, pinta };
 })();
-
+/* Número de página: si el escrito ocupa más de una hoja, la plataforma pregunta si se numeran las páginas */
+const Numeracion = (() => {
+  let n = 0;
+  function revisa(paginas) {
+    const b = $('#wnum'); if (!b || !EDS.puede) return;
+    if (paginas === n && b.dataset.ok) return; n = paginas; b.dataset.ok = '1';
+    if (paginas > 1 && !EDS.numerado && !EDS.noNumerar) {
+      b.innerHTML = `${ic('file')}<div>El escrito ocupa <b>${paginas} páginas</b>. ¿Numerar las páginas en el pie?</div><button class="btn sm p" id="wnumsi">Numerar las páginas</button><button class="btn sm" id="wnumno">No numerar</button>`;
+      b.style.display = 'flex'; $('#wnumsi').onclick = () => cambia(true); $('#wnumno').onclick = () => { EDS.noNumerar = true; b.style.display = 'none'; };
+    } else if (paginas === 1 && EDS.numerado) {
+      b.innerHTML = `${ic('file')}<div>El escrito ocupa <b>una sola página</b> y lleva número de página.</div><button class="btn sm" id="wnumq">Quitar el número</button><button class="btn sm ghost" id="wnumx">Dejarlo</button>`;
+      b.style.display = 'flex'; $('#wnumq').onclick = () => cambia(false); $('#wnumx').onclick = () => { b.style.display = 'none'; };
+    } else b.style.display = 'none';
+  }
+  async function cambia(si) {
+    const b = await run(async () => Docx.numerar(await exportarEditor(true), si), si ? 'Numerando las páginas…' : 'Quitando el número…');
+    EDS.numerado = si; EDS.dirty = true; $('#wnum').style.display = 'none';
+    await montarSD(b); toast(si ? 'Páginas numeradas en el pie' : 'Número de página quitado');
+  }
+  return { revisa, reset: () => { n = 0; const b = $('#wnum'); if (b) delete b.dataset.ok; } };
+})();
+async function exportarEditor(sinSanear) {
+  const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false });
+  return sinSanear ? b : Docx.sanear(b);
+}
+const SD_FONTS = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Edwardian Script ITC'];
+/* Crea (o vuelve a crear) el editor con un documento */
+function montarSD(blob) {
+  return new Promise(res => {
+    try { EDS.sd && EDS.sd.destroy(); } catch (x) {}
+    $('#wsd').innerHTML = ''; if (EDS.puede) $('#wtb').innerHTML = '';
+    EDS.blobActual = blob; Numeracion.reset();
+    let listo = false; const fin = () => { if (listo) return; listo = true; const l = $('#wload'); l && l.remove(); res(); };
+    EDS.sd = new EDS.C({ selector: '#wsd', toolbar: EDS.puede ? '#wtb' : undefined, document: blob, documentMode: EDS.modo, rulers: false, telemetry: { enabled: false },
+      viewOptions: EDS.movil ? { layout: 'web' } : undefined, layoutEngineOptions: EDS.movil ? { flowMode: 'semantic' } : undefined,
+      user: { name: S.user.nombre, email: S.user.email },
+      modules: { toolbar: { texts: SD_TXT, fonts: SD_FONTS, excludeItems: ['ai'] } },
+      onEditorCreate: ({ editor }) => { EDS.ed = editor; editor.on && editor.on('update', () => { EDS.dirty = true; }); },
+      onReady: () => { if (!EDS.movil) { try { EDS.sd.setZoomMode && window.innerWidth < 1100 && EDS.sd.setZoomMode('fit-width'); } catch (x) {} } Reglas.start(blob); fin(); } });
+    setTimeout(fin, 45000);
+  });
+}
+/* Editor tipo Word. opts: { validar, ver (solo lectura), blob (documento ya en memoria), nombre, revisar } */
 async function openEditor(fileId, opts) {
   opts = opts || {};
   const e = S.cur, a = e.archivos.find(x => x.fileId === fileId) || {};
-  const rol = S.user.rol, puede = e.puedeDocs !== false && rol !== 'CONSULTA' && REDACCION.includes(e.estado) && !e.eliminado;
+  const rol = S.user.rol, puede = !opts.ver && e.puedeDocs !== false && rol !== 'CONSULTA' && REDACCION.includes(e.estado) && !e.eliminado;
   const movil = window.innerWidth < 900;
-  const modo = !puede ? 'viewing' : opts.validar ? 'editing' : (['ADJUNTO', 'TITULAR'].includes(rol) ? 'suggesting' : 'editing');
-  Object.assign(EDS, { fileId, dirty: false, validar: !!opts.validar, ia: false, puede, movil });
+  // Quien redacta escribe directamente; en la revisión del Adjunto y del Titular los cambios quedan marcados
+  const modo = !puede ? 'viewing' : opts.validar ? 'editing' : (['ADJUNTO', 'TITULAR'].includes(rol) && ['REVISION_ADJUNTO', 'VALIDACION'].includes(e.estado) ? 'suggesting' : 'editing');
+  Object.assign(EDS, { fileId, dirty: false, validar: !!opts.validar, puede, movil, modo, numerado: false, noNumerar: false, nombre: opts.nombre || a.nombre || 'Documento.docx', subiendo: opts.subiendo || null });
+  const iaOk = puede && S.cfg.geminiKey && !(['Reservado', 'Confidencial'].includes(e.clasificacion) && S.cfg.iaReservados !== 'SI');
   const el = document.createElement('div'); el.id = 'wed';
   el.innerHTML = `<style>
     #wed{position:fixed;inset:0;z-index:120;background:#E9EDF3;display:flex;flex-direction:column}
-    #wed .wtop{background:linear-gradient(90deg,#0A2350,#0F3270);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
-    #wed .wtop .t{min-width:200px;flex:1 1 240px}#wed .wtop .t b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wed .wtop .t span{display:block;font-size:12px;color:#A9BCE0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    #wed.web #wdoc{background:#fff;padding:18px clamp(12px,4vw,60px)}
+    #wed .wtop{background:linear-gradient(90deg,#0A2350,#0F3270);color:#fff;display:flex;align-items:center;gap:10px;padding:9px 14px;flex-wrap:wrap}
+    #wed .wtop .t{min-width:180px;flex:1 1 220px}#wed .wtop .t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wed .wtop .t span{display:block;font-size:12px;color:#A9BCE0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #wed.web #wdoc{background:#fff;padding:6px clamp(0px,3vw,60px)}#wed.web #wsd{padding:4px 0}
     #wed .wtop .btn{padding:7px 12px;font-size:13px}
+    #wed #wclose{background:#fff;color:var(--navy);font-weight:700;padding:8px 14px}
     #wed .wseg{display:flex;background:rgba(255,255,255,.1);border-radius:9px;padding:3px}
-    #wed .wseg button{background:none;border:0;color:#C8D3E6;padding:6px 12px;border-radius:7px;cursor:pointer;font-weight:600;font-size:12.5px}
+    #wed .wseg button{background:none;border:0;color:#C8D3E6;padding:6px 11px;border-radius:7px;cursor:pointer;font-weight:600;font-size:12.5px}
     #wed .wseg button.on{background:#fff;color:var(--navy)}
     #wed .wman{background:#FFFCF2;border-bottom:1px solid #F1E3B5;padding:8px 18px;font-size:13px;color:#5A4A12;display:flex;gap:10px;align-items:flex-start}
-    #wed .wman b{white-space:nowrap}
+    #wed .wnum{background:#EEF4FF;border-bottom:1px solid #C9D8F5;padding:8px 18px;font-size:13.5px;color:#0F2F66;display:none;gap:10px;align-items:center;flex-wrap:wrap}
+    #wed .wnum>div{flex:1;min-width:200px}
     #wed #wtb{background:#fff;border-bottom:1px solid var(--line)}
     #wed .wbody{flex:1;display:flex;min-height:0}
     #wed #wdoc{flex:1;overflow:auto;padding:0 10px;position:relative}
     #wed #wsd{padding:14px 40px 14px}#wed #wsd .superdoc__layers,#wed #wsd .superdoc__document{margin-left:auto;margin-right:auto}
     #wed .rul{position:sticky;z-index:6;background:#E9EDF3;height:24px;padding-top:2px}#wed #wrtop{top:0;border-bottom:1px solid #D9E0EA}#wed #wrbot{bottom:0;border-top:1px solid #D9E0EA}
-    #wed #wrv{position:absolute;top:0;left:0;width:0;height:0;z-index:4;pointer-events:none}
-    #wed .wia{width:340px;background:#fff;border-left:1px solid var(--line);overflow:auto;display:none}
+    #wed #wrv{position:absolute;top:0;left:0;width:0;height:0;z-index:4;pointer-events:none}#wed .rasa:hover{background:rgba(37,99,235,.18);border-radius:3px}
+    #wed .wia{width:360px;background:#fff;border-left:1px solid var(--line);overflow:auto;display:none}
     #wed.ia .wia{display:block}
     #wed .wia .s{padding:12px 14px;border-bottom:1px solid var(--line2);font-size:13px}
     #wed .wload{position:absolute;inset:0;display:grid;place-items:center;background:#E9EDF3;z-index:2}
-    #wed .lb{display:inline}@media(max-width:1600px){#wed .lb2{display:none}}
+    #wed .lb{display:inline}@media(max-width:1500px){#wed .lb2{display:none}}
+    #wed .menu-l{color:var(--ink)}#wed .floating-comments,#wed .comments-layer{display:none!important}
     @media(max-width:900px){#wed .wia{position:absolute;right:0;top:0;bottom:0;z-index:3;box-shadow:var(--sh2);width:100%}
-      #wed .wtop{padding:8px 10px;gap:6px}#wed .wtop .t{flex-basis:calc(100% - 110px);order:-1}#wed .wtop .t span{display:none}
+      #wed .wtop{padding:8px 10px;gap:6px}#wed .wtop .t{flex-basis:calc(100% - 120px);order:-1}#wed .wtop .t span{display:none}
       #wed .lb{display:none}#wed .wtop .btn{padding:8px 10px}#wed .wseg button{padding:6px 8px;font-size:12px}
       #wed .wman{padding:6px 10px;font-size:12px;max-height:54px;overflow:auto}
       #wed #wtb{overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}#wed #wtb>*{min-width:max-content}
       #wed #wdoc{padding:8px 4px}}
   </style>
-  <div class="wtop"><button class="btn sm wh" id="wclose">${ic('back')} <span class="lb">Volver</span></button>
-    <div class="t"><b>${esc(a.nombre || 'Documento')}</b><span>${esc(nref(e))} · ${esc(e.asunto)}</span></div>
-    ${puede ? `<div class="wseg" id="wmodes">${[['editing', 'Edición'], ['suggesting', 'Sugerencias'], ['viewing', 'Lectura']].map(m => `<button data-m="${m[0]}" class="${m[0] === modo ? 'on' : ''}">${m[1]}</button>`).join('')}</div>
-    <button class="btn sm" id="waccept" title="Aceptar todos los cambios marcados">${ic('check')} <span class="lb lb2">Aceptar todo</span></button>
-    <button class="btn sm" id="wreject" title="Rechazar todos los cambios marcados">${ic('x')} <span class="lb lb2">Rechazar todo</span></button>
-    ${S.cfg.geminiKey ? `<button class="btn sm" id="wia" title="Correcciones propuestas">${ic('check')} <span class="lb lb2">Correcciones</span></button>` : ''}` : ''}
+  <div class="wtop"><button class="btn sm" id="wclose" title="Volver al expediente">${ic('back')} <span>Volver</span></button>
+    <div class="t"><b id="wtit">${esc(EDS.nombre)}</b><span>${esc(nref(e))} · ${esc(e.asunto)}</span></div>
+    ${puede ? `<div class="wseg" id="wmodes" title="Edición: cambia el texto directamente · Sugerencias: los cambios quedan marcados para que otro los acepte">${[['editing', 'Edición'], ['suggesting', 'Sugerencias']].map(m => `<button data-m="${m[0]}" class="${m[0] === modo ? 'on' : ''}">${m[1]}</button>`).join('')}</div>
+    ${iaOk ? `<button class="btn sm" id="wia" title="La plataforma revisa el texto según el mandato y propone correcciones">${ic('check')} <span class="lb">Revisar</span></button>` : ''}
+    <div class="menu" id="wcm"><button class="btn sm" id="wcmb" title="Cambios marcados por otras personas">${ic('edit')} <span class="lb lb2">Cambios</span> ▾</button><div class="menu-l"><button id="waccept">${ic('check')} Aceptar todos los cambios marcados</button><button id="wreject">${ic('x')} Rechazar todos los cambios marcados</button></div></div>` : ''}
     <button class="btn sm" id="wvista" title="Cambiar entre vista de página y vista adaptada a la pantalla">${ic('file')} <span class="lb lb2">${movil ? 'Vista de página' : 'Ajustar a la pantalla'}</span></button>
-    <button class="btn sm" id="wprint" title="Imprimir">${ic('print')}</button>
-    <button class="btn sm" id="wdown" title="Descargar el Word">${ic('download')}</button>
-    ${!puede ? '' : opts.validar ? `<button class="btn sm ok" id="wval">${ic('stamp')} Validar<span class="lb"> · listo para imprimir</span></button>` : `<button class="btn sm g" id="wsave">${ic('check')} Guardar<span class="lb"> versión</span></button>`}
+    <button class="btn sm" id="wprint" title="Imprimir tal como se ve">${ic('print')} <span class="lb lb2">Imprimir</span></button>
+    <button class="btn sm" id="wdown" title="Descargar el Word">${ic('download')} <span class="lb lb2">Descargar</span></button>
+    ${!puede ? '' : opts.validar ? `<button class="btn sm ok" id="wval">${ic('stamp')} Validar<span class="lb"> y poner nº de salida</span></button>` : `<button class="btn sm g" id="wsave">${ic('check')} Guardar</button>`}
   </div>
-  <div class="wman">${ic(puede ? 'pen' : 'eye')}<div>${puede ? '' : '<b>Solo lectura</b> (no es su turno en este expediente) · '}<b>${e.sentido === 'SALIDA' ? 'Instrucciones' : 'Mandato'}${e.decretadoPor ? ' (' + esc(e.decretadoPor) + ')' : ''}:</b> ${esc(e.mandato || e.resumen || 'sin texto del decreto')}${e.plazo ? ` · <b>Plazo:</b> ${fd(e.plazo)}` : ''}</div></div>
+  <div class="wman">${ic(puede ? 'pen' : 'eye')}<div>${puede ? '' : '<b>Solo lectura</b> · '}<b>${e.sentido === 'SALIDA' ? 'Instrucciones' : 'Mandato'}${e.decretadoPor ? ' (' + esc(e.decretadoPor) + ')' : ''}:</b> ${esc(e.mandato || e.resumen || 'sin texto del decreto')}${e.plazo ? ` · <b>Plazo:</b> ${fd(e.plazo)}` : ''}</div></div>
+  <div class="wnum" id="wnum"></div>
   <div id="wtb"></div>
   <div class="wbody" style="position:relative"><div id="wdoc"><div class="rul" id="wrtop"></div><div id="wsd"></div><div class="rul" id="wrbot"></div><div id="wrv"></div></div><div class="wia" id="wiap"></div>
     <div class="wload" id="wload"><div style="text-align:center;max-width:420px;padding:20px"><div class="spin" style="margin:auto"></div><div class="loadmsg" id="wlmsg">Abriendo el documento…</div><div class="sm muted" id="wlsub" style="margin-top:6px"></div></div></div></div>`;
   document.body.appendChild(el); el.classList.toggle('web', movil);
-  $('#wclose').onclick = async () => { if (EDS.dirty && !await ask('Salir del editor', 'Hay cambios sin guardar. ¿Salir sin guardar?', 'Salir sin guardar', 'd')) return; closeEditor(); };
+  if (!VIA_GAS) history.pushState({ editor: 1, view: S.view, arg: S.arg }, '', location.hash);
+  $('#wclose').onclick = async () => { if (EDS.dirty && puede && !await ask('Salir del editor', 'Hay cambios sin guardar. ¿Qué quiere hacer?', 'Salir sin guardar', 'd')) return; closeEditor(); };
   try {
     loadCss(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/style.css`);
-    const lento = setTimeout(() => { const m = $('#wlsub'); if (m) m.textContent = 'La primera vez el editor tarda un poco en cargarse en este dispositivo; después se abre al momento.'; }, 5000);
-    const [f] = await Promise.all([call('getFile', { fileId, original: true }), loadScript(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, 'SuperDoc')]);
+    const lento = setTimeout(() => { const m = $('#wlsub'); if (m) m.textContent = 'La primera vez el editor tarda un poco en cargarse en este ordenador; después se abre al momento.'; }, 5000);
+    const [f] = await Promise.all([opts.blob ? null : call('getFile', { fileId, original: true }), loadScript(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, 'SuperDoc')]);
     clearTimeout(lento); const lm = $('#wlmsg'); if (lm) lm.textContent = 'Preparando la página…';
-    const blob = new Blob([b64bytes(f.base64)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-    const C = window.SuperDoc.SuperDoc || window.SuperDoc;
-    EDS.blob = blob; EDS.C = C; EDS.modo = modo;
-    EDS.sd = new C({ selector: '#wsd', toolbar: puede ? '#wtb' : undefined, document: blob, documentMode: modo, rulers: false, telemetry: { enabled: false },
-      viewOptions: movil ? { layout: 'web' } : undefined, layoutEngineOptions: movil ? { flowMode: 'semantic' } : undefined,
-      user: { name: S.user.nombre, email: S.user.email },
-      modules: { toolbar: { texts: SD_TXT, fonts: ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Edwardian Script ITC'], excludeItems: ['ai'] } },
-      onEditorCreate: ({ editor }) => { EDS.ed = editor; editor.on && editor.on('update', () => EDS.dirty = true); },
-      onReady: () => { const l = $('#wload'); l && l.remove(); if (!movil) { try { EDS.sd.setZoomMode && window.innerWidth < 1100 && EDS.sd.setZoomMode('fit-width'); } catch (x) {} } Reglas.start(blob); } });
-    setTimeout(() => { const l = $('#wload'); if (l && !$$('#wsd .superdoc-page, #wsd .ProseMirror').length) { const m = $('#wlsub'); if (m) m.innerHTML = 'Está tardando más de lo normal. <a href="#" onclick="App.close();location.reload();return false">Volver a intentarlo</a>'; } else if (l) l.remove(); }, 45000);
+    const bruto = opts.blob || new Blob([b64bytes(f.base64)], { type: Docx.WT });
+    const prep = await Docx.preparar(bruto);
+    EDS.blob = prep.blob; EDS.numerado = prep.numerado; EDS.C = window.SuperDoc.SuperDoc || window.SuperDoc;
+    await montarSD(prep.blob);
+    if (!$$('#wsd .superdoc-page, #wsd .ProseMirror').length) { const m = $('#wlsub'); if (m) m.innerHTML = 'Está tardando más de lo normal. <a href="#" onclick="location.reload();return false">Volver a intentarlo</a>'; }
   } catch (err) { toast(err.message, 'err'); closeEditor(); return; }
-  $$('#wmodes button').forEach(b => b.onclick = () => { EDS.sd.setDocumentMode(b.dataset.m); $$('#wmodes button').forEach(x => x.classList.toggle('on', x === b)); });
+  $$('#wmodes button').forEach(b => b.onclick = () => { EDS.modo = b.dataset.m; EDS.sd.setDocumentMode(b.dataset.m); $$('#wmodes button').forEach(x => x.classList.toggle('on', x === b)); });
   if (puede) {
-    $('#waccept').onclick = () => { EDS.ed && EDS.ed.commands.acceptAllTrackedChanges(); EDS.dirty = true; toast('Cambios aceptados'); };
-    $('#wreject').onclick = () => { EDS.ed && EDS.ed.commands.rejectAllTrackedChanges(); EDS.dirty = true; toast('Cambios rechazados'); };
+    $('#wcmb').onclick = ev => { ev.stopPropagation(); $('#wcm').classList.toggle('open'); };
+    $('#waccept').onclick = () => { $('#wcm').classList.remove('open'); EDS.ed && EDS.ed.commands.acceptAllTrackedChanges(); EDS.dirty = true; toast('Cambios aceptados'); };
+    $('#wreject').onclick = () => { $('#wcm').classList.remove('open'); EDS.ed && EDS.ed.commands.rejectAllTrackedChanges(); EDS.dirty = true; toast('Cambios rechazados'); };
   }
   $('#wvista').onclick = async () => {   // vista de página (como Word) ↔ texto adaptado a la pantalla del móvil
-    const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false }); const dirty = EDS.dirty;
-    try { EDS.sd.destroy(); } catch (x) {}
-    EDS.movil = !EDS.movil; $('#wsd').innerHTML = ''; if (puede) $('#wtb').innerHTML = '';
-    EDS.sd = new EDS.C({ selector: '#wsd', toolbar: puede ? '#wtb' : undefined, document: b, documentMode: EDS.modo, rulers: false, telemetry: { enabled: false }, viewOptions: EDS.movil ? { layout: 'web' } : undefined, layoutEngineOptions: EDS.movil ? { flowMode: 'semantic' } : undefined,
-      user: { name: S.user.nombre, email: S.user.email }, modules: { toolbar: { texts: SD_TXT, fonts: ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Edwardian Script ITC'], excludeItems: ['ai'] } },
-      onEditorCreate: ({ editor }) => { EDS.ed = editor; editor.on && editor.on('update', () => EDS.dirty = true); } });
-    EDS.dirty = dirty; $('#wvista .lb2').textContent = EDS.movil ? 'Vista de página' : 'Ajustar a la pantalla';
-    $('#wed').classList.toggle('web', EDS.movil);
+    const b = await exportarEditor(true), dirty = EDS.dirty;
+    EDS.movil = !EDS.movil; $('#wed').classList.toggle('web', EDS.movil);
+    await montarSD(b); EDS.dirty = dirty; $('#wvista .lb2').textContent = EDS.movil ? 'Vista de página' : 'Ajustar a la pantalla';
   };
   $('#wprint').onclick = async () => {
-    if (EDS.dirty && puede) await guardarEditor('Guardado antes de imprimir', true);
-    printFile(EDS.fileId);
+    if (!EDS.movil && $$('#wsd .superdoc-page').length) return imprimirPaginas($$('#wsd .superdoc-page'), EDS.nombre);
+    imprimirDocx(await exportarEditor(true), EDS.nombre);
   };
-  $('#wdown').onclick = async () => { const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false }); const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = a.nombre || 'documento.docx'; l.click(); };
+  $('#wdown').onclick = async () => {
+    const b = EDS.dirty ? await run(() => exportarEditor(), 'Preparando el Word…') : await Docx.sanear(EDS.blobActual || EDS.blob);
+    const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = EDS.nombre.replace(/\.docx?$/i, '') + '.docx'; document.body.appendChild(l); l.click(); setTimeout(() => l.remove(), 1000);
+  };
   const ia = $('#wia'); if (ia) ia.onclick = () => { $('#wed').classList.toggle('ia'); if ($('#wed').classList.contains('ia')) panelIA(); };
+  if (opts.revisar && ia) { $('#wed').classList.add('ia'); panelIA(); }
   const sv = $('#wsave'); if (sv) sv.onclick = () => guardarEditor();
   const vl = $('#wval'); if (vl) vl.onclick = async () => {
-    if (!await ask('Validar el documento', 'Se aceptarán todos los cambios marcados, se escribirá el <b>nº de salida de la Oficina</b> en el escrito, se guardará la versión final y el expediente pasará a <b>Listo para el portafirmas</b>.', 'Validar', 'ok')) return;
-    EDS.sd.setDocumentMode('editing'); EDS.ed.commands.acceptAllTrackedChanges();
-    try {   // nº de salida 12/026 en la línea «Núm.» del membrete
-      const { num } = await run(() => call('numSalida', { id: S.cur.id }), 'Asignando el nº de salida…');
-      const y = String(new Date().getFullYear());
-      for (const ph of ['__________/' + y.slice(-3), '__________/' + y]) { const r = EDS.sd.search(ph); if (r && r.length) { EDS.sd.goToSearchResult(r[0]); EDS.ed.commands.insertContent(num); break; } }
-    } catch (x) { console.warn(x); }
-    await guardarEditor('Versión final aceptada y validada', true);
-    S.cur = await run(() => call('transition', { id: S.cur.id, accion: 'validar' }), 'Validando y generando el PDF para imprimir…');
-    EXPC[S.cur.id] = S.cur; closeEditor(true); toast('Validado · listo para el portafirmas'); bgList();
+    if (!await ask('Validar el documento', 'Se aceptarán los cambios marcados, se escribirá el <b>nº de salida de la Oficina</b> en la línea «Núm.» del escrito y el expediente pasará a <b>Listo para el portafirmas</b>.', 'Validar', 'ok')) return;
+    try { EDS.sd.setDocumentMode('editing'); EDS.ed.commands.acceptAllTrackedChanges(); } catch (x) {}
+    if (EDS.subiendo) await EDS.subiendo;
+    const b = await exportarEditor();
+    S.cur = await run(async () => call('transition', { id: S.cur.id, accion: 'validar', base64: await blobB64(b) }), 'Validando y poniendo el nº de salida…');
+    EXPC[S.cur.id] = S.cur; EDS.dirty = false; closeEditor(true); toast('Validado · nº de salida ' + (S.cur.numSalidaOficina || '')); bgList();
   };
 }
 async function guardarEditor(nota, silent) {
-  const e = S.cur, a = e.archivos.find(x => x.fileId === EDS.fileId) || {};
-  const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false });
-  const base = String(a.nombre || 'documento.docx').replace(/^((v\d+|editor|corregido( IA)?|VALIDADO) · )+/i, '').replace(/\.docx?$/i, '');
-  const sig = Math.max(0, ...e.archivos.filter(x => x.tipo === 'BORRADOR').map(x => +x.version || 0)) + 1;
-  const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'v' + sig + ' · ' + base + '.docx', mime: b.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', base64: await blobB64(b), nota: nota || ('Corregido en el editor por ' + S.user.nombre) }), 'Guardando la nueva versión…');
-  EDS.fileId = r.fileId; EDS.dirty = false; if (r && r.fileId) { S.cur.archivos.push(r); EXPC[e.id] = S.cur; } else S.cur = await call('getExp', { id: e.id });
-  if (!silent) toast('Guardado como versión v' + r.version);
+  const e = S.cur;
+  if (EDS.subiendo) { try { await EDS.subiendo; } catch (x) {} }
+  const b = await run(() => exportarEditor(), 'Guardando…');
+  const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'documento.docx', mime: Docx.WT, base64: await blobB64(b), nota: nota || ('Corregido en el editor por ' + S.user.nombre) }), 'Guardando la nueva versión…');
+  EDS.fileId = r.fileId; EDS.dirty = false; EDS.blobActual = b; EDS.nombre = r.nombre;
+  if (r && r.fileId) { S.cur.archivos.push(r); if (r.estado) S.cur.estado = r.estado; EXPC[e.id] = S.cur; } else S.cur = await call('getExp', { id: e.id });
+  const t = $('#wtit'); if (t) t.textContent = r.nombre;
+  if (!silent) toast('Guardado · versión v' + r.version);
   return r;
 }
-function closeEditor(usarActual) { Reglas.stop(); try { EDS.sd && EDS.sd.destroy && EDS.sd.destroy(); } catch (x) {} const w = $('#wed'); w && w.remove(); EDS.sd = EDS.ed = null; reload(usarActual === true); }
-async function panelIA() {
-  const p = $('#wiap'); const r = S.cur.iaInforme;
-  const head = `<div class="s" style="background:#F2F6FD"><div class="row"><b>Correcciones propuestas</b><button class="btn sm sp" id="wiare">${ic('check')} Revisar este texto</button></div>
-    <div class="sm muted" style="margin-top:4px">Pulse «Aplicar» y la corrección entra en el documento ${'<b>como cambio marcado</b>'} (modo Sugerencias).</div></div>`;
-  if (!r) p.innerHTML = head + `<div class="empty">Sin revisión todavía.</div>`;
-  else p.innerHTML = head + `<div class="s"><div class="row">${semDot(r.semaforo)}<b>${r.cumpleMandato ? 'Cumple el mandato' : 'No cumple el mandato'}</b></div><div class="sm" style="margin-top:6px">${esc(r.valoracion)}</div></div>` +
-    (r.sugerencias || []).map((s, i) => `<div class="s"><span class="cat ${esc(s.categoria)}">${esc(s.categoria)}</span> <span class="sm muted">${esc(s.motivo)}</span>
-      ${s.original ? `<div style="margin-top:6px"><span class="o" style="background:#FEF0EF;color:#912018;text-decoration:line-through">${esc(s.original)}</span></div><div style="margin-top:4px">→ <span style="background:#E9F7EF;color:#085D3A">${esc(s.propuesta)}</span></div>
-      <div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" data-go="${i}">${ic('search')} Ir</button><button class="btn sm p" data-ap="${i}">${ic('check')} Aplicar</button></div>` : `<div style="margin-top:6px;background:#E9F7EF;padding:6px;border-radius:6px">${esc(s.propuesta)}</div>`}</div>`).join('');
-  const buscar = s => { const res = EDS.sd.search(s.original); if (res && res.length) { EDS.sd.goToSearchResult(res[0]); return true; } toast('No se encuentra ese texto en el documento (quizá ya está corregido)', 'err'); return false; };
-  $$('[data-go]', p).forEach(b => b.onclick = () => buscar(r.sugerencias[+b.dataset.go]));
-  $$('[data-ap]', p).forEach(b => b.onclick = () => {
-    const s = r.sugerencias[+b.dataset.ap];
-    if (!buscar(s)) return;
-    EDS.sd.setDocumentMode('suggesting'); $$('#wmodes button').forEach(x => x.classList.toggle('on', x.dataset.m === 'suggesting'));
-    EDS.ed.commands.insertContent(s.propuesta); EDS.dirty = true; b.disabled = true; b.innerHTML = ic('check') + ' Aplicada';
-  });
-  $('#wiare').onclick = async () => {
-    if (EDS.dirty) await guardarEditor('Guardado antes de la revisión automática', true);
-    const rr = await run(() => call('iaReview', { id: S.cur.id, fileId: EDS.fileId }), 'Revisando el texto según el mandato…');
-    S.cur.iaInforme = rr; panelIA();
+function closeEditor(usarActual) {
+  Reglas.stop(); try { EDS.sd && EDS.sd.destroy && EDS.sd.destroy(); } catch (x) {}
+  const w = $('#wed'); w && w.remove(); EDS.sd = EDS.ed = null;
+  if (!VIA_GAS && history.state && history.state.editor) { window._sinPop = true; history.back(); }
+  if (S.cur) reload(usarActual === true);
+}
+/* Revisión de la plataforma dentro del editor: propone correcciones y se aplican con un clic (quedan marcadas) */
+async function panelIA(forzar) {
+  const p = $('#wiap'); let r = S.cur.iaInforme;
+  const head0 = () => `<div class="s" style="background:#F2F6FD"><div class="row"><b>Revisión según el mandato</b><button class="btn sm sp" id="wiare">${ic('check')} ${S.cur.iaInforme ? 'Revisar de nuevo' : 'Revisar ahora'}</button></div>
+    <div class="sm muted" style="margin-top:4px">Pulse <b>Aplicar</b> y la corrección entra en el texto como <b>cambio marcado</b> (se puede aceptar o rechazar).</div></div>`;
+  let head = head0();
+  const pinta = () => {
+    r = S.cur.iaInforme; head = head0();
+    if (!r) { p.innerHTML = head + `<div class="empty">Pulse «Revisar ahora»: la plataforma lee el texto actual y lo compara con el mandato.</div>`; }
+    else {
+      const sug = r.sugerencias || [];
+      p.innerHTML = head + `<div class="s"><div class="row">${semDot(r.semaforo)}<b>${r.cumpleMandato ? 'Cumple el mandato' : 'No cumple el mandato'}</b></div><div class="sm" style="margin-top:6px">${esc(r.valoracion || '')}</div>${(r.puntosMandato || []).map(x => `<div class="sm" style="margin-top:4px">• ${esc(x)}</div>`).join('')}</div>` +
+        (sug.some(s => s.original) ? `<div class="s"><button class="btn sm ok" id="wapall" style="width:100%;justify-content:center">${ic('check')} Aplicar todas las correcciones</button></div>` : '') +
+        sug.map((s, i) => `<div class="s"><span class="cat ${esc(s.categoria)}">${esc(s.categoria)}</span> <span class="sm muted">${esc(s.motivo)}</span>
+          ${s.original ? `<div style="margin-top:6px"><span style="background:#FEF0EF;color:#912018;text-decoration:line-through">${esc(s.original)}</span></div><div style="margin-top:4px">→ <span style="background:#E9F7EF;color:#085D3A">${esc(s.propuesta)}</span></div>
+          <div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" data-go="${i}">${ic('search')} Ver</button><button class="btn sm p" data-ap="${i}">${ic('check')} Aplicar</button></div>` : `<div style="margin-top:6px;background:#E9F7EF;padding:6px;border-radius:6px">${esc(s.propuesta)}</div><div class="sm muted" style="margin-top:4px">Añadir a mano en el texto.</div>`}</div>`).join('') + (sug.length ? '' : '<div class="empty">Sin correcciones.</div>');
+    }
+    const ir = s => { try { const res = EDS.sd.search(s.original); if (res && res.length) { EDS.sd.goToSearchResult(res[0]); return true; } } catch (x) {} return false; };
+    const aplica = (s, b) => {
+      if (!ir(s)) { if (b) { b.disabled = true; b.textContent = 'Ya no está en el texto'; } return false; }
+      EDS.modo = 'suggesting'; EDS.sd.setDocumentMode('suggesting'); $$('#wmodes button').forEach(x => x.classList.toggle('on', x.dataset.m === 'suggesting'));
+      EDS.ed.commands.insertContent(s.propuesta); EDS.dirty = true; if (b) { b.disabled = true; b.innerHTML = ic('check') + ' Aplicada'; } return true;
+    };
+    $$('[data-go]', p).forEach(b => b.onclick = () => { if (!ir(r.sugerencias[+b.dataset.go])) toast('Ese texto ya no está en el documento (quizá ya está corregido)', 'err'); });
+    $$('[data-ap]', p).forEach(b => b.onclick = () => { if (!aplica(r.sugerencias[+b.dataset.ap], b)) toast('Ese texto ya no está en el documento', 'err'); });
+    const all = $('#wapall', p); if (all) all.onclick = () => { let n = 0; $$('[data-ap]', p).forEach(b => { if (!b.disabled && aplica(r.sugerencias[+b.dataset.ap], b)) n++; }); toast(n + ' correcciones aplicadas como cambios marcados'); all.disabled = true; };
+    $('#wiare', p).onclick = revisar;
   };
+  const revisar = async () => {
+    p.innerHTML = head + `<div class="empty"><div class="spin" style="margin:0 auto 10px"></div>Revisando el texto según el mandato…</div>`;
+    try {
+      const texto = EDS.ed && EDS.ed.state ? EDS.ed.state.doc.textBetween(0, EDS.ed.state.doc.content.size, '\n\n', ' ') : await Docx.texto(await exportarEditor(true));
+      const rr = await call('iaReview', { id: S.cur.id, fileId: EDS.fileId, texto });
+      S.cur.iaInforme = rr; EXPC[S.cur.id] = S.cur;
+    } catch (x) { toast(x.message, 'err'); }
+    pinta();
+  };
+  if (forzar || (!r && !S.revisando)) return revisar();
+  pinta();
 }
 
 /* ------------------------------ ESCANEAR (escáner del PC o cámara) ------------------------------ */
-const PUENTE = 'http://127.0.0.1:7777';
 async function aPdf(imgs, color) {
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf');
   const pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
@@ -1682,76 +1994,97 @@ async function aPdf(imgs, color) {
   return pdf.output('blob');
 }
 const esMovil = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 1100);
-/* Instalación del puente del escáner (una sola vez por ordenador): Windows + R, pegar, Intro. Usa el escáner de Windows. */
-const ORDEN_ESC = () => `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm ${(S.cfg.urlPublica || 'https://mateo937.github.io/registro-lusofonia/').replace(/\/?$/, '/')}instalar-escaner.ps1 | iex"`;
-function instalarEscaner(volver) {
-  const cmd = ORDEN_ESC();
-  modal('Conectar el escáner de este ordenador', `<div class="callout" style="margin-bottom:14px">${ic('alert')}<div>Por seguridad, ningún navegador puede usar el escáner por sí solo. Hace falta un pequeño enlace con el escáner de Windows, que se instala <b>una sola vez</b> en cada ordenador (sin descargar programas) y queda funcionando siempre.</div></div>
-    <ol style="margin:0 0 14px;padding-left:20px;line-height:2">
-      <li>Pulse <b>Copiar la orden</b>.</li>
-      <li>En el teclado, pulse a la vez <b>⊞ Windows + R</b>.</li>
-      <li>En la ventanita «Ejecutar», pulse <b>Ctrl + V</b> y luego <b>Intro</b>.</li>
-      <li>Cuando la ventana azul diga <b>LISTO</b>, ciérrela y pulse aquí <b>Comprobar de nuevo</b>.</li>
-      <li>Si Chrome pregunta si la página puede <i>acceder a dispositivos de la red local</i>, pulse <b>Permitir</b>.</li>
-    </ol>
-    <div class="row" style="background:#0B1E3F;color:#DCE6F7;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all">${esc(cmd)}</div>`,
-    `<button class="btn" onclick="App.close()">Cerrar</button><button class="btn" id="escre">${ic('undo')} Comprobar de nuevo</button><button class="btn p" id="esccp">${ic('file')} Copiar la orden</button>`);
-  $('#esccp').onclick = async () => { try { await navigator.clipboard.writeText(cmd); toast('Orden copiada. Ahora: Windows + R, Ctrl + V, Intro'); } catch (e) { toast('Seleccione el texto y cópielo con Ctrl + C', 'err'); } };
-  $('#escre').onclick = async () => { const p = await puenteDisponible(); if (p && p.version) { toast('Escáner conectado' + (p.escaner ? ': ' + p.escaner : '')); closeModal(); volver && volver(); } else toast('Todavía no se detecta. Si acaba de instalarlo, espere unos segundos y vuelva a probar.', 'err'); };
-}
-async function puenteDisponible() {
-  try { const c = new AbortController(); setTimeout(() => c.abort(), 1500); const r = await fetch(PUENTE + '/estado', { signal: c.signal }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
+/* En el ordenador se escanea con el programa que ya tenga (el de la impresora, «Fax y Escáner de Windows», etc.):
+   la plataforma vigila la carpeta donde ese programa guarda los escaneos y recoge solo el último. Sin instalar nada. */
+const CarpetaEsc = (() => {
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open('rl_escaneo', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  async function get() { try { const d = await idb(); return await new Promise(res => { const q = d.transaction('h').objectStore('h').get('dir'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } }
+  async function set(h) { try { const d = await idb(); d.transaction('h', 'readwrite').objectStore('h').put(h, 'dir'); } catch (e) {} }
+  const soportado = () => 'showDirectoryPicker' in window;
+  async function permiso(h, pedir) { try { const o = { mode: 'read' }; if ((await h.queryPermission(o)) === 'granted') return true; return !!pedir && (await h.requestPermission(o)) === 'granted'; } catch (e) { return false; } }
+  async function elegir() { const h = await window.showDirectoryPicker({ id: 'escaneos', mode: 'read', startIn: 'documents' }); await set(h); return h; }
+  async function archivos(h, prof = 0, out = []) {
+    for await (const [n, f] of h.entries()) {
+      if (f.kind === 'directory' && prof < 2 && !/^\./.test(n)) { try { await archivos(f, prof + 1, out); } catch (e) {} continue; }
+      if (f.kind !== 'file' || !/\.(pdf|jpe?g|png|tiff?|bmp|gif|webp)$/i.test(n)) continue;
+      try { const file = await f.getFile(); out.push(file); } catch (e) {}
+    }
+    return out;
+  }
+  async function recientes(h) { return (await archivos(h)).sort((a, b) => b.lastModified - a.lastModified).slice(0, 10); }
+  return { soportado, get, permiso, elegir, recientes };
+})();
+/* Convierte un archivo escaneado en páginas (imágenes) o lo deja como PDF */
+async function paginasDe(file) {
+  if (/\.tiff?$/i.test(file.name) || /tiff/.test(file.type)) {
+    await loadScript('https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js', 'UTIF');
+    const buf = await file.arrayBuffer(), ifds = UTIF.decode(buf), out = [];
+    for (const ifd of ifds) { UTIF.decodeImage(buf, ifd); const rgba = UTIF.toRGBA8(ifd), c = document.createElement('canvas'); c.width = ifd.width; c.height = ifd.height; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer), ifd.width, ifd.height), 0, 0); out.push(c.toDataURL('image/jpeg', .85)); }
+    return { imgs: out };
+  }
+  if (/\.pdf$/i.test(file.name) || /pdf/.test(file.type)) return { pdf: file };
+  return { imgs: [await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); })] };
 }
 /* Abre el escaneo y devuelve {blob, nombre} (PDF) o null */
 function escanear(titulo) {
   return new Promise(async resolve => {
-    const pags = []; let color = false;
+    const pags = [], tam = {}; let pdfSel = null, vigila = 0, dir = null, vistos = new Set(), abierto = Date.now(), terminado = false;
     const movil = esMovil();
-    let puente = movil ? null : await puenteDisponible();
-    const fin = v => { closeModal(); resolve(v); };
+    const fin = v => { if (terminado) return; terminado = true; clearInterval(vigila); closeModal(); resolve(v); };
+    const hora = t => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + (new Date(t).toDateString() === new Date().toDateString() ? '' : ' · ' + new Date(t).toLocaleDateString('es-ES'));
     const pinta = () => {
-      $('#scpags').innerHTML = pags.length ? pags.map((p, i) => `<div style="position:relative"><img src="${p}" style="width:86px;height:116px;object-fit:cover;border-radius:6px;border:1px solid var(--line)"><button class="btn sm ghost" style="position:absolute;top:2px;right:2px;padding:2px;background:#fff" data-del="${i}">${ic('x')}</button><div class="sm muted" style="text-align:center">Pág. ${i + 1}</div></div>`).join('') : '<div class="sm muted">Todavía no hay páginas.</div>';
+      $('#scpags').innerHTML = (pdfSel ? `<div class="scan sel" style="flex-direction:row;align-items:center;gap:10px;padding:10px">${fileIcon('application/pdf', pdfSel.name)}<div style="min-width:0"><div class="b sm" style="word-break:break-all">${esc(pdfSel.name)}</div><div class="sm muted">PDF elegido · ${size(pdfSel.size)}</div></div><button class="btn sm ghost" id="scpdfx">${ic('x')}</button></div>` : '') +
+        (pags.length ? pags.map((p, i) => `<div style="position:relative"><img src="${p}" style="width:86px;height:116px;object-fit:cover;border-radius:6px;border:1px solid var(--line)"><button class="btn sm ghost" style="position:absolute;top:2px;right:2px;padding:2px;background:#fff" data-del="${i}">${ic('x')}</button><div class="sm muted" style="text-align:center">Pág. ${i + 1}</div></div>`).join('') : pdfSel ? '' : '<div class="sm muted">Todavía no hay ningún escaneo elegido.</div>');
       $$('[data-del]').forEach(b => b.onclick = () => { pags.splice(+b.dataset.del, 1); pinta(); });
-      $('#scok').disabled = !pags.length;
+      const x = $('#scpdfx'); if (x) x.onclick = () => { pdfSel = null; pinta(); };
+      $('#scok').disabled = !pags.length && !pdfSel;
     };
-    const panelPC = () => {
-      const p = $('#scpcz'); if (!p) return;
-      if (puente && puente.version) {
-        const es = puente.escaneres || [];
-        p.innerHTML = `<div class="card card-b" style="background:#F7FAFF"><div class="row wrap" style="margin-bottom:10px"><b>${ic('print')} Escáner del ordenador</b><span class="chip" style="background:${es.length ? '#E8F6EC;color:var(--ok)' : 'var(--badbg);color:var(--bad)'}">${es.length ? 'Conectado: ' + esc(es[0].nombre) : 'No se detecta ningún escáner: encienda la impresora'}</span></div>
-          <div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-            <div class="fld s6" ${es.length > 1 ? '' : 'style="display:none"'}><label>Escáner</label><select id="scdev">${es.map(d => `<option value="${esc(d.id)}">${esc(d.nombre)}</option>`).join('')}</select></div>
-            <div class="fld s1"><label>Origen</label><select id="scori"><option value="cristal">Cristal (una página)</option><option value="alimentador">Alimentador (varias)</option><option value="doblecara">Alimentador a doble cara</option></select></div>
-            <div class="fld s1"><label>Color</label><select id="sccol"><option value="gris">Escala de grises</option><option value="color">Color</option><option value="bn">Blanco y negro</option></select></div>
-            <div class="fld s1"><label>Calidad</label><select id="scdpi"><option value="150">150 ppp (ligero)</option><option value="200" selected>200 ppp (recomendado)</option><option value="300">300 ppp (máxima)</option></select></div>
-          </div>
-          <button class="btn p" style="width:100%;justify-content:center;margin-top:12px;padding:12px" id="scpc">${ic('scan')} Escanear</button>
-          <div class="sm muted" style="margin-top:6px">Con el cristal, pulse «Escanear» una vez por página. Con el alimentador se escanean todas seguidas.</div></div>`;
-        $('#scpc').onclick = async () => {
-          const q = new URLSearchParams({ id: ($('#scdev') || {}).value || '', origen: $('#scori').value, color: $('#sccol').value, dpi: $('#scdpi').value });
-          color = $('#sccol').value === 'color';
-          try {
-            loading('Escaneando… no mueva el documento');
-            const r = await fetch(PUENTE + '/escanear?' + q, { method: 'POST' }); const j = await r.json(); loading(false);
-            if (!j.ok) throw new Error(j.error || 'El escáner no respondió');
-            j.paginas.forEach(b => pags.push('data:image/jpeg;base64,' + b)); pinta(); toast(j.paginas.length + (j.paginas.length === 1 ? ' página escaneada' : ' páginas escaneadas'));
-          } catch (e) { loading(false); toast('Escáner: ' + e.message, 'err'); }
-        };
-      } else {
-        p.innerHTML = `<div class="card card-b" style="background:#FFFBEB;border-color:#F3D98B"><b>${ic('print')} Escáner del ordenador ${puente ? '· hay que actualizarlo' : ''}</b>
-          <p class="sm" style="margin:8px 0">Para escanear con la impresora de este ordenador hay que conectarla <b>una sola vez</b> (1 minuto, sin descargar programas):</p>
-          <ol class="sm" style="margin:0 0 10px;padding-left:18px;line-height:1.9"><li>Pulse <b>Copiar la orden</b>.</li><li>Pulse a la vez <b>⊞ Windows + R</b>, luego <b>Ctrl + V</b> e <b>Intro</b>.</li><li>Cuando la ventana azul diga <b>LISTO</b>, pulse <b>Comprobar de nuevo</b>. Si Chrome pide permiso para acceder a la red local, pulse <b>Permitir</b>.</li></ol>
-          <div class="row wrap"><button class="btn p" id="scinst">${ic('file')} Copiar la orden</button><button class="btn" id="scre">${ic('undo')} Comprobar de nuevo</button></div></div>`;
-        $('#scinst').onclick = async () => { try { await navigator.clipboard.writeText(ORDEN_ESC()); toast('Orden copiada. Ahora: Windows + R, Ctrl + V, Intro'); } catch (e) { toast(ORDEN_ESC(), 'err'); } };
-        $('#scre').onclick = async () => { $('#scre').disabled = true; puente = await puenteDisponible(); panelPC(); if (!puente || !puente.version) toast('Todavía no se detecta el escáner en este ordenador', 'err'); };
+    const usar = async file => {
+      const r = await run(() => paginasDe(file), 'Abriendo el escaneo…');
+      if (r.pdf) { pdfSel = r.pdf; pags.length = 0; } else { pdfSel = null; pags.push(...r.imgs); }
+      pinta(); toast(r.pdf ? 'Escaneo elegido: ' + file.name : r.imgs.length + (r.imgs.length === 1 ? ' página añadida' : ' páginas añadidas'));
+    };
+    const lista = async () => {
+      const z = $('#sclist'); if (!z || !dir) return;
+      let fs = []; try { fs = await CarpetaEsc.recientes(dir); } catch (e) { z.innerHTML = '<div class="sm" style="color:var(--bad)">No se puede leer la carpeta. Pulse «Cambiar de carpeta».</div>'; return; }
+      const nuevos = fs.filter(f => f.lastModified >= abierto - 2000 && !vistos.has(f.name + f.lastModified));
+      z.innerHTML = fs.length ? fs.map((f, i) => `<div class="scan" style="flex-direction:row;align-items:center;gap:10px;padding:8px 10px;cursor:pointer" data-f="${i}">${fileIcon(/pdf/i.test(f.name) ? 'application/pdf' : 'image/jpeg', f.name)}<div style="min-width:0;flex:1"><div class="b sm" style="word-break:break-all">${esc(f.name)} ${f.lastModified >= abierto - 2000 ? '<span class="chip" style="background:#E8F6EC;color:var(--ok)">nuevo</span>' : ''}</div><div class="sm muted">${hora(f.lastModified)} · ${size(f.size)}</div></div><button class="btn sm p">Usar</button></div>`).join('')
+        : '<div class="sm muted">Esta carpeta todavía no tiene escaneos.</div>';
+      $$('[data-f]', z).forEach(el => el.onclick = () => usar(fs[+el.dataset.f]));
+      for (const f of nuevos) {   // lo recién escaneado entra solo, cuando el programa ha terminado de guardarlo
+        if (tam[f.name] !== f.size) { tam[f.name] = f.size; continue; }
+        vistos.add(f.name + f.lastModified); await usar(f);
       }
+    };
+    const panelPC = async () => {
+      const p = $('#scpcz'); if (!p) return;
+      if (!CarpetaEsc.soportado()) {
+        p.innerHTML = `<div class="card card-b" style="background:#F7FAFF"><b>${ic('print')} Escáner del ordenador</b>
+          <ol class="sm" style="margin:8px 0 10px;padding-left:18px;line-height:1.9"><li>Escanee el documento con el programa de escaneo de este ordenador (el de la impresora o «Fax y Escáner de Windows»).</li><li>Pulse <b>Elegir el escaneo</b> y abra el archivo que acaba de guardar.</li></ol>
+          <button class="btn p" id="scpick" style="width:100%;justify-content:center;padding:12px">${ic('upload')} Elegir el escaneo</button></div>`;
+        $('#scpick').onclick = () => $('#scfin').click(); return;
+      }
+      dir = dir || await CarpetaEsc.get();
+      const ok = dir && await CarpetaEsc.permiso(dir, false);
+      p.innerHTML = `<div class="card card-b" style="background:#F7FAFF"><div class="row wrap" style="margin-bottom:8px"><b>${ic('print')} Escanear con el programa de este ordenador</b>
+          ${dir ? `<span class="chip">${ic('folder')} ${esc(dir.name)}</span><button class="btn sm ghost" id="sccambia">Cambiar de carpeta</button>` : ''}</div>
+        <ol class="sm" style="margin:0 0 10px;padding-left:18px;line-height:1.8"><li>Ponga el documento en el escáner y escanee con su programa habitual (el de la impresora o «Fax y Escáner de Windows»), como siempre.</li>
+          <li>${dir ? 'La plataforma recoge <b>sola</b> el escaneo nuevo de la carpeta <b>' + esc(dir.name) + '</b>.' : 'La primera vez, indique la <b>carpeta donde su programa guarda los escaneos</b> (normalmente «Documentos escaneados» o «Imágenes»). Después la plataforma recoge sola cada escaneo nuevo.'}</li></ol>
+        ${!dir ? `<button class="btn p" id="scdir" style="width:100%;justify-content:center;padding:12px">${ic('folder')} Elegir la carpeta de los escaneos</button>`
+          : !ok ? `<button class="btn p" id="scperm" style="width:100%;justify-content:center;padding:12px">${ic('folder')} Permitir leer la carpeta «${esc(dir.name)}»</button>`
+          : `<div class="row sm muted" style="margin-bottom:8px"><div class="spin" style="width:14px;height:14px;border-width:2px"></div> Esperando el escaneo… (o elija uno de la lista)</div><div id="sclist" class="grid" style="gap:6px;max-height:240px;overflow:auto"></div>`}</div>`;
+      const cd = $('#scdir'), cb = $('#sccambia'), pm = $('#scperm');
+      const elige = async () => { try { dir = await CarpetaEsc.elegir(); abierto = Date.now(); panelPC(); } catch (e) { if (e.name !== 'AbortError') toast('No se pudo abrir la carpeta', 'err'); } };
+      if (cd) cd.onclick = elige; if (cb) cb.onclick = elige;
+      if (pm) pm.onclick = async () => { if (await CarpetaEsc.permiso(dir, true)) panelPC(); else toast('Sin permiso para leer la carpeta', 'err'); };
+      if (ok) { clearInterval(vigila); (await CarpetaEsc.recientes(dir).catch(() => [])).forEach(f => vistos.add(f.name + f.lastModified)); await lista(); vigila = setInterval(() => { if (!$('#sclist')) return clearInterval(vigila); lista(); }, 2500); }
     };
     modal(esc(titulo || 'Escanear documento'), `${movil ? '' : '<div id="scpcz" style="margin-bottom:14px"></div>'}
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px">
         <button class="btn ${movil ? 'p' : ''}" style="flex-direction:column;padding:16px;height:auto" id="sccam">${ic('scan')}<b>Fotografiar con la cámara</b><span class="sm" style="opacity:.8">Una foto por página</span></button>
-        <button class="btn" style="flex-direction:column;padding:16px;height:auto" id="scfile">${ic('upload')}<b>Subir un archivo</b><span class="sm" style="opacity:.8">PDF o imágenes</span></button>
+        <button class="btn" style="flex-direction:column;padding:16px;height:auto" id="scfile">${ic('upload')}<b>Elegir un archivo</b><span class="sm" style="opacity:.8">PDF o imágenes</span></button>
       </div>
-      <input type="file" id="sccin" accept="image/*" capture="environment" hidden><input type="file" id="scfin" accept="application/pdf,image/*" multiple hidden>
+      <input type="file" id="sccin" accept="image/*" capture="environment" hidden><input type="file" id="scfin" accept="application/pdf,image/*,.tif,.tiff" multiple hidden>
       <div class="row wrap" id="scpags" style="gap:10px;align-items:flex-start"></div>
       ${movil ? `<div class="callout" style="margin-top:14px">${ic('alert')}<div>Documento sobre una superficie oscura, bien iluminado y de frente. La plataforma lo pasa a escala de grises y lo comprime para ahorrar espacio.</div></div>` : ''}`,
       `<button class="btn" id="sccancel">Cancelar</button><button class="btn ok" id="scok" disabled>${ic('check')} Terminar y usar</button>`);
@@ -1760,14 +2093,12 @@ function escanear(titulo) {
     $('#sccam').onclick = () => $('#sccin').click();
     $('#sccin').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; pags.push(await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); })); ev.target.value = ''; pinta(); toast('Página ' + pags.length + ' añadida · puede fotografiar la siguiente'); };
     $('#scfile').onclick = () => $('#scfin').click();
-    $('#scfin').onchange = async ev => {
-      const fs = [...ev.target.files]; if (!fs.length) return;
-      const pdf = fs.find(f => /pdf/.test(f.type));
-      if (pdf) return fin({ blob: pdf, nombre: pdf.name });
-      for (const f of fs) pags.push(await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); }));
-      pinta();
+    $('#scfin').onchange = async ev => { for (const f of [...ev.target.files]) await usar(f); ev.target.value = ''; };
+    $('#scok').onclick = async () => {
+      if (pdfSel && !pags.length) return fin({ blob: pdfSel, nombre: pdfSel.name });
+      const blob = await run(() => aPdf(pags, false), 'Creando el PDF…'); fin({ blob, nombre: 'Escaneo ' + new Date().toLocaleString('es-ES').replace(/[/:,]/g, '-') + '.pdf' });
     };
-    $('#scok').onclick = async () => { const blob = await run(() => aPdf(pags, color), 'Creando el PDF…'); fin({ blob, nombre: 'Escaneo ' + new Date().toLocaleString('es-ES').replace(/[/:,]/g, '-') + '.pdf' }); };
+    const ov = $('.ov'); if (ov) ov.addEventListener('click', ev => { if (ev.target === ov) { clearInterval(vigila); terminado = true; resolve(null); } });
     pinta();
   });
 }
@@ -1995,12 +2326,13 @@ window.App = {
     catch (e) { $$('.otp input').forEach(i => i.value = ''); $('.otp input').focus(); }
   },
   access() { personForm(null); },
-  editor: (id, v) => openEditor(id, v ? { validar: true } : {}), nuevoBorrador, escanearA,
-  async scanNueva() { const r = await escanear('Escanear el documento de entrada'); if (!r) return; S.nueva.file = { nombre: r.nombre, mime: 'application/pdf', base64: await blobB64(r.blob) }; S.nueva.scan = { fileId: '', nombre: r.nombre, local: true }; await go('nueva'); if (S.cfg.geminiKey) readIA(); },
+  editor: (id, v, ver, revisar) => openEditor(id, v ? { validar: true } : ver ? { ver: true } : revisar ? { revisar: true } : {}), nuevoBorrador, escanearA,
+  verLocal() { const f = S.nueva.file; if (!f) return; viewFile._local = f; mostrarLocal(f); },
+  async scanNueva() { guardaNueva(); const r = await escanear('Escanear el documento de entrada'); if (!r) return; S.nueva.file = { nombre: r.nombre, mime: 'application/pdf', base64: await blobB64(r.blob) }; S.nueva.scan = { fileId: '', nombre: r.nombre, local: true }; await go('nueva', null, true); if (S.cfg.geminiKey) readIA(); },
   profile() { personForm(S.user); },
   tab(t) { S.tab = t; $$('.tab').forEach(b => b.classList.toggle('on', b.getAttribute('onclick').includes("'" + t + "'"))); $('#tabc').innerHTML = tabHtml(S.cur); bindExp(); },
   act, view: viewFile, print: printFile, download, editOnline, delFile, review, applyIA, pickScan, attach, toExp, editExp,
-  subirWord, delExp, restoreExp, purgeExp, backup, liberar, caratula, etiqueta, saveSalida, instalarEscaner,
+  subirWord, delExp, restoreExp, purgeExp, backup, liberar, caratula, etiqueta, saveSalida,
   viewScan: id => viewFile(id), newFromScan: async id => { S.nueva = { scan: null, ia: {} }; await go('nueva'); selScan(id); }, selScan, readIA, saveNueva,
   csv, libro, contact, user, userSet, approve: email => userSet(email, 'SI', $('#pr-' + CSS.escape(email)).value), saveCfg
 };
