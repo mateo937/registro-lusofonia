@@ -754,6 +754,7 @@ async function vExp(id) {
       : `<button class="btn" onclick="App.editor('${ub.fileId}',0,1)">${ic('eye')} Ver el Word</button>`;
   })();
   if (puedeDocs && !ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado)) setTimeout(() => preparar(e), 400);
+  if (ub && REDACCION.includes(e.estado)) setTimeout(() => preDoc(ub.fileId), 500);   // el Word se descarga antes de pulsar: el editor abre al momento
   return `<div class="row" style="margin-bottom:14px"><button class="btn sm ghost" onclick="App.go('${sal ? 'salidas' : 'entradas'}')">${ic('back')} ${sal ? 'Registro de salida' : 'Registro de entrada'}</button></div>
   ${e.correccionesFirma === 'SI' && e.estado === 'EN_REDACCION' ? `<div class="turno" style="background:#FFF1F0;border-color:#F5C2BE;color:#7A1C14">${ic('undo')}<div><b>Ha vuelto del portafirmas con correcciones.</b> Corrija el Word (el escaneo con las correcciones está en Documentos) y pulse <b>«Corregido · volver al portafirmas»</b>.</div></div>` : ''}
   ${miTurno && !e.eliminado && e.estado !== 'ARCHIVADO' ? `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${S.user.rol === 'ADJUNTO' ? 'Haga la primera revisión del Word y pulse «Enviar al Embajador» o «Devolver con comentarios».' : isTit() && e.estado === 'VALIDACION' ? 'Revise y valide el documento para que se pueda imprimir.' : isTit() && e.estado === 'REVISION_ADJUNTO' ? 'Está en la revisión del Adjunto: puede adelantarse con «Saltar al Adjunto y revisar yo».' : (!ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) ? 'Pulse <b>«Preparar la respuesta»</b>: elija el tipo de escrito y cómo empezar (borrador preparado por la plataforma, en blanco o subiendo un Word).' : 'Use los botones de la barra de abajo.')}</div></div>` : ''}
@@ -962,8 +963,7 @@ async function act(k) {
   }[k] || '';
   if (!f.datos && !f.comentario && !req) {
     if (!await ask(label, `¿Confirma <b>${esc(label.toLowerCase())}</b> en el expediente ${esc(nref(e))}?`, label, a.c === 'ghost' ? 'p' : a.c)) return;
-    S.cur = await run(() => call('transition', { id: e.id, accion: k }), 'Guardando…');
-    toast(label + ' · hecho'); bgList(); return reload(true);
+    return transicionRapida(e, k, {}, '', label);
   }
   modal(esc(label), `${help ? `<div class="callout" style="margin-bottom:16px">${ic('alert')}<div>${help}</div></div>` : ''}
     ${req ? `<div style="margin-bottom:16px"><label class="b sm">${esc(TIPOS[req])}</label>
@@ -990,11 +990,28 @@ async function act(k) {
     const d = collect($('#mf')), c = d._c; delete d._c;
     const falta = (f.datos || []).filter(x => !d[x] && !['copiaDGDestino', 'copiaDGFecha', 'organismoSalida'].includes(x));
     if (falta.length) return toast('Complete: ' + falta.map(x => LBL[x]).join(', '), 'err');
-    S.cur = await run(() => call('transition', { id: e.id, accion: k, datos: d, comentario: c }), 'Guardando…');
-    closeModal(); toast(label + ' · hecho'); bgList(); reload(true);
+    closeModal(); transicionRapida(e, k, d, c, label);
   };
 }
 
+/* El cambio de estado se ve al momento; el servidor lo confirma por detrás (si algo falla, se avisa y se deshace) */
+function transicionRapida(e, k, datos, comentario, label, extra) {
+  const f = S.flujo[k], antes = JSON.parse(JSON.stringify(e));
+  let dest = f.a; if (dest === '*') dest = (S.cfg.revisionAdjunto === 'NO' || e.saltarAdjunto === 'SI') ? 'VALIDACION' : 'REVISION_ADJUNTO';
+  Object.assign(e, datos || {}, { estado: dest, actualizado: new Date().toISOString().slice(0, 16).replace('T', ' ') });
+  if (k === 'devueltoFirma') e.correccionesFirma = 'SI'; if (k === 'reenviarFirma' || k === 'firmado') e.correccionesFirma = '';
+  (e.historial = e.historial || []).unshift({ fecha: e.actualizado, usuario: S.user.nombre, accion: estLabel(dest), detalle: comentario || '' });
+  EXPC[e.id] = e; const li = S.exps.find(x => x.id === e.id); if (li) Object.assign(li, { estado: dest });
+  toast(label + ' · hecho'); if (S.view === 'exp' && S.cur && S.cur.id === e.id) reload(true);
+  call('transition', Object.assign({ id: e.id, accion: k, datos, comentario }, extra || {})).then(r => {
+    if (k === 'validar') toast('Nº de salida ' + (r.numSalidaOficina || '') + ' escrito en el documento validado');
+    EXPC[r.id] = r; if (S.cur && S.cur.id === r.id) { S.cur = r; if (S.view === 'exp' && quieto()) reload(true); } bgList();
+  }).catch(err => {
+    toast('No se pudo completar «' + label + '»: ' + err.message, 'err');
+    Object.keys(e).forEach(x => delete e[x]); Object.assign(e, antes); EXPC[e.id] = e; if (li) li.estado = antes.estado;
+    if (S.view === 'exp' && S.cur && S.cur.id === e.id) reload(true);
+  });
+}
 /* Validar: la última versión, tal como está (si no tiene cambios marcados pendientes), o revisándola antes en el editor */
 async function validarRapido(e) {
   const ub = ultimoWord(e); if (!ub) return toast('No hay ningún Word que validar', 'err');
@@ -1004,10 +1021,9 @@ async function validarRapido(e) {
   $('#vled').onclick = () => { closeModal(); openEditor(ub.fileId, { validar: true }); };
   $('#vlya').onclick = async () => {
     closeModal();
-    const f = await run(() => call('getFile', { fileId: ub.fileId, original: true }), 'Comprobando el documento…');
-    if (await Docx.tieneCambios(new Blob([b64bytes(f.base64)]))) { toast('El Word tiene cambios marcados sin aceptar: revíselos en el editor antes de validar', 'err'); return openEditor(ub.fileId, { validar: true }); }
-    S.cur = await run(() => call('transition', { id: e.id, accion: 'validar' }), 'Validando y poniendo el nº de salida…');
-    EXPC[S.cur.id] = S.cur; toast('Validado · nº de salida ' + (S.cur.numSalidaOficina || '')); bgList(); reload(true);
+    const bl = await run(() => preDoc(ub.fileId), 'Comprobando el documento…');
+    if (bl && await Docx.tieneCambios(bl)) { toast('El Word tiene cambios marcados sin aceptar: revíselos en el editor antes de validar', 'err'); return openEditor(ub.fileId, { validar: true }); }
+    transicionRapida(e, 'validar', {}, '', 'Validado');
   };
 }
 
@@ -1235,12 +1251,18 @@ async function saveNueva() {
   if (!d.asunto) return toast('Falta el asunto', 'err');
   const p = { data: d };
   if (n.scan && !n.scan.local) p.scans = [{ fileId: n.scan.fileId, tipo: 'ENTRADA' }];
-  if (n.scan && n.scan.local) p.files = [Object.assign({ tipo: 'ENTRADA' }, n.file)];
+  const local = n.scan && n.scan.local ? Object.assign({ tipo: 'ENTRADA' }, n.file) : null;   // el escaneo se guarda por detrás
   if (d.numEntrada === $('#nf [name=numEntrada]').dataset.def) delete d.numEntrada;
   if (d.numEntrada && !/^\d+\s*\/\s*\d{3,4}$/.test(d.numEntrada)) return toast('El nº de entrada debe tener la forma 15/026', 'err');
   const e = await run(() => call('saveExp', p), 'Registrando la entrada…');
   S.nueva = { scan: null, ia: {} }; toast('Entrada registrada: nº ' + e.numEntrada); EXPC[e.id] = e; S.exps.unshift(e); S.tab = 'resumen'; go('exp', e.id);
-  preparar(e);
+  if (!local) return preparar(e);
+  toast('Guardando el documento escaneado…');
+  call('uploadFile', Object.assign({ expId: e.id, sinLog: true }, local)).then(r => {
+    e.archivos.push(r); EXPC[e.id] = e; toast('Documento escaneado guardado');
+    if (S.view === 'exp' && S.cur && S.cur.id === e.id && quieto()) reload(true);
+    preparar(e);
+  }).catch(err => toast('No se pudo guardar el escaneo: ' + err.message + '. Añádalo desde Documentos.', 'err'));
 }
 function editExp() {
   const e = S.cur;
@@ -1676,6 +1698,14 @@ function nuevoBorrador(modo) {
     document.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 60000);
   };
 }
+/* Word ya descargado (para abrir el editor sin esperas) */
+const DOCC = {};
+function preDoc(fileId) {
+  if (!fileId || DEMO) return null;
+  if (DOCC[fileId]) return DOCC[fileId];
+  DOCC[fileId] = call('getFile', { fileId, original: true }).then(f => new Blob([b64bytes(f.base64)], { type: Docx.WT })).catch(() => { delete DOCC[fileId]; return null; });
+  return DOCC[fileId];
+}
 /* Abre el editor al instante con el documento y lo guarda en el servidor por detrás */
 function abrirYSubir(blob, d, nota) {
   const e = S.cur;
@@ -1893,9 +1923,10 @@ async function openEditor(fileId, opts) {
   try {
     loadCss(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/style.css`);
     const lento = setTimeout(() => { const m = $('#wlsub'); if (m) m.textContent = 'La primera vez el editor tarda un poco en cargarse en este ordenador; después se abre al momento.'; }, 5000);
-    const [f] = await Promise.all([opts.blob ? null : call('getFile', { fileId, original: true }), loadScript(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, 'SuperDoc')]);
+    const pre = !opts.blob && DOCC[fileId] ? await DOCC[fileId] : null;
+    const [f] = await Promise.all([opts.blob || pre ? null : call('getFile', { fileId, original: true }), loadScript(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, 'SuperDoc')]);
     clearTimeout(lento); const lm = $('#wlmsg'); if (lm) lm.textContent = 'Preparando la página…';
-    const bruto = opts.blob || new Blob([b64bytes(f.base64)], { type: Docx.WT });
+    const bruto = opts.blob || pre || new Blob([b64bytes(f.base64)], { type: Docx.WT });
     const prep = await Docx.preparar(bruto);
     EDS.blob = prep.blob; EDS.numerado = prep.numerado; EDS.C = window.SuperDoc.SuperDoc || window.SuperDoc;
     await montarSD(prep.blob);
@@ -1928,9 +1959,9 @@ async function openEditor(fileId, opts) {
     try { EDS.sd.setDocumentMode('editing'); EDS.ed.commands.acceptAllTrackedChanges(); } catch (x) {}
     if (EDS.subiendo) await EDS.subiendo;
     if (GUARD) { try { await GUARD; } catch (x) {} }
-    const b = await exportarEditor();
-    S.cur = await run(async () => call('transition', { id: S.cur.id, accion: 'validar', base64: await blobB64(b) }), 'Validando y poniendo el nº de salida…');
-    EXPC[S.cur.id] = S.cur; EDS.dirty = false; closeEditor(true); toast('Validado · nº de salida ' + (S.cur.numSalidaOficina || '')); bgList();
+    const b64 = await blobB64(await exportarEditor()); EDS.dirty = false;
+    const e = S.cur; closeEditor(true);
+    transicionRapida(e, 'validar', {}, '', 'Validado', { base64: b64 });
   };
 }
 /* Guardar sin hacer esperar: se sigue trabajando mientras la versión se guarda por detrás */
@@ -1944,7 +1975,7 @@ async function guardarEditor(nota, silent) {
   estadoGuardado(`<span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span> Guardando…`, 'w');
   const p = (async () => {
     const r = await call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'documento.docx', mime: Docx.WT, base64: await blobB64(b), nota: nota || ('Corregido en el editor por ' + S.user.nombre) });
-    EDS.fileId = r.fileId; EDS.nombre = r.nombre;
+    EDS.fileId = r.fileId; EDS.nombre = r.nombre; DOCC[r.fileId] = Promise.resolve(b);
     if (r && r.fileId) { e.archivos.push(r); if (r.estado) e.estado = r.estado; EXPC[e.id] = e; }
     const t = $('#wtit'); if (t) t.textContent = r.nombre;
     return r;
