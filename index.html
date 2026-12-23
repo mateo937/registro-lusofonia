@@ -353,7 +353,7 @@ const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24"><path d=
 const COLORS = { REGISTRADO: '#64748B', EN_REDACCION: '#2563EB', REVISION_ADJUNTO: '#7C3AED', VALIDACION: '#C2410C', LISTO_IMPRIMIR: '#0891B2', EN_FIRMA: '#B45309', FIRMADO: '#0D9488', EN_SALIDA: '#4F46E5', ARCHIVADO: '#334155', ENVIADO: '#4F46E5', ACUSE: '#15803D' };
 const BG = c => c + '18';
 const ORDEN = ['REGISTRADO', 'EN_REDACCION', 'REVISION_ADJUNTO', 'VALIDACION', 'LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'EN_SALIDA', 'ARCHIVADO'];
-const TIPOS = { ENTRADA: 'Documento de entrada (con decreto)', ANEXO: 'Anexos', BORRADOR: 'Borradores Word (versiones)', VALIDADO: 'Versión validada', IMPRIMIR: 'PDF para imprimir', FIRMADO: 'Documento firmado', CORRECCIONES: 'Devuelto del portafirmas con correcciones', ACUSE: 'Acuse con sello de entrada', OTRO: 'Otros' };
+const TIPOS = { ENTRADA: 'Documento de entrada (con decreto)', DECRETO: 'Informe con el decreto', ANEXO: 'Anexos', BORRADOR: 'Borradores Word (versiones)', VALIDADO: 'Versión validada', IMPRIMIR: 'PDF para imprimir', FIRMADO: 'Documento firmado', CORRECCIONES: 'Devuelto del portafirmas con correcciones', ACUSE: 'Acuse con sello de entrada', OTRO: 'Otros' };
 const OPT = {
   tipoDocumento: ['Nota verbal', 'Oficio', 'Carta', 'Invitación', 'Informe', 'Memorando', 'Correo electrónico', 'Fax', 'Resolución', 'Convenio', 'Otro'],
   ambito: ['CPLP', 'ZOPACAS', 'Bilateral', 'Multilateral', 'Interno MAECID', 'Otro'], idioma: ['Español', 'Portugués', 'Francés', 'Inglés', 'Otro'],
@@ -375,9 +375,26 @@ const LBL = {
   destinatarioSalida: 'Destinatario (tratamiento y cargo)', organismoSalida: 'Organismo destinatario', medioEnvio: 'Medio de envío', fechaEnvio: 'Fecha de envío',
   fechaAcuse: 'Fecha del sello de entrada en destino', fechaArchivoGeneral: 'Fecha de entrega al Archivo General', copiaDGDestino: 'Copia entregada a (Dirección General)', copiaDGFecha: 'Fecha de entrega de la copia',
   numSalidaOficina: 'Nº de salida (Oficina)', fechaSalidaOficina: 'Fecha de salida (Oficina)',
-  tipoRespuesta: 'Tipo de escrito de respuesta', descBreve: 'Descripción breve (para el nombre del documento)'
+  tipoRespuesta: 'Tipo de escrito de respuesta', descBreve: 'Descripción breve (para el nombre del documento)',
+  numEntradaMinisterio: 'Nº de entrada en el Ministerio', fechaEntradaMinisterio: 'Fecha de entrada en el Ministerio',
+  refTrabajo: 'Referencia de quien lo trabaja', decretoInforme: 'Lo que ha decretado (respuesta al informe)', pendienteCorreccion: 'Pendiente de corrección', motivoCorreccion: 'Qué hay que corregir'
 };
-const DATE_F = ['fechaEntrada', 'fechaDocumento', 'fechaDecreto', 'plazo', 'fechaFirma', 'fechaSalida', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGFecha', 'fechaSalidaOficina'];
+const DATE_F = ['fechaEntradaMinisterio', 'fechaEntrada', 'fechaDocumento', 'fechaDecreto', 'plazo', 'fechaFirma', 'fechaSalida', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGFecha', 'fechaSalidaOficina'];
+/* Informes: no van a firma sino al decreto del Ministro o del Secretario General */
+const esInforme = e => String(e.tipoRespuesta || '').toLowerCase() === 'informe' || (!e.tipoRespuesta && /analizar y recomendar/i.test(e.tipoMandato || ''));
+const aQuien = e => (e.firmante || e.decretadoPor) === 'Secretario General' ? 'del Secretario General' : 'del Ministro';
+function estLabelE(e, k) {
+  k = k || e.estado;
+  if (esInforme(e)) { if (k === 'LISTO_IMPRIMIR') return 'Listo para el decreto'; if (k === 'EN_FIRMA') return 'En el decreto ' + aQuien(e); if (k === 'FIRMADO') return 'Ha vuelto con el decreto'; }
+  return estLabel(k);
+}
+function accLabel(e, k) {
+  if (k === 'enviarRevision') return enviarLabel(e);
+  if (esInforme(e)) { const m = { aFirma: 'Enviado para el decreto', reenviarFirma: 'Corregido · volver al decreto' }[k]; if (m) return m; }
+  return ACC[k].l;
+}
+const corregir = e => e.pendienteCorreccion && e.estado === 'EN_REDACCION';
+const badgeE = e => `<span class="badge" style="color:${COLORS[e.estado]};background:${BG(COLORS[e.estado])}">${esc(estLabelE(e))}</span>${corregir(e) ? '<span class="badge" style="color:#B42318;background:#FEE4E2;margin-left:4px">A corregir</span>' : ''}`;
 const ACC = {
   iniciar: { l: 'Iniciar el trabajo', i: 'pen', c: 'p' }, enviarRevision: { l: 'Enviar a revisión', i: 'send', c: 'p' },
   enviarTitular: { l: 'Enviar al Embajador', i: 'send', c: 'p' }, saltarAdjunto: { l: 'Saltar al Adjunto y revisar yo', i: 'skip', c: '' },
@@ -386,7 +403,9 @@ const ACC = {
   firmado: { l: 'Ha vuelto firmado', i: 'pen', c: 'ok' }, reenviarFirma: { l: 'Corregido · volver al portafirmas', i: 'send', c: 'p' },
   desglose: { l: 'Desglosado y llevado a Salida', i: 'archive', c: 'p' }, anotarSalida: { l: 'Anotar el nº de salida', i: 'stamp', c: 'ok' },
   archivar: { l: 'Archivar expediente', i: 'archive', c: 'ok' },
-  archivarDirecto: { l: 'Archivar sin respuesta', i: 'archive', c: '' }, reabrir: { l: 'Reabrir', i: 'undo', c: 'ghost' }
+  archivarDirecto: { l: 'Archivar sin respuesta', i: 'archive', c: '' }, reabrir: { l: 'Reabrir', i: 'undo', c: 'ghost' },
+  vueltaDecreto: { l: 'Ha vuelto con el decreto', i: 'stamp', c: 'ok' }, cumplirDecreto: { l: 'Preparar la respuesta según el decreto', i: 'pen', c: 'p' },
+  archivarDecreto: { l: 'Archivar (no requiere más trámite)', i: 'archive', c: '' }
 };
 
 const S = { token: ls.get('rl_token'), user: null, cfg: {}, roles: {}, estados: {}, flujo: {}, users: [], contactos: [], storage: {}, scans: 0,
@@ -642,12 +661,13 @@ const kpi = (i, v, l, col) => `<div class="card kpi"><div class="row">${ic(i)}</
 function turnoBanner(t) {
   if (!t.length) return '';
   const r = S.user.rol, que = r === 'ADJUNTO' ? 'primera revisión' : r === 'TITULAR' ? 'validación final' : 'trabajo';
-  return `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${t.length === 1 ? 'Un expediente espera' : t.length + ' expedientes esperan'} su ${que}: ${t.slice(0, 3).map(e => `<a href="#" onclick="App.go('exp','${e.id}');return false">${esc(nref(e))}</a>`).join(', ')}${t.length > 3 ? '…' : ''}</div></div>`;
+  const nc = t.filter(corregir).length;
+  return `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${nc ? `<b style="color:#B42318">${nc === 1 ? 'Hay un documento devuelto para corregir' : 'Hay ' + nc + ' documentos devueltos para corregir'}.</b> ` : ''}${t.length === 1 ? 'Un expediente espera' : t.length + ' expedientes esperan'} su ${que}: ${t.slice(0, 3).map(e => `<a href="#" onclick="App.go('exp','${e.id}');return false">${esc(nref(e))}</a>`).join(', ')}${t.length > 3 ? '…' : ''}</div></div>`;
 }
 function liExp(e) {
   return `<div class="li" onclick="App.go('exp','${e.id}')">${semDot(e.iaSemaforo)}<div style="min-width:0;flex:1"><div class="t">${esc(e.asunto)}</div>
     <div class="m">${dirB(e)} <span class="mono">${esc(nref(e))}</span> · ${esc(e.sentido === 'SALIDA' ? (e.organismoSalida || e.destinatarioSalida || '—') : (e.organismo || '—'))}${e.tipoMandato ? ' · ' + esc(e.tipoMandato) : ''}</div></div>
-    <div class="col" style="align-items:flex-end">${badge(e.estado)}${plazo(e)}</div></div>`;
+    <div class="col" style="align-items:flex-end"><div>${badgeE(e)}</div>${plazo(e)}</div></div>`;
 }
 
 /* ------------------------------ TAREAS ------------------------------ */
@@ -658,9 +678,13 @@ async function vTareas() {
   const adj = isTit() ? S.exps.filter(e => e.estado === 'REVISION_ADJUNTO') : [];
   const exp = { ADJUNTO: 'Usted hace la <b>primera revisión</b>: corrija el Word en el editor y pulse «Enviar al Embajador» o «Devolver con comentarios». Los demás pasos no le corresponden.',
     TITULAR: 'Usted hace la <b>validación final</b>. También puede adelantarse a la primera revisión del Adjunto (abajo).', SECRETARIA: 'Abra cada expediente y pulse el botón de color que aparece en la barra.', COORDINADOR: 'Abra cada expediente y pulse el botón de color que aparece en la barra.' }[S.user.rol] || '';
+  const corr = t.filter(corregir);
+  const enCorr = ['TITULAR', 'ADJUNTO'].includes(S.user.rol) ? S.exps.filter(e => corregir(e) && !t.includes(e)) : [];
   return `${turnoBanner(t)}<div class="callout gold" style="margin-bottom:18px">${ic('tasks')}<div>Aquí aparece todo lo que está esperando a <b>${esc(S.user.rolLabel)}</b>. ${exp}</div></div>
+  ${corr.length ? `<div class="card" style="margin-bottom:16px;border-color:#F5C2BE"><div class="card-h" style="background:#FEF3F2">${ic('undo')}<h3 style="font-size:15px;color:#B42318">Devueltos para corregir</h3><span class="muted sm">${corr.length}</span></div><div class="list">${corr.map(e => liExp(e).replace('<div class="m">', `<div class="m" style="color:#B42318">Devuelto por ${esc(e.pendienteCorreccion)}${e.motivoCorreccion ? ': «' + esc(String(e.motivoCorreccion).slice(0, 90)) + '»' : ''}</div><div class="m">`)).join('')}</div></div>` : ''}
   ${grupos.map(g => `<div class="card" style="margin-bottom:16px"><div class="card-h">${badge(g.k)}<span class="muted sm">${g.l.length}</span></div><div class="list">${g.l.map(liExp).join('')}</div></div>`).join('')
     || `<div class="card empty" style="margin-bottom:16px">${ic('check')}<h3 style="margin:6px 0">Todo al día</h3><div>No hay nada pendiente para usted.</div></div>`}
+  ${enCorr.length ? `<div class="card" style="margin-bottom:16px;border-color:#F5C2BE"><div class="card-h" style="background:#FEF3F2">${ic('undo')}<h3 style="font-size:15px;color:#B42318">Pendientes de corrección en Redacción</h3><span class="muted sm sp">Devueltos para corregir · ${enCorr.length}</span></div><div class="list">${enCorr.map(e => liExp(e).replace('<div class="m">', `<div class="m" style="color:#B42318">Devuelto por ${esc(e.pendienteCorreccion)}${e.motivoCorreccion ? ': ' + esc(String(e.motivoCorreccion).slice(0, 90)) : ''}</div><div class="m">`)).join('')}</div></div>` : ''}
   ${adj.length ? `<div class="card"><div class="card-h">${badge('REVISION_ADJUNTO')}<h3 style="font-size:15px">Esperando al Embajador Adjunto</h3><span class="muted sm sp">Puede hacer usted la primera revisión</span></div><div class="list">${adj.map(liExp).join('')}</div></div>` : ''}`;
 }
 
@@ -670,7 +694,7 @@ async function vExps() {
   const f = S.f, q = (f.q || '').toLowerCase().trim(), sal = f.sentido === 'SALIDA';
   const anios = [...new Set(S.exps.map(e => e.anio))].sort().reverse();
   const l = S.exps.filter(e => (!f.sentido || (e.sentido || 'ENTRADA') === f.sentido || (sal && e.numSalidaOficina)) && (!f.estado || e.estado === f.estado) && (!f.anio || e.anio === f.anio) && (!f.ambito || e.ambito === f.ambito)
-    && (!q || [e.numEntrada, e.numSalidaOficina, e.asunto, e.organismo, e.organismoSalida, e.destinatarioSalida, e.pais, e.numDocumento, e.palabrasClave, e.remitente, e.numSalidaMinisterio, e.resumenCorto].join(' ').toLowerCase().includes(q)))
+    && (!q || [e.numEntrada, e.numSalidaOficina, e.numEntradaMinisterio, e.asunto, e.organismo, e.organismoSalida, e.destinatarioSalida, e.pais, e.numDocumento, e.palabrasClave, e.remitente, e.numSalidaMinisterio, e.resumenCorto].join(' ').toLowerCase().includes(q)))
     .sort((x, y) => sal ? (String(y.fechaSalidaOficina || y.creado)).localeCompare(String(x.fechaSalidaOficina || x.creado)) : String(y.creado).localeCompare(String(x.creado)));
   const go = `App.go('${S.view === 'expedientes' ? 'expedientes' : sal ? 'salidas' : 'entradas'}')`;
   return `${f.sentido ? `<div class="row wrap" style="margin-bottom:14px"><div class="callout ${sal ? '' : 'gold'}" style="flex:1;min-width:260px">${ic(sal ? 'send' : 'inbox')}<div>${sal ? 'Libro de <b>salida</b> de la Oficina: los escritos por iniciativa propia y las respuestas a entradas (reciben su nº de salida, p. ej. <b>12/026</b>, al validarse).' : 'Libro de <b>entrada</b> de la Oficina: cada documento recibido con su nº de entrada (p. ej. <b>78/026</b>) y su decreto.'}</div></div>
@@ -691,7 +715,7 @@ async function vExps() {
     <td class="sm" style="white-space:nowrap">${fd(fec)}</td><td><div class="b sm">${esc((sal || e.sentido === 'SALIDA' ? (e.organismoSalida || e.destinatarioSalida) : e.organismo) || '—')}</div><div class="sm muted">${esc(e.pais || '')}</div></td>
     <td style="max-width:360px"><div class="row" style="gap:6px;align-items:flex-start">${semDot(e.iaSemaforo)}<span>${esc(e.asunto)}</span></div>
       <div class="row wrap" style="gap:4px;margin-top:5px">${e.ambito ? `<span class="chip">${esc(e.ambito)}</span>` : ''}${e.clasificacion && e.clasificacion !== 'Ordinario' ? `<span class="chip res">${esc(e.clasificacion)}</span>` : ''}${e.urgencia && e.urgencia !== 'Normal' ? `<span class="chip urg">${esc(e.urgencia)}</span>` : ''}</div></td>
-    <td class="sm">${sal ? (e.sentido === 'SALIDA' ? 'Iniciativa propia' : 'Respuesta') : esc(e.tipoMandato || '—')}<div class="muted">${!sal && e.decretadoPor ? 'Decreto: ' + esc(e.decretadoPor) : ''}</div></td><td>${badge(e.estado)}</td><td>${plazo(e)}</td></tr>`; }).join('')}
+    <td class="sm">${sal ? (e.sentido === 'SALIDA' ? 'Iniciativa propia' : 'Respuesta') : esc(e.tipoMandato || '—')}<div class="muted">${!sal && e.decretadoPor ? 'Decreto: ' + esc(e.decretadoPor) : ''}</div></td><td>${badgeE(e)}</td><td>${plazo(e)}</td></tr>`; }).join('')}
   </tbody></table>` : `<div class="empty">${ic('folder')}<div>No hay registros con estos filtros.</div></div>`}</div>`;
 }
 async function vPapelera() {
@@ -712,6 +736,8 @@ function acciones(e) {
     const f = S.flujo[k]; if (!f.de.includes(e.estado)) return;
     if (k === 'iniciar') return;   // se pasa a «En redacción» solo, al crear o subir el primer Word
     if (k === 'reenviarFirma' && e.correccionesFirma !== 'SI') return;
+    if (['vueltaDecreto', 'cumplirDecreto', 'archivarDecreto'].includes(k) && !esInforme(e)) return;
+    if (['firmado', 'desglose'].includes(k) && esInforme(e)) return;
     let ok;
     if (u.rol === 'ADJUNTO') ok = k === 'validar' ? delegado(e) : (e.estado === 'REVISION_ADJUNTO' && ['enviarTitular', 'devolver'].includes(k));
     else ok = u.rol === 'TITULAR' || f.roles.includes(u.rol);
@@ -738,9 +764,10 @@ async function vExp(id) {
   let who;
   if (e.eliminado) who = `<b style="color:var(--bad)">En la papelera</b> · eliminado por ${esc(e.eliminadoPor)} (${esc(e.motivoEliminado || '')})`;
   else if (e.estado === 'ARCHIVADO') who = 'Expediente cerrado y archivado.';
+  else if (e.estado === 'EN_FIRMA' && esInforme(e)) who = `Fuera de la Oficina: el informe está en el <b>decreto ${aQuien(e)}</b>. Cuando vuelva, pulse <b>«Ha vuelto con el decreto»</b> y escriba lo que ha decidido (o «Ha vuelto con correcciones»).`;
   else if (e.estado === 'EN_FIRMA') who = `Fuera de la Oficina: en el portafirmas ${e.firmante === 'Secretario General' ? 'del Secretario General' : 'del Ministro'}. Cuando la Coordinación lo reciba, súbalo con <b>«Ha vuelto firmado»</b> o <b>«Ha vuelto con correcciones»</b>.`;
   else if (S.user.rol === 'ADJUNTO' && e.estado !== 'REVISION_ADJUNTO' && !(e.estado === 'VALIDACION' && delegado(e))) who = `Está en <b>${esc(estLabel(e.estado))}</b>. ${ORDEN.indexOf(e.estado) < 2 ? 'Le llegará cuando pase a su primera revisión (recibirá un aviso).' : 'Su primera revisión ya terminó.'}`;
-  else who = miTurno ? `<b style="color:#8A5A00">Le toca a usted</b> · ${esc(estLabel(e.estado))}` : `Ahora le toca a: <b>${esc(quien || '—')}</b>`;
+  else who = miTurno ? `<b style="color:#8A5A00">Le toca a usted</b> · ${esc(estLabelE(e))}` : `Ahora le toca a: <b>${esc(quien || '—')}</b>`;
   const menu = [
     `<button onclick="App.caratula()">${ic('print')} Imprimir carátula del expediente</button>`,
     !sal ? `<button onclick="App.etiqueta()">${ic('stamp')} Imprimir sello de registro de entrada</button>` : '',
@@ -755,22 +782,26 @@ async function vExp(id) {
   })();
   if (puedeDocs && !ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado)) setTimeout(() => preparar(e), 400);
   if (ub && REDACCION.includes(e.estado)) setTimeout(() => preDoc(ub.fileId), 500);   // el Word se descarga antes de pulsar: el editor abre al momento
-  return `<div class="row" style="margin-bottom:14px"><button class="btn sm ghost" onclick="App.go('${sal ? 'salidas' : 'entradas'}')">${ic('back')} ${sal ? 'Registro de salida' : 'Registro de entrada'}</button></div>
-  ${e.correccionesFirma === 'SI' && e.estado === 'EN_REDACCION' ? `<div class="turno" style="background:#FFF1F0;border-color:#F5C2BE;color:#7A1C14">${ic('undo')}<div><b>Ha vuelto del portafirmas con correcciones.</b> Corrija el Word (el escaneo con las correcciones está en Documentos) y pulse <b>«Corregido · volver al portafirmas»</b>.</div></div>` : ''}
+  const bCorr = corregir(e) ? `<div class="turno" style="background:#FEF3F2;border-color:#F5C2BE;color:#7A1C14">${ic('undo')}<div><b>Documento pendiente de corrección.</b> Devuelto por <b>${esc(e.pendienteCorreccion)}</b>${e.fechaCorreccion ? ' el ' + fd(String(e.fechaCorreccion).slice(0, 10)) : ''}.
+      ${e.motivoCorreccion ? `<div style="margin-top:6px;background:#fff;border:1px solid #F5C2BE;border-radius:8px;padding:8px 10px;color:#3D1410"><b>Qué hay que corregir:</b> ${esc(e.motivoCorreccion)}</div>` : ''}
+      <div style="margin-top:6px">Corrija el Word${ub ? ` (<a href="#" onclick="App.editor('${ub.fileId}');return false">abrir el Word</a>)` : ''} y vuelva a enviarlo con el botón de abajo.</div></div></div>` : '';
+  const bDec = esInforme(e) && e.estado === 'FIRMADO' && e.decretoInforme ? `<div class="turno" style="background:#ECFDF3;border-color:#ABEFC6;color:#05603A">${ic('stamp')}<div><b>Ha vuelto con el decreto ${aQuien(e)}:</b> «${esc(e.decretoInforme)}».<div style="margin-top:4px">Pulse <b>«Preparar la respuesta según el decreto»</b> (el decreto pasa a ser el nuevo mandato) o <b>«Archivar»</b> si no requiere más trámite.</div></div></div>` : '';
+  return `<div class="row" style="margin-bottom:14px"><button class="btn sm ghost" onclick="App.go('${sal ? 'salidas' : 'entradas'}')">${ic('back')} ${sal ? 'Registro de salida' : 'Registro de entrada'}</button></div>${bCorr}${bDec}
+  ${e.correccionesFirma === 'SI' && e.estado === 'EN_REDACCION' && !e.pendienteCorreccion ? `<div class="turno" style="background:#FFF1F0;border-color:#F5C2BE;color:#7A1C14">${ic('undo')}<div><b>Ha vuelto del portafirmas con correcciones.</b> Corrija el Word (el escaneo con las correcciones está en Documentos) y pulse <b>«Corregido · volver al portafirmas»</b>.</div></div>` : ''}
   ${miTurno && !e.eliminado && e.estado !== 'ARCHIVADO' ? `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${S.user.rol === 'ADJUNTO' ? 'Haga la primera revisión del Word y pulse «Enviar al Embajador» o «Devolver con comentarios».' : isTit() && e.estado === 'VALIDACION' ? 'Revise y valide el documento para que se pueda imprimir.' : isTit() && e.estado === 'REVISION_ADJUNTO' ? 'Está en la revisión del Adjunto: puede adelantarse con «Saltar al Adjunto y revisar yo».' : (!ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) ? 'Pulse <b>«Preparar la respuesta»</b>: elija el tipo de escrito y cómo empezar (borrador preparado por la plataforma, en blanco o subiendo un Word).' : 'Use los botones de la barra de abajo.')}</div></div>` : ''}
   <div class="card">
     <div class="dhead"><div style="flex:1;min-width:260px">
       <div class="nums">${e.numEntrada ? `<div class="numbox"><small>Nº de entrada</small><b>${esc(e.numEntrada)}</b></div>` : ''}${e.numSalidaOficina ? `<div class="numbox"><small>Nº de salida</small><b>${esc(e.numSalidaOficina)}</b></div>` : ''}${e.numSalidaMinisterio ? `<div class="numbox"><small>Registro General</small><b>${esc(e.numSalidaMinisterio)}</b></div>` : ''}</div>
-      <div class="row wrap" style="margin-top:8px">${dirB(e)}${badge(e.estado)}${e.clasificacion && e.clasificacion !== 'Ordinario' ? `<span class="chip res">${ic('shield')} ${esc(e.clasificacion)}</span>` : ''}${e.urgencia && e.urgencia !== 'Normal' ? `<span class="chip urg">${esc(e.urgencia)}</span>` : ''}${plazo(e)}</div>
+      <div class="row wrap" style="margin-top:8px">${dirB(e)}${badgeE(e)}${e.clasificacion && e.clasificacion !== 'Ordinario' ? `<span class="chip res">${ic('shield')} ${esc(e.clasificacion)}</span>` : ''}${e.urgencia && e.urgencia !== 'Normal' ? `<span class="chip urg">${esc(e.urgencia)}</span>` : ''}${plazo(e)}</div>
       <h2>${esc(e.asunto)}</h2>
       <div class="meta">${sal ? `<span>Para <b>${esc(e.destinatarioSalida || '—')}</b>${e.organismoSalida ? ' · ' + esc(e.organismoSalida) : ''}</span><span>Salida de la Oficina: <b>${fd(e.fechaSalidaOficina)}</b></span>`
         : `<span><b>${esc(e.tipoDocumento || 'Documento')}</b> ${e.numDocumento ? 'nº ' + esc(e.numDocumento) : ''}</span><span>de <b>${esc(e.organismo || '—')}</b>${e.pais ? ' (' + esc(e.pais) + ')' : ''}</span>
       <span>Documento: <b>${fd(e.fechaDocumento)}</b></span><span>Entrada en la Oficina: <b>${fd(e.fechaEntrada)}</b></span>`}</div>
     </div><div class="row" style="align-items:flex-start">${S.user.rol !== 'CONSULTA' && !e.eliminado && (esSec() || miTurno) ? `<button class="btn sm" onclick="App.editExp()">${ic('edit')} Editar datos</button>` : ''}
       <div class="menu" id="xmenu"><button class="btn sm" onclick="event.stopPropagation();$('#xmenu').classList.toggle('open')">Más ▾</button><div class="menu-l">${menu}</div></div></div></div>
-    <div class="steps">${pasos.map((k, i) => `<div class="st ${i < idx ? 'done' : i === idx ? 'cur' : ''}"><div class="c">${i < idx ? '✓' : i + 1}</div>${esc(estLabel(k))}</div>`).join('')}</div>
+    <div class="steps">${pasos.map((k, i) => `<div class="st ${i < idx ? 'done' : i === idx ? 'cur' : ''}"><div class="c">${i < idx ? '✓' : i + 1}</div>${esc(estLabelE(e, k))}</div>`).join('')}</div>
     <div class="actbar"><span class="who">${who}</span>${bWord}
-      ${acts.map(k => { const a = ACC[k]; const l = k === 'enviarRevision' ? enviarLabel(e) : a.l; return `<button class="btn ${a.c}" onclick="App.act('${k}')">${ic(a.i)} ${esc(l)}</button>`; }).join('')}
+      ${acts.map(k => { const a = ACC[k]; const l = accLabel(e, k); return `<button class="btn ${a.c}" onclick="App.act('${k}')">${ic(a.i)} ${esc(l)}</button>`; }).join('')}
     </div>
   </div>
   <div class="tabs">${[['resumen', 'file', 'Datos'], ['docs', 'folder', 'Documentos', nDocs], ['ia', 'check', 'Revisión automática'], ['hist', 'history', 'Historial', e.historial.length]]
@@ -790,7 +821,7 @@ function tResumen(e) {
       <div class="row wrap" style="gap:6px">${String(e.palabrasClave || '').split(',').filter(x => x.trim()).map(x => `<span class="chip">${esc(x.trim())}</span>`).join('')}</div></div></div>
     ${e.sentido === 'SALIDA' ? blk('Destinatario', ['destinatarioSalida', 'organismoSalida', 'pais', 'idioma']) : blk('Procedencia', ['organismo', 'pais', 'remitente', 'cargoRemitente', 'medioLlegada', 'idioma'])}
   </div><div>
-    ${e.sentido === 'SALIDA' ? blk('Registro de salida', ['numSalidaOficina', 'fechaSalidaOficina', 'tipoDocumento', 'ambito', 'clasificacion', 'urgencia']) : blk('Registro de entrada', ['numEntrada', 'fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'ambito', 'clasificacion', 'urgencia', 'numPaginas', 'numAnexos'])}
+    ${e.sentido === 'SALIDA' ? blk('Registro de salida', ['numSalidaOficina', 'fechaSalidaOficina', 'tipoDocumento', 'ambito', 'clasificacion', 'urgencia']) : blk('Registro de entrada', ['numEntrada', 'fechaEntrada', 'numEntradaMinisterio', 'fechaEntradaMinisterio', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'ambito', 'clasificacion', 'urgencia', 'numPaginas', 'numAnexos'])}
     ${blk('Firma, salida y archivo', (e.sentido === 'SALIDA' ? [] : ['numSalidaOficina', 'fechaSalidaOficina']).concat(['firmante', 'fechaFirma', 'numSalidaMinisterio', 'fechaSalida', 'destinatarioSalida', 'organismoSalida', 'medioEnvio', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGDestino', 'copiaDGFecha']).filter((k, i, a) => e.sentido !== 'SALIDA' || !['destinatarioSalida', 'organismoSalida'].includes(k)))}
     ${e.observaciones ? `<div class="card card-b"><b>Observaciones</b><p class="muted" style="white-space:pre-wrap;margin:6px 0 0">${esc(e.observaciones)}</p></div>` : ''}
   </div></div>`;
@@ -920,7 +951,7 @@ function fld(k, v, span = 'fld', extra = '', label) {
   const val = v == null ? '' : v;
   let inp;
   if (OPT[k] && k !== 'pais') inp = `<select name="${k}" ${extra}><option value="">—</option>${OPT[k].map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-  else if (['resumen', 'mandato', 'observaciones'].includes(k)) inp = `<textarea name="${k}" ${extra}>${esc(val)}</textarea>`;
+  else if (['resumen', 'mandato', 'observaciones', 'decretoInforme'].includes(k)) inp = `<textarea name="${k}" ${extra}>${esc(val)}</textarea>`;
   else if (DATE_F.includes(k)) inp = `<input type="date" name="${k}" value="${esc(val)}" ${extra}>`;
   else if (['numPaginas', 'numAnexos'].includes(k)) inp = `<input type="number" min="0" name="${k}" value="${esc(val)}" ${extra}>`;
   else { const dl = k === 'pais' ? 'dl-pais' : ['organismo', 'organismoSalida'].includes(k) ? 'dl-org' : k === 'antecedentes' ? 'dl-exp' : k === 'destinatarioSalida' ? 'dl-dest' : ''; inp = `<input name="${k}" value="${esc(val)}" ${dl ? `list="${dl}"` : ''} ${extra}>`; }
@@ -945,34 +976,38 @@ function ask(title, msg, okLabel, cls) {
 async function act(k) {
   const e = S.cur, f = S.flujo[k], a = ACC[k];
   if (k === 'validar') return validarRapido(e);
-  const label = k === 'enviarRevision' ? enviarLabel(e) : a.l;
-  const req = f.requiere, tieneReq = req && !['firmado', 'devueltoFirma'].includes(k) && e.archivos.some(x => x.tipo === req);
+  const label = accLabel(e, k), inf = esInforme(e);
+  // Subida opcional: al volver del portafirmas con correcciones o con el decreto no hace falta subir nada
+  const OPC = { devueltoFirma: { sube: 'CORRECCIONES', coment: '¿Qué hay que corregir? (opcional)' }, vueltaDecreto: { sube: 'DECRETO' }, archivarDecreto: { coment: 'Observaciones (opcional)' }, cumplirDecreto: {} }[k];
+  const req = f.requiere || (OPC && OPC.sube), opcional = !f.requiere && !!req, tieneReq = req && !['firmado', 'devueltoFirma', 'vueltaDecreto'].includes(k) && e.archivos.some(x => x.tipo === req);
   const defs = { fechaFirma: today(), fechaSalida: today(), fechaDesglose: today(), fechaEnvio: today(), fechaAcuse: today(), fechaArchivoGeneral: today(), copiaDGFecha: today(),
     firmante: e.decretadoPor === 'Secretario General' ? 'Secretario General' : 'Ministro', destinatarioSalida: e.cargoRemitente || '', organismoSalida: e.organismo || '', copiaDGDestino: e.copiaDGDestino || '' };
   const help = {
     enviarRevision: 'Se guarda una copia de la versión actual y se avisa por correo a quien le toca revisar.',
     validar: 'Al validar, la plataforma guarda la versión validada y genera el PDF para imprimir. Se avisa a la Secretaría.',
     saltarAdjunto: 'El expediente pasa directamente a su validación final, sin esperar al Embajador Adjunto.',
-    aFirma: 'El documento impreso sale de la Oficina al portafirmas. Volverá cuando la Coordinación lo suba firmado o con correcciones.',
+    aFirma: inf ? 'El informe sale de la Oficina para el <b>decreto</b> del Ministro o del Secretario General (según a quién vaya dirigido). Volverá con su decreto, conforme a lo que recomendamos.' : 'El documento impreso sale de la Oficina al portafirmas. Volverá cuando la Coordinación lo suba firmado o con correcciones.',
+    vueltaDecreto: 'Escriba lo que ha decretado sobre el informe. Después podrá preparar la respuesta según el decreto o archivarlo. Subir el escaneo con el decreto es opcional.',
+    cumplirDecreto: 'Lo decretado pasa a ser el nuevo mandato y el expediente vuelve a redacción para preparar la respuesta (con su borrador según el decreto).',
     firmado: 'Adjunte el escaneo del documento firmado que ha vuelto del portafirmas.',
-    devueltoFirma: 'Adjunte el escaneo con las correcciones del Ministro o del Secretario General. El expediente vuelve a redacción para corregirlo.',
+    devueltoFirma: 'El expediente vuelve a redacción y queda marcado «A corregir». No hace falta subir nada: si quiere, escriba qué hay que corregir o adjunte el escaneo.',
     reenviarFirma: 'La última versión del Word corregido se convierte en PDF y el expediente vuelve al portafirmas.',
     desglose: 'El documento firmado se ha desglosado y se ha llevado al Registro de Salida del Ministerio.',
     anotarSalida: 'Anote el número que le ha puesto el Registro General del Ministerio. El expediente queda cerrado y archivado.',
     archivar: 'El expediente queda cerrado y archivado.'
   }[k] || '';
-  if (!f.datos && !f.comentario && !req) {
+  if (!f.datos && !f.comentario && !req && !(OPC && OPC.coment)) {
     if (!await ask(label, `¿Confirma <b>${esc(label.toLowerCase())}</b> en el expediente ${esc(nref(e))}?`, label, a.c === 'ghost' ? 'p' : a.c)) return;
     return transicionRapida(e, k, {}, '', label);
   }
   modal(esc(label), `${help ? `<div class="callout" style="margin-bottom:16px">${ic('alert')}<div>${help}</div></div>` : ''}
-    ${req ? `<div style="margin-bottom:16px"><label class="b sm">${esc(TIPOS[req])}</label>
+    ${req ? `<div style="margin-bottom:16px"><label class="b sm">${esc(TIPOS[req])}${opcional ? ' <span class="muted" style="font-weight:400">(opcional)</span>' : ''}</label>
       ${tieneReq ? `<div class="callout gold" style="margin-top:6px">${ic('check')}<div>Ya adjuntado.</div></div>` :
         `<div class="drop" id="mdrop" style="margin-top:6px">${ic('upload')}<div class="b">Pulse para adjuntar el escaneo</div><input type="file" id="mfile" hidden></div>
         <button class="btn p" style="width:100%;justify-content:center;margin-top:8px" id="mscan">${ic('scan')} Escanear ahora (escáner o cámara)</button>
         ${S.scans ? `<button class="btn" style="width:100%;justify-content:center;margin-top:8px" onclick="App.pickScan('${req}',true)">${ic('scan')} Elegir de los escaneos recibidos</button>` : ''}<div id="mok"></div>`}</div>` : ''}
-    <form id="mf" class="form" onsubmit="return false">${(f.datos || []).map(d => fld(d, e[d] || defs[d] || '', 'fld s3')).join('')}
-    ${f.comentario ? `<div class="fld s6"><label>${k === 'devolver' || k === 'devueltoFirma' ? 'Correcciones que hay que hacer' : 'Motivo'}</label><textarea name="_c" placeholder="Escriba aquí…"></textarea></div>` : ''}</form>${datalists()}`,
+    <form id="mf" class="form" onsubmit="return false">${(f.datos || []).map(d => fld(d, e[d] || defs[d] || '', d === 'decretoInforme' ? 'fld s6' : 'fld s3', '', d === 'firmante' && inf ? 'Va al decreto de' : d === 'decretoInforme' ? 'Lo que ha decretado ' + aQuien(e) : undefined)).join('')}
+    ${f.comentario || (OPC && OPC.coment) ? `<div class="fld s6"><label>${OPC && OPC.coment ? OPC.coment : k === 'devolver' ? 'Qué hay que corregir' : 'Motivo'}</label><textarea name="_c" placeholder="Escriba aquí…"></textarea></div>` : ''}</form>${datalists()}`,
     `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn ${a.c === 'ghost' ? 'p' : a.c}" id="mgo">${ic(a.i)} ${esc(label)}</button>`);
   const msb = $('#mscan');
   if (msb) msb.onclick = async () => {
@@ -1000,8 +1035,11 @@ function transicionRapida(e, k, datos, comentario, label, extra) {
   let dest = f.a; if (dest === '*') dest = (S.cfg.revisionAdjunto === 'NO' || e.saltarAdjunto === 'SI') ? 'VALIDACION' : 'REVISION_ADJUNTO';
   Object.assign(e, datos || {}, { estado: dest, actualizado: new Date().toISOString().slice(0, 16).replace('T', ' ') });
   if (k === 'devueltoFirma') e.correccionesFirma = 'SI'; if (k === 'reenviarFirma' || k === 'firmado') e.correccionesFirma = '';
-  (e.historial = e.historial || []).unshift({ fecha: e.actualizado, usuario: S.user.nombre, accion: estLabel(dest), detalle: comentario || '' });
-  EXPC[e.id] = e; const li = S.exps.find(x => x.id === e.id); if (li) Object.assign(li, { estado: dest });
+  if (['devolver', 'devueltoFirma', 'reabrir'].includes(k)) Object.assign(e, { pendienteCorreccion: k === 'devueltoFirma' ? 'Portafirmas' + (e.firmante ? ' del ' + e.firmante : '') : S.user.rolLabel + ' (' + S.user.nombre + ')', motivoCorreccion: comentario || '', fechaCorreccion: e.actualizado });
+  if (['enviarRevision', 'enviarTitular', 'saltarAdjunto', 'validar', 'reenviarFirma', 'archivarDirecto'].includes(k)) Object.assign(e, { pendienteCorreccion: '', motivoCorreccion: '' });
+  if (k === 'cumplirDecreto') Object.assign(e, { mandato: e.decretoInforme || e.mandato, decretadoPor: e.firmante || e.decretadoPor, tipoMandato: 'Preparar respuesta', tipoRespuesta: '', borradorListo: '', numSalidaOficina: '' });
+  (e.historial = e.historial || []).unshift({ fecha: e.actualizado, usuario: S.user.nombre, accion: estLabelE(e, dest), detalle: comentario || '' });
+  EXPC[e.id] = e; const li = S.exps.find(x => x.id === e.id); if (li) Object.assign(li, { estado: dest, pendienteCorreccion: e.pendienteCorreccion, motivoCorreccion: e.motivoCorreccion, tipoRespuesta: e.tipoRespuesta, tipoMandato: e.tipoMandato });
   toast(label + ' · hecho'); if (S.view === 'exp' && S.cur && S.cur.id === e.id) reload(true);
   call('transition', Object.assign({ id: e.id, accion: k, datos, comentario }, extra || {})).then(r => {
     if (k === 'validar') toast('Nº de salida ' + (r.numSalidaOficina || '') + ' escrito en el documento validado');
@@ -1160,6 +1198,7 @@ async function toExp(fileId) {
 
 /* ------------------------------ NUEVA ENTRADA ------------------------------ */
 async function vNueva() {
+  setTimeout(() => loadPdfJs().catch(() => {}), 400);  // precarga del lector de PDF para que leer el documento sea inmediato
   const l = await call('listScans'); S.scans = l.length; await refreshList();
   const n = S.nueva; const d = n.ia || {};
   const F = (k, s) => fld(k, d[k] != null ? d[k] : '', 'fld ' + (s || '') + (d[k] ? ' filled' : ''));
@@ -1168,6 +1207,7 @@ async function vNueva() {
     <div class="sect"><span class="num">1</span>Registro en la Oficina</div>
     <div class="fld"><label>Nº de entrada <span class="sm muted">(puede cambiarlo)</span></label><input name="numEntrada" data-def="${(Number(S.cfg['contador_' + new Date().getFullYear()] || 0) + 1) + '/' + String(new Date().getFullYear()).slice(-3)}" value="${esc(d.numEntrada || ((Number(S.cfg['contador_' + new Date().getFullYear()] || 0) + 1) + '/' + String(new Date().getFullYear()).slice(-3)))}" placeholder="15/026" pattern="\\d+/\\d{3}"></div>
     ${fld('fechaEntrada', d.fechaEntrada || today())}${F('urgencia')}
+    ${F('numEntradaMinisterio')}${F('fechaEntradaMinisterio')}
     <div class="sect"><span class="num">2</span>Documento recibido</div>
     ${F('tipoDocumento')}${F('numDocumento')}${F('fechaDocumento')}
     ${F('asunto', 's6')}${F('resumen', 's6')}
@@ -1209,9 +1249,23 @@ async function selScan(fileId) {
   const l = await call('listScans'); S.nueva.scan = l.find(s => s.fileId === fileId); S.nueva.file = null;
   await go('nueva', null, S.view === 'nueva'); if (S.cfg.geminiKey) readIA();
 }
+/* Para leer el documento basta con imágenes ligeras de las primeras páginas: se envía mucho menos y se lee mucho antes */
+async function paraLeer(file) {
+  try {
+    const b = b64bytes(file.base64), out = [];
+    const pinta = (src, w, h) => { const k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.filter = 'grayscale(1)'; x.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .72).split(',')[1]; };
+    if (/pdf/.test(file.mime) || /\.pdf$/i.test(file.nombre || '')) {
+      const pj = await loadPdfJs(), doc = await pj.getDocument({ data: b }).promise, n = Math.min(doc.numPages, 4);
+      for (let i = 1; i <= n; i++) { const pg = await doc.getPage(i), vp0 = pg.getViewport({ scale: 1 }), sc = Math.min(2.2, 1600 / Math.max(vp0.width, vp0.height)), vp = pg.getViewport({ scale: sc }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; out.push({ mime: 'image/jpeg', base64: pinta(c, c.width, c.height) }); }
+      return { imagenes: out, paginas: doc.numPages };
+    }
+    if (/^image\//.test(file.mime)) { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'data:' + file.mime + ';base64,' + file.base64; }); return { imagenes: [{ mime: 'image/jpeg', base64: pinta(im, im.naturalWidth, im.naturalHeight) }] }; }
+  } catch (e) { console.warn('lectura ligera', e); }
+  return { base64: file.base64, mime: file.mime };
+}
 async function readIA() {
   const n = S.nueva, cur = collect($('#nf'));
-  const r = await run(() => call('iaExtract', n.scan.local ? { base64: n.file.base64, mime: n.file.mime } : { fileId: n.scan.fileId }), 'Leyendo el documento y el decreto…');
+  const r = await run(async () => call('iaExtract', n.scan.local ? await paraLeer(n.file) : { fileId: n.scan.fileId }), 'Leyendo el documento y el decreto…');
   const merged = {}; Object.keys(cur).forEach(k => merged[k] = cur[k]);
   Object.keys(r || {}).forEach(k => { if (r[k] && !cur[k]) merged[k] = r[k]; });
   S.nueva.ia = merged; await go('nueva'); toast('Datos rellenados · revíselos');
@@ -1266,7 +1320,7 @@ async function saveNueva() {
 }
 function editExp() {
   const e = S.cur;
-  const ks = (esSec() ? (e.sentido === 'SALIDA' ? ['numSalidaOficina'] : ['numEntrada', 'numSalidaOficina']) : []).concat(['fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'asunto', 'resumen', 'palabrasClave', 'ambito', 'idioma', 'clasificacion', 'urgencia', 'numPaginas', 'numAnexos',
+  const ks = (esSec() ? (e.sentido === 'SALIDA' ? ['numSalidaOficina'] : ['numEntrada', 'numSalidaOficina']) : []).concat(['fechaEntrada', 'numEntradaMinisterio', 'fechaEntradaMinisterio', 'refTrabajo', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'asunto', 'resumen', 'palabrasClave', 'ambito', 'idioma', 'clasificacion', 'urgencia', 'numPaginas', 'numAnexos',
     'organismo', 'pais', 'remitente', 'cargoRemitente', 'medioLlegada', 'decretadoPor', 'fechaDecreto', 'tipoMandato', 'mandato', 'plazo', 'antecedentes', 'observaciones',
     'tipoRespuesta', 'descBreve', 'firmante', 'fechaFirma', 'numSalidaMinisterio', 'fechaSalida', 'destinatarioSalida', 'organismoSalida', 'medioEnvio', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGDestino', 'copiaDGFecha']);
   modal('Editar datos · ' + esc(nref(e)), `<form id="ef" class="form" onsubmit="return false">${ks.map(k => fld(k, e[k], ['asunto', 'resumen', 'mandato', 'observaciones'].includes(k) ? 'fld s6' : 'fld s3')).join('')}
@@ -1579,6 +1633,8 @@ const Membrete = (() => {
     const c = d.contenido || {}, nv = d.plantilla === 'nv', sz = nv ? 26 : 25, it = nv;
     let o = emblema() + linea('Núm. ', d.num || ('__________/' + String(d.anio || new Date().getFullYear()).slice(-3)));
     if (!nv) { if (c.referencia || d.referencia) o += linea('Ref.: ', c.referencia || d.referencia); }
+    // Referencia de quien trabaja el escrito: debajo de «Ref.», en letra 2 puntos más pequeña
+    if (d.refTrabajo) o += '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="exact"/><w:ind w:left="-850"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 34 }) + '<w:t xml:space="preserve">' + x(d.refTrabajo) + '</w:t></w:r></w:p>';
     o += vacio(1);
     if (c.titulo) o += par(c.titulo, { jc: 'center', b: true, i: it, u: nv, sz, before: 120, after: 240 });
     if (c.asunto && !nv) o += par('**Asunto:** ' + c.asunto, { sz, after: 200 });
@@ -1628,6 +1684,7 @@ const plantDe = t => { t = String(t || '').toLowerCase(); return /nota verbal/.t
 const plantLabel = k => (PLANT.find(x => x[0] === k) || PLANT[0])[1];
 const ABREV = { 'Oficio': 'OF', 'Nota verbal': 'NV', 'Carta': 'CTA', 'Informe': 'INF', 'Nota interior': 'NI' }, ABRF = { 'Ministro': 'Mº', 'Secretario General': 'SG' };
 const VACIAS = 'a al ante con de del desde e el en entre la las lo los o para por que se según sin sobre su sus u un una y'.split(' ');
+const iniciales = n => String(n || '').split(/\s+/).filter(w => w && !/^(de|del|la|las|los|y)$/i.test(w)).map(w => w[0].toUpperCase()).join('').slice(0, 4);
 function descAuto(e) { const t = String(e.asunto || e.resumen || 'documento').toLowerCase().replace(/[«»"“”()\[\]\/\\:;.,·•–—-]/g, ' ').split(/\s+/).filter(w => w && !VACIAS.includes(w)).slice(0, 5).join(' '); return t.charAt(0).toUpperCase() + t.slice(1); }
 function nombreVista(tipo, firma, desc) { const d = new Date(), z = n => String(n).padStart(2, '0'); return (ABREV[tipo] || 'DOC') + (ABRF[firma] ? '.' + ABRF[firma] : '') + ' (' + (desc || '…') + ') ' + z(d.getDate()) + z(d.getMonth() + 1) + String(d.getFullYear()).slice(-2) + '.' + z(d.getHours()) + '.' + z(d.getMinutes()); }
 /* La plataforma se adelanta: lee el documento de entrada y deja preparado el borrador mientras se trabaja en otra cosa */
@@ -1650,8 +1707,10 @@ function nuevoBorrador(modo) {
     <div class="sect" style="margin-top:0"><span class="num">1</span>¿Qué escrito es?</div>
     <form id="nbf" class="form" onsubmit="return false">
       <div class="fld s6"><label>Tipo de escrito</label><div class="seg">${PLANT.map(t => `<label><input type="radio" name="plantilla" value="${t[0]}" ${t[0] === sug ? 'checked' : ''}><span>${t[1]}</span></label>`).join('')}</div></div>
-      <div class="fld s3"><label>Va a la firma de</label><div class="seg">${['Ministro', 'Secretario General', 'Otro'].map(t => `<label><input type="radio" name="firmante" value="${t}" ${t === fir0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
+      <div class="fld s3"><label id="nbfirl">Va a la firma de</label><div class="seg">${['Ministro', 'Secretario General', 'Otro'].map(t => `<label><input type="radio" name="firmante" value="${t}" ${t === fir0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
       <div class="fld s3"><label>Descripción breve</label><input name="descBreve" maxlength="60" value="${esc(e.descBreve || descAuto(e))}"></div>
+      <div class="fld s3"><label>Referencia de quien lo trabaja <span class="sm muted">(va bajo «Ref.»)</span></label><input name="refTrabajo" maxlength="40" placeholder="p. ej. RMS/jo" value="${esc(e.refTrabajo || iniciales(S.user.nombre))}"></div>
+      <div class="fld s6" id="nbinf" style="display:none;margin-top:-4px"><div class="callout" style="padding:8px 12px">${ic('stamp')}<div class="sm">Un <b>informe</b> no va a firma: va al <b>decreto</b> del Ministro o del Secretario General, según a quién vaya dirigido. En el informe recomendamos y vuelve con su decreto.</div></div></div>
       <div class="fld s6" style="margin-top:-4px"><div class="sm muted">Nombre del documento: <b id="nbname"></b></div></div>
     </form>
     <div class="sect"><span class="num">2</span>${modo === 'subir' ? 'Elija el archivo' : '¿Cómo quiere empezar?'}</div>
@@ -1663,8 +1722,8 @@ function nuevoBorrador(modo) {
     ${iaOk && modo !== 'subir' ? `<details style="margin-top:12px"><summary class="sm" style="cursor:pointer">Indicaciones para el borrador (opcional)</summary><textarea id="nbins" style="width:100%;margin-top:8px" placeholder="Ej.: proponer como fechas la segunda quincena de enero"></textarea></details>` : ''}
     <div class="sect"><span class="num">3</span>Se abre en el editor para corregirlo; cada vez que guarde queda una versión nueva.</div>`,
     `<button class="btn" onclick="App.close()">Cancelar</button>`, true);
-  const datos = () => { const d = collect($('#nbf')); return { plantilla: d.plantilla, tipoRespuesta: plantLabel(d.plantilla), firmante: d.firmante, descBreve: d.descBreve || descAuto(e) }; };
-  const nombre = () => { const d = datos(); $('#nbname').textContent = nombreVista(d.tipoRespuesta, d.firmante, d.descBreve); const l = $('#nblisto'); if (l) l.innerHTML = e.borradorListo === d.plantilla ? '<span class="chip" style="background:#E8F6EC;color:var(--ok);margin-left:6px">listo</span>' : ''; };
+  const datos = () => { const d = collect($('#nbf')); return { plantilla: d.plantilla, tipoRespuesta: plantLabel(d.plantilla), firmante: d.firmante, descBreve: d.descBreve || descAuto(e), refTrabajo: (d.refTrabajo || '').trim() }; };
+  const nombre = () => { const d = datos(); const inf = d.plantilla === 'informe'; $('#nbfirl').textContent = inf ? 'Va dirigido a (para su decreto)' : 'Va a la firma de'; $('#nbinf').style.display = inf ? '' : 'none'; $('#nbname').textContent = nombreVista(d.tipoRespuesta, d.firmante, d.descBreve); const l = $('#nblisto'); if (l) l.innerHTML = e.borradorListo === d.plantilla ? '<span class="chip" style="background:#E8F6EC;color:var(--ok);margin-left:6px">listo</span>' : ''; };
   $('#nbf').oninput = nombre; $('#nbf').onchange = () => { nombre(); const d = datos(); if (iaOk && d.plantilla !== e.borradorListo) preparar(e, d.plantilla); }; nombre();
   const crear = async conIA => {
     const d = datos(), ins = ($('#nbins') || {}).value || '';
@@ -1675,9 +1734,9 @@ function nuevoBorrador(modo) {
       contenido = !ins && PREPC[k] ? PREPC[k] : await run(() => call('iaDraft', { id: e.id, plantilla: d.plantilla, instrucciones: ins }), 'Preparando el borrador según el mandato…');
     }
     if (d.plantilla === 'nv' && !contenido.titulo) contenido.titulo = 'NOTA VERBAL';
-    const blob = await run(() => Membrete.construir({ plantilla: d.plantilla, referencia: contenido.referencia || 'Oficina de la Lusofonía', contenido, num: e.numSalidaOficina }), 'Preparando el documento…');
+    const blob = await run(() => Membrete.construir({ plantilla: d.plantilla, referencia: contenido.referencia || 'Oficina de la Lusofonía', refTrabajo: d.refTrabajo, contenido, num: e.numSalidaOficina }), 'Preparando el documento…');
     closeModal();
-    Object.assign(e, { tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve });
+    Object.assign(e, { tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve, refTrabajo: d.refTrabajo });
     abrirYSubir(blob, d, conIA ? 'Primer borrador preparado por la plataforma' : 'Creado en el editor');
   };
   if ($('#nbv')) $('#nbv').onclick = () => crear(false);
@@ -1688,10 +1747,10 @@ function nuevoBorrador(modo) {
     inp.onchange = async () => {
       const f = inp.files[0]; if (!f) return; const d = datos();
       if (f.size > 40 * 1048576) return toast('El archivo supera 40 MB.', 'err');
-      closeModal(); Object.assign(e, { tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve });
+      closeModal(); Object.assign(e, { tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve, refTrabajo: d.refTrabajo });
       if (/\.docx$/i.test(f.name)) return abrirYSubir(new Blob([f], { type: Docx.WT }), d, 'Redactado fuera de la plataforma · subido por ' + S.user.nombre);
       const mime = f.type || (/\.doc$/i.test(f.name) ? 'application/msword' : /\.pdf$/i.test(f.name) ? 'application/pdf' : 'application/octet-stream');
-      const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: f.name, mime, base64: await readB64(f), nota: 'Redactado fuera de la plataforma · subido por ' + S.user.nombre, tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve }), 'Subiendo y convirtiendo a Word…');
+      const r = await run(async () => call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: f.name, mime, base64: await readB64(f), nota: 'Redactado fuera de la plataforma · subido por ' + S.user.nombre, tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve, refTrabajo: d.refTrabajo }), 'Subiendo y convirtiendo a Word…');
       S.cur.archivos.push(r); if (r.estado) S.cur.estado = r.estado; EXPC[e.id] = S.cur; S.tab = 'docs';
       if (/\.docx$/i.test(r.nombre)) openEditor(r.fileId); else reload(true);
     };
@@ -1710,7 +1769,7 @@ function preDoc(fileId) {
 function abrirYSubir(blob, d, nota) {
   const e = S.cur;
   const subida = (async () => {
-    const r = await call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'documento.docx', mime: Docx.WT, base64: await blobB64(await Docx.sanear((await Docx.preparar(blob)).blob)), nota, tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve });
+    const r = await call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'documento.docx', mime: Docx.WT, base64: await blobB64(await Docx.sanear((await Docx.preparar(blob)).blob)), nota, tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve, refTrabajo: d.refTrabajo });
     e.archivos.push(r); if (r.estado) e.estado = r.estado; EXPC[e.id] = e;
     if (EDS.subiendo === subida) { EDS.fileId = r.fileId; EDS.nombre = r.nombre; const t = $('#wtit'); if (t) t.textContent = r.nombre; EDS.subiendo = null; }
     return r;
@@ -1829,6 +1888,43 @@ const Numeracion = (() => {
   }
   return { revisa, reset: () => { n = 0; const b = $('#wnum'); if (b) delete b.dataset.ok; } };
 })();
+/* Barra de formato siempre visible: tipo de letra, tamaño, interlineado y espacio entre párrafos */
+const Formato = (() => {
+  const FUENTES = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Book Antiqua', 'Bookman Old Style', 'Century Gothic', 'Tahoma', 'Verdana', 'Edwardian Script ITC'];
+  const TAM = [8, 9, 10, 10.5, 11, 12, 12.5, 13, 14, 16, 18, 20, 22, 24, 28, 36];
+  const INTER = [['1', 'Sencillo (1,0)'], ['1.15', '1,15'], ['1.5', '1,5'], ['2', 'Doble (2,0)'], ['2.5', '2,5'], ['3', 'Triple (3,0)']];
+  const parrafos = () => { const ed = EDS.ed, out = []; if (!ed) return out; const { from, to } = ed.state.selection; ed.state.doc.nodesBetween(from, to, (n, pos) => { if (n.type.name === 'paragraph') out.push({ n, pos }); }); return out; };
+  function espacio(fn) {
+    const ed = EDS.ed; if (!ed) return; let tr = ed.state.tr; const ps = parrafos(); if (!ps.length) return toast('Ponga el cursor en el párrafo', 'err');
+    ps.forEach(({ n, pos }) => { const pp = Object.assign({}, n.attrs.paragraphProperties || {}); pp.spacing = fn(Object.assign({}, pp.spacing || {})); tr = tr.setNodeMarkup(pos, undefined, Object.assign({}, n.attrs, { paragraphProperties: pp })); });
+    (ed.view ? ed.view.dispatch(tr) : ed.dispatch(tr)); EDS.dirty = true; lee(); try { ed.view && ed.view.focus(); } catch (e) {}
+  }
+  const pt = tw => Math.round((Number(tw) || 0) / 20 * 2) / 2;   // twips → puntos
+  function lee() {
+    const b = $('#wfmt'); if (!b || !EDS.ed) return;
+    const ps = parrafos(), sp = ps.length ? (ps[0].n.attrs.paragraphProperties || {}).spacing || {} : {};
+    $('#fbef').textContent = pt(sp.before) + ' pt'; $('#faft').textContent = pt(sp.after) + ' pt';
+    if (sp.line && (sp.lineRule || 'auto') === 'auto') { const v = String(Math.round(sp.line / 240 * 100) / 100); const s = $('#flh'); if ([...s.options].some(o => o.value === v)) s.value = v; else s.value = ''; }
+    try { const m = EDS.ed.state.selection.$from.marks().find(x => x.type.name === 'textStyle'); if (m) { if (m.attrs.fontFamily) { const f = String(m.attrs.fontFamily).split(',')[0].replace(/["']/g, '').trim(); const s = $('#ffam'); if (![...s.options].some(o => o.value === f)) s.add(new Option(f, f)); s.value = f; } if (m.attrs.fontSize) { const z = parseFloat(m.attrs.fontSize); const s = $('#fsz'); if (![...s.options].some(o => +o.value === z)) s.add(new Option(String(z).replace('.', ','), z)); s.value = String(z); } } } catch (e) {}
+  }
+  function montar() {
+    const b = $('#wfmt'); if (!b) return;
+    b.innerHTML = `<label title="Tipo de letra">${ic('edit')}<select id="ffam"><option value="">Tipo de letra…</option>${FUENTES.map(f => `<option style="font-family:'${f}'" value="${f}">${f}</option>`).join('')}</select></label>
+      <label title="Tamaño de letra"><select id="fsz"><option value="">Tamaño</option>${TAM.map(t => `<option value="${t}">${String(t).replace('.', ',')}</option>`).join('')}</select></label>
+      <label title="Interlineado (espacio entre líneas)">Interlineado <select id="flh"><option value="">—</option>${INTER.map(i => `<option value="${i[0]}">${i[1]}</option>`).join('')}</select></label>
+      <span class="fgr" title="Espacio antes del párrafo">Antes <button data-s="before,-6">−</button><b id="fbef">0 pt</b><button data-s="before,6">+</button></span>
+      <span class="fgr" title="Espacio después del párrafo">Después <button data-s="after,-6">−</button><b id="faft">0 pt</b><button data-s="after,6">+</button></span>
+      <button class="fq" id="fquita" title="Quitar el espacio antes y después de los párrafos seleccionados">${ic('x')} Quitar espacios</button>`;
+    $('#ffam').onchange = ev => { if (ev.target.value) { EDS.ed.commands.setFontFamily(ev.target.value); EDS.dirty = true; } };
+    $('#fsz').onchange = ev => { if (ev.target.value) { EDS.ed.commands.setFontSize(ev.target.value + 'pt'); EDS.dirty = true; } };
+    $('#flh').onchange = ev => { if (ev.target.value) { EDS.ed.commands.setLineHeight(Number(ev.target.value)); EDS.dirty = true; } };
+    $$('[data-s]', b).forEach(x => x.onmousedown = ev => { ev.preventDefault(); const [k, d] = x.dataset.s.split(','); espacio(sp => { sp[k] = Math.max(0, (Number(sp[k]) || 0) + Number(d) * 20); return sp; }); });
+    $('#fquita').onmousedown = ev => { ev.preventDefault(); espacio(sp => Object.assign(sp, { before: 0, after: 0 })); toast('Espacios entre párrafos quitados'); };
+    try { EDS.ed.on('selectionUpdate', lee); } catch (e) {}
+    setTimeout(lee, 300);
+  }
+  return { montar, lee };
+})();
 async function exportarEditor(sinSanear) {
   const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false });
   return sinSanear ? b : Docx.sanear(b);
@@ -1846,7 +1942,7 @@ function montarSD(blob) {
       user: { name: S.user.nombre, email: S.user.email },
       modules: { toolbar: { texts: SD_TXT, fonts: SD_FONTS, excludeItems: ['ai'] } },
       onEditorCreate: ({ editor }) => { EDS.ed = editor; editor.on && editor.on('update', () => { EDS.dirty = true; }); },
-      onReady: () => { if (!EDS.movil) { try { EDS.sd.setZoomMode && window.innerWidth < 1100 && EDS.sd.setZoomMode('fit-width'); } catch (x) {} } Reglas.start(blob); fin(); } });
+      onReady: () => { if (EDS.puede) setTimeout(() => Formato.montar(), 50); if (!EDS.movil) { try { EDS.sd.setZoomMode && window.innerWidth < 1100 && EDS.sd.setZoomMode('fit-width'); } catch (x) {} } Reglas.start(blob); fin(); } });
     setTimeout(fin, 45000);
   });
 }
@@ -1875,6 +1971,10 @@ async function openEditor(fileId, opts) {
     #wed .wnum{background:#EEF4FF;border-bottom:1px solid #C9D8F5;padding:8px 18px;font-size:13.5px;color:#0F2F66;display:none;gap:10px;align-items:center;flex-wrap:wrap}
     #wed .wnum>div{flex:1;min-width:200px}
     #wed #wtb{background:#fff;border-bottom:1px solid var(--line)}
+    #wed .wfmt{background:#F7F9FC;border-bottom:1px solid var(--line);padding:6px 12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--ink)}
+    #wed .wfmt label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}#wed .wfmt select{padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:13px;max-width:190px}
+    #wed .wfmt .fgr{display:inline-flex;align-items:center;gap:4px}#wed .wfmt .fgr button{width:26px;height:26px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-weight:700;line-height:1}
+    #wed .wfmt .fgr b{min-width:42px;text-align:center;font-weight:600}#wed .wfmt .fq{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px;cursor:pointer;font-size:12.5px;display:inline-flex;gap:4px;align-items:center}
     #wed .wbody{flex:1;display:flex;min-height:0}
     #wed #wdoc{flex:1;overflow:auto;padding:0 10px;position:relative}
     #wed #wsd{padding:14px 40px 14px}#wed #wsd .superdoc__layers,#wed #wsd .superdoc__document{margin-left:auto;margin-right:auto}
@@ -1905,6 +2005,7 @@ async function openEditor(fileId, opts) {
   </div>
   <div class="wman">${ic(puede ? 'pen' : 'eye')}<div>${puede ? '' : '<b>Solo lectura</b> · '}<b>${e.sentido === 'SALIDA' ? 'Instrucciones' : 'Mandato'}${e.decretadoPor ? ' (' + esc(e.decretadoPor) + ')' : ''}:</b> ${esc(e.mandato || e.resumen || 'sin texto del decreto')}${e.plazo ? ` · <b>Plazo:</b> ${fd(e.plazo)}` : ''}</div></div>
   <div class="wnum" id="wnum"></div>
+  ${puede ? '<div class="wfmt" id="wfmt"></div>' : ''}
   <div id="wtb"></div>
   <div class="wbody" style="position:relative"><div id="wdoc"><div class="rul" id="wrtop"></div><div id="wsd"></div><div class="rul" id="wrbot"></div><div id="wrv"></div></div><div class="wia" id="wiap"></div>
     <div class="wload" id="wload"><div style="text-align:center;max-width:420px;padding:20px"><div class="spin" style="margin:auto"></div><div class="loadmsg" id="wlmsg">Abriendo el documento…</div><div class="sm muted" id="wlsub" style="margin-top:6px"></div></div></div></div>`;
@@ -2403,7 +2504,8 @@ const Mock = (() => {
     enviarRevision: { de: ['EN_REDACCION'], a: '*', roles: SEC, requiere: 'BORRADOR' }, enviarTitular: { de: ['REVISION_ADJUNTO'], a: 'VALIDACION', roles: ['ADJUNTO', 'TITULAR'] },
     saltarAdjunto: { de: ['REVISION_ADJUNTO'], a: 'VALIDACION', roles: ['TITULAR'] }, devolver: { de: ['REVISION_ADJUNTO', 'VALIDACION'], a: 'EN_REDACCION', roles: ['ADJUNTO', 'TITULAR'], comentario: true },
     validar: { de: ['REVISION_ADJUNTO', 'VALIDACION'], a: 'LISTO_IMPRIMIR', roles: ['TITULAR'] }, aFirma: { de: ['LISTO_IMPRIMIR'], a: 'EN_FIRMA', roles: SEC, datos: ['firmante'] },
-    firmado: { de: ['EN_FIRMA'], a: 'FIRMADO', roles: SEC, requiere: 'FIRMADO', datos: ['fechaFirma'] }, devueltoFirma: { de: ['EN_FIRMA'], a: 'EN_REDACCION', roles: SEC, requiere: 'CORRECCIONES', comentario: true },
+    firmado: { de: ['EN_FIRMA'], a: 'FIRMADO', roles: SEC, requiere: 'FIRMADO', datos: ['fechaFirma'] }, devueltoFirma: { de: ['EN_FIRMA'], a: 'EN_REDACCION', roles: SEC },
+    vueltaDecreto: { de: ['EN_FIRMA'], a: 'FIRMADO', roles: SEC, datos: ['decretoInforme', 'fechaFirma'] }, cumplirDecreto: { de: ['FIRMADO'], a: 'EN_REDACCION', roles: SEC }, archivarDecreto: { de: ['FIRMADO'], a: 'ARCHIVADO', roles: SEC },
     reenviarFirma: { de: ['EN_REDACCION'], a: 'EN_FIRMA', roles: SEC, requiere: 'BORRADOR' }, desglose: { de: ['FIRMADO'], a: 'EN_SALIDA', roles: SEC, datos: ['fechaDesglose'] },
     anotarSalida: { de: ['EN_SALIDA'], a: 'ARCHIVADO', roles: SEC, datos: ['numSalidaMinisterio', 'fechaSalida'] },
     reabrir: { de: ['LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'EN_SALIDA', 'ARCHIVADO'], a: 'EN_REDACCION', roles: ['TITULAR'], comentario: true } };
@@ -2488,7 +2590,12 @@ const Mock = (() => {
       if (p.sentido === 'SALIDA') { const n = Number(cfg['contadorSal_' + Y] || 21) + 1; cfg['contadorSal_' + Y] = String(n); const e = base(30 + n, 'EN_REDACCION', Object.assign({}, p.data, { id: 's' + n, numEntrada: '', sentido: 'SALIDA', numSalidaOficina: n + '/' + Y.slice(-3), creado: d(0) + ' 12:00' })); exps.unshift(e); return H.getExp({ id: e.id }); }
       const n = Number(cfg['contador_' + Y]) + 1; cfg['contador_' + Y] = String(n); const e = base(n - 60, 'REGISTRADO', Object.assign({}, p.data, { id: 'n' + n, numEntrada: n + '/' + Y.slice(-3), creado: d(0) + ' 12:00' })); exps.unshift(e);
       if (p.scans) p.scans.forEach(s => { const i = scans.findIndex(x => x.fileId === s.fileId); i > -1 && scans.splice(i, 1); }); return H.getExp({ id: e.id }); },
-    transition: p => { const e = exps.find(x => x.id === p.id); let a = FLUJO[p.accion].a; if (a === '*') a = cfg.revisionAdjunto === 'NO' || e.saltarAdjunto === 'SI' ? 'VALIDACION' : 'REVISION_ADJUNTO'; e.estado = a; Object.assign(e, p.datos || {}); if (p.accion === 'devueltoFirma') e.correccionesFirma = 'SI'; if (['firmado', 'reenviarFirma'].includes(p.accion)) e.correccionesFirma = ''; return H.getExp({ id: p.id }); },
+    transition: p => { const e = exps.find(x => x.id === p.id); let a = FLUJO[p.accion].a; if (a === '*') a = cfg.revisionAdjunto === 'NO' || e.saltarAdjunto === 'SI' ? 'VALIDACION' : 'REVISION_ADJUNTO'; e.estado = a; Object.assign(e, p.datos || {}); if (p.accion === 'devueltoFirma') e.correccionesFirma = 'SI'; if (['firmado', 'reenviarFirma'].includes(p.accion)) e.correccionesFirma = '';
+      const hoy = new Date().toISOString().slice(0, 10);
+      if (['devolver', 'devueltoFirma', 'reabrir'].includes(p.accion)) Object.assign(e, { pendienteCorreccion: p.accion === 'devueltoFirma' ? 'Portafirmas' + (e.firmante ? ' del ' + e.firmante : '') : 'Titular', motivoCorreccion: p.comentario || '', fechaCorreccion: hoy });
+      if (['enviarRevision', 'enviarTitular', 'saltarAdjunto', 'validar', 'reenviarFirma', 'archivarDirecto'].includes(p.accion)) Object.assign(e, { pendienteCorreccion: '', motivoCorreccion: '', fechaCorreccion: '' });
+      if (p.accion === 'cumplirDecreto') Object.assign(e, { mandato: e.decretoInforme || e.mandato, decretadoPor: e.firmante || e.decretadoPor, tipoMandato: 'Preparar respuesta', tipoRespuesta: '', borradorListo: '', descBreve: '', numSalidaOficina: '' });
+      return H.getExp({ id: p.id }); },
     iaExtract: () => wait({ tipoDocumento: 'Nota verbal', numDocumento: 'SE/CPLP/2026/431', fechaDocumento: d(-3), organismo: 'Secretariado Ejecutivo de la CPLP', pais: 'Portugal', remitente: 'Secretariado Ejecutivo', cargoRemitente: 'Director de Cooperación',
       asunto: 'Solicitud de propuestas de proyectos para el Fondo Especial de la CPLP', resumen: 'El Secretariado Ejecutivo invita a los Estados miembros a presentar propuestas de proyectos de cooperación para su financiación por el Fondo Especial, con fecha límite indicada en la nota.',
       palabrasClave: 'Fondo Especial, proyectos, cooperación', ambito: 'CPLP', idioma: 'Portugués', clasificacion: 'Ordinario', urgencia: 'Urgente', numPaginas: '2', numAnexos: '1', decretadoPor: 'Ministro', fechaDecreto: d(-1),
@@ -2499,7 +2606,7 @@ const Mock = (() => {
     editUrl: () => wait({ demo: true }),
     getFile: p => wait({ nombre: 'Documento de ejemplo.pdf', mime: 'application/pdf', demo: `<div style="text-align:center;font-size:12px;letter-spacing:.1em">REPÚBLICA DE GUINEA ECUATORIAL<br>MINISTERIO DE ASUNTOS EXTERIORES,<br>COOPERACIÓN INTERNACIONAL Y DIÁSPORA</div><div style="height:3px;margin:14px auto;width:120px;background:linear-gradient(90deg,#3E9A00 33%,#ddd 33% 66%,#E32118 66%)"></div><p style="font-size:13px;text-align:justify;text-indent:2em;line-height:1.7">El Ministerio de Asuntos Exteriores, Cooperación Internacional y Diáspora de la República de Guinea Ecuatorial saluda atentamente al Secretariado Ejecutivo de la Comunidad de Países de Lengua Portuguesa y, en relación con su Nota Verbal nº SE/CPLP/2026/418, tiene el honor de confirmar la participación de Guinea Ecuatorial…</p><p style="font-size:12px;color:#888;text-align:center;margin-top:40px">(Vista previa de ejemplo · en la plataforma real se muestra el documento escaneado)</p>` })
   };
-  return { call: (a, p) => (H[a] ? H[a](p) : wait(null)) };
+  return { call: (a, p) => (H[a] ? H[a](p) : wait(null)), _exps: exps };
 })();
 
 boot();
