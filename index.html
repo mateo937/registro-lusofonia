@@ -396,7 +396,7 @@ function accLabel(e, k) {
 const corregir = e => e.pendienteCorreccion && e.estado === 'EN_REDACCION';
 const badgeE = e => `<span class="badge" style="color:${COLORS[e.estado]};background:${BG(COLORS[e.estado])}">${esc(estLabelE(e))}</span>${corregir(e) ? '<span class="badge" style="color:#B42318;background:#FEE4E2;margin-left:4px">A corregir</span>' : ''}`;
 const ACC = {
-  iniciar: { l: 'Iniciar el trabajo', i: 'pen', c: 'p' }, enviarRevision: { l: 'Enviar a revisión', i: 'send', c: 'p' },
+  iniciar: { l: 'Iniciar el trabajo', i: 'pen', c: 'p' }, enviarRevision: { l: 'Enviar a revisión', i: 'send', c: 'p' }, enviarDirecto: { l: 'Enviar directamente al Embajador Titular', i: 'send', c: 'g' },
   enviarTitular: { l: 'Enviar al Embajador', i: 'send', c: 'p' }, saltarAdjunto: { l: 'Saltar al Adjunto y revisar yo', i: 'skip', c: '' },
   validar: { l: 'Revisar y validar', i: 'stamp', c: 'ok' }, devolver: { l: 'Devolver con comentarios', i: 'undo', c: 'w' },
   aFirma: { l: 'Enviado al portafirmas', i: 'send', c: 'p' }, devueltoFirma: { l: 'Ha vuelto con correcciones', i: 'undo', c: 'w' },
@@ -460,7 +460,8 @@ function plazo(e) {
 const semDot = s => `<span class="dot sem-${s === 'rojo' ? 'r' : s === 'amarillo' ? 'a' : s === 'verde' ? 'v' : 'n'}" title="Revisión automática: ${esc(s || 'sin revisar')}"></span>`;
 const fileKind = (m, n) => /pdf/.test(m) ? 'pdf' : /word|msword|document/.test(m) || /\.docx?$/i.test(n) ? 'doc' : /image/.test(m) ? 'img' : 'oth';
 const fileIcon = (m, n) => { const k = fileKind(m, n); return `<div class="fi ${k}">${{ pdf: 'PDF', doc: 'DOCX', img: 'IMG', oth: 'FILE' }[k]}</div>`; };
-const isTit = () => S.user && S.user.rol === 'TITULAR';
+const isTit = () => S.user && ['TITULAR', 'COORDINADOR'].includes(S.user.rol);   // el Titular y la Coordinación General (que puede todo menos validar)
+const esTitular = () => S.user && S.user.rol === 'TITULAR';
 function misEstados() { const r = S.user.rol; return Object.keys(S.estados).filter(k => (S.estados[k].resp || []).includes(r)); }
 function misTareas() { const m = misEstados().filter(k => k !== 'EN_FIRMA'); return S.exps.filter(e => m.includes(e.estado) && !(e.sentido === 'SALIDA' && e.estado === 'REGISTRADO')).sort((a, b) => (a.plazo || '9').localeCompare(b.plazo || '9')); }
 
@@ -737,10 +738,11 @@ function acciones(e) {
     if (k === 'iniciar') return;   // se pasa a «En redacción» solo, al crear o subir el primer Word
     if (k === 'reenviarFirma' && e.correccionesFirma !== 'SI') return;
     if (['vueltaDecreto', 'cumplirDecreto', 'archivarDecreto'].includes(k) && !esInforme(e)) return;
+    if (k === 'enviarDirecto' && (S.cfg.revisionAdjunto === 'NO' || e.saltarAdjunto === 'SI')) return;
     if (['firmado', 'desglose'].includes(k) && esInforme(e)) return;
     let ok;
     if (u.rol === 'ADJUNTO') ok = k === 'validar' ? delegado(e) : (e.estado === 'REVISION_ADJUNTO' && ['enviarTitular', 'devolver'].includes(k));
-    else ok = u.rol === 'TITULAR' || f.roles.includes(u.rol);
+    else ok = u.rol === 'TITULAR' || (u.rol === 'COORDINADOR' && k !== 'validar') || f.roles.includes(u.rol);
     if (ok) out.push(k);
   });
   return out;
@@ -984,6 +986,7 @@ async function act(k) {
     firmante: e.decretadoPor === 'Secretario General' ? 'Secretario General' : 'Ministro', destinatarioSalida: e.cargoRemitente || '', organismoSalida: e.organismo || '', copiaDGDestino: e.copiaDGDestino || '' };
   const help = {
     enviarRevision: 'Se guarda una copia de la versión actual y se avisa por correo a quien le toca revisar.',
+    enviarDirecto: 'El escrito va directamente a la validación final del Embajador Titular, sin pasar por la revisión del Adjunto.',
     validar: 'Al validar, la plataforma guarda la versión validada y genera el PDF para imprimir. Se avisa a la Secretaría.',
     saltarAdjunto: 'El expediente pasa directamente a su validación final, sin esperar al Embajador Adjunto.',
     aFirma: inf ? 'El informe sale de la Oficina para el <b>decreto</b> del Ministro o del Secretario General (según a quién vaya dirigido). Volverá con su decreto, conforme a lo que recomendamos.' : 'El documento impreso sale de la Oficina al portafirmas. Volverá cuando la Coordinación lo suba firmado o con correcciones.',
@@ -1036,7 +1039,7 @@ function transicionRapida(e, k, datos, comentario, label, extra) {
   Object.assign(e, datos || {}, { estado: dest, actualizado: new Date().toISOString().slice(0, 16).replace('T', ' ') });
   if (k === 'devueltoFirma') e.correccionesFirma = 'SI'; if (k === 'reenviarFirma' || k === 'firmado') e.correccionesFirma = '';
   if (['devolver', 'devueltoFirma', 'reabrir'].includes(k)) Object.assign(e, { pendienteCorreccion: k === 'devueltoFirma' ? 'Portafirmas' + (e.firmante ? ' del ' + e.firmante : '') : S.user.rolLabel + ' (' + S.user.nombre + ')', motivoCorreccion: comentario || '', fechaCorreccion: e.actualizado });
-  if (['enviarRevision', 'enviarTitular', 'saltarAdjunto', 'validar', 'reenviarFirma', 'archivarDirecto'].includes(k)) Object.assign(e, { pendienteCorreccion: '', motivoCorreccion: '' });
+  if (['enviarRevision', 'enviarDirecto', 'enviarTitular', 'saltarAdjunto', 'validar', 'reenviarFirma', 'archivarDirecto'].includes(k)) Object.assign(e, { pendienteCorreccion: '', motivoCorreccion: '' });
   if (k === 'cumplirDecreto') Object.assign(e, { mandato: e.decretoInforme || e.mandato, decretadoPor: e.firmante || e.decretadoPor, tipoMandato: 'Preparar respuesta', tipoRespuesta: '', borradorListo: '', numSalidaOficina: '' });
   (e.historial = e.historial || []).unshift({ fecha: e.actualizado, usuario: S.user.nombre, accion: estLabelE(e, dest), detalle: comentario || '' });
   EXPC[e.id] = e; const li = S.exps.find(x => x.id === e.id); if (li) Object.assign(li, { estado: dest, pendienteCorreccion: e.pendienteCorreccion, motivoCorreccion: e.motivoCorreccion, tipoRespuesta: e.tipoRespuesta, tipoMandato: e.tipoMandato });
@@ -1325,7 +1328,7 @@ function editExp() {
     'tipoRespuesta', 'descBreve', 'firmante', 'fechaFirma', 'numSalidaMinisterio', 'fechaSalida', 'destinatarioSalida', 'organismoSalida', 'medioEnvio', 'fechaEnvio', 'fechaAcuse', 'fechaArchivoGeneral', 'copiaDGDestino', 'copiaDGFecha']);
   modal('Editar datos · ' + esc(nref(e)), `<form id="ef" class="form" onsubmit="return false">${ks.map(k => fld(k, e[k], ['asunto', 'resumen', 'mandato', 'observaciones'].includes(k) ? 'fld s6' : 'fld s3')).join('')}
     ${isTit() ? `<div class="fld s6"><label class="tog"><input type="checkbox" name="saltarAdjunto" ${e.saltarAdjunto === 'SI' ? 'checked' : ''}><span class="sw"></span><span>Sin revisión previa del Embajador Adjunto</span></label></div>
-    <div class="fld s6"><label class="tog"><input type="checkbox" name="delegarValidacion" ${e.delegarValidacion === 'SI' ? 'checked' : ''}><span class="sw"></span><span>Delegar la validación final de este expediente en el Embajador Adjunto</span></label></div>` : ''}</form>${datalists()}`,
+    ${esTitular() ? `<div class="fld s6"><label class="tog"><input type="checkbox" name="delegarValidacion" ${e.delegarValidacion === 'SI' ? 'checked' : ''}><span class="sw"></span><span>Delegar la validación final de este expediente en el Embajador Adjunto</span></label></div>` : ''}` : ''}</form>${datalists()}`,
     `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn p" id="ego">${ic('check')} Guardar</button>`, true);
   $('#ego').onclick = async () => { S.cur = await run(() => call('saveExp', { id: e.id, data: collect($('#ef')) }), 'Guardando…'); closeModal(); toast('Datos guardados'); reload(); };
 }
@@ -1416,7 +1419,7 @@ async function vAjustes() {
   <div class="grid">
     <div class="card"><div class="card-h">${ic('stamp')}<h3>Flujo de validación</h3></div><div class="card-b" style="padding-top:4px">
       ${tog('revisionAdjunto', 'Revisión previa del Embajador Adjunto', 'El Adjunto corrige antes de su validación final. Puede saltarla en cada expediente.')}
-      ${tog('delegarValidacion', 'Delegar la validación final en el Adjunto', 'Mientras esté activo, el Adjunto también puede validar para imprimir (por ejemplo, en su ausencia).')}
+      ${esTitular() ? tog('delegarValidacion', 'Delegar la validación final en el Adjunto', 'Mientras esté activo, el Adjunto también puede validar para imprimir (por ejemplo, en su ausencia).') : ''}
       ${tog('avisosCorreo', 'Avisos por correo en cada paso', 'Avisa a quien le toca actuar.')}${tog('resumenDiario', 'Resumen diario a las 8:00', 'Cada persona recibe sus tareas pendientes; usted, además, los plazos vencidos.')}</div></div>
     <div class="card"><div class="card-h">${ic('check')}<h3>Análisis automático</h3></div><div class="card-b form">
       <div class="fld s6"><label>Clave del servicio de análisis</label><input id="cfg-key" type="password" placeholder="${c.geminiKey ? 'Configurada · escriba para cambiarla' : 'Pegue aquí la clave'}"></div>
@@ -1575,15 +1578,42 @@ function imprimirPaginas(pages, titulo) {
   fr.contentDocument.close();
   setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('No se pudo abrir la impresión', 'err'); } setTimeout(() => fr.remove(), 120000); }, 700);
 }
+/* Carga el editor con comprobaciones: navegador compatible, CDN de reserva y mensaje claro si no se puede */
+function navegadorModerno() { try { new Function('class A{#a=1;#b(){return this.#a}static c(){return 1}};let o={};o.x??=1;return o?.x'); return true; } catch (e) { return false; } }
+function navegadorInfo() { const u = navigator.userAgent, m = u.match(/(Edg|OPR|Chrome|Firefox|Version)\/(\d+)/); return (m ? ({ Edg: 'Edge', OPR: 'Opera', Version: 'Safari' }[m[1]] || m[1]) + ' ' + m[2] : 'navegador desconocido'); }
+async function cargarEditor() {
+  const ok = () => window.SuperDoc && (window.SuperDoc.SuperDoc || typeof window.SuperDoc === 'function');
+  if (ok()) return window.SuperDoc.SuperDoc || window.SuperDoc;
+  if (!navegadorModerno()) { const x = new Error('NAV_ANTIGUO'); x.nav = true; throw x; }
+  const fuentes = [`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, `https://unpkg.com/superdoc@${SD_V}/dist/superdoc.min.js`];
+  let fallo = '';
+  for (const src of fuentes) {
+    const onErr = ev => { if (ev && ev.filename && ev.filename.indexOf('superdoc') > -1) fallo = ev.message || fallo; };
+    window.addEventListener('error', onErr);
+    try { await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('red')); document.head.appendChild(sc); }); } catch (e) { fallo = fallo || 'sin conexión con ' + src.split('/')[2]; }
+    window.removeEventListener('error', onErr);
+    if (ok()) return window.SuperDoc.SuperDoc || window.SuperDoc;
+  }
+  const x = new Error('NO_CARGA'); x.nav = /Syntax|Unexpected|token/i.test(fallo); x.det = fallo; throw x;
+}
+function avisoEditor(err, fileId) {
+  const antiguo = err && err.nav;
+  modal('El editor no se puede abrir en este ordenador', `<div class="callout ${antiguo ? 'gold' : ''}" style="margin-bottom:12px">${ic('alert')}<div>${antiguo
+    ? `Este navegador (<b>${esc(navegadorInfo())}</b>) está desactualizado y no puede ejecutar el editor de documentos.<br><br><b>Solución:</b> actualice Google Chrome (menú ⋮ → Ayuda → Información de Google Chrome) o abra la plataforma con <b>Microsoft Edge</b> actualizado. Después vuelva a pulsar «Abrir el Word».`
+    : `No se ha podido cargar el editor (${esc(err && err.det || 'problema de conexión')}). Compruebe la conexión a Internet y vuelva a intentarlo. Si sigue igual, actualice el navegador (${esc(navegadorInfo())}).`}</div></div>
+    <div class="sm muted">Mientras tanto puede descargar el Word, corregirlo con Microsoft Word y subirlo con «Subir otra versión».</div>`,
+    `<button class="btn" id="qcl">Cerrar</button>${fileId ? `<button class="btn p" id="qdl">${ic('download')} Descargar el Word</button>` : ''}<button class="btn" id="qre">Volver a intentarlo</button>`);
+  $('#qcl').onclick = closeModal; $('#qre').onclick = () => location.reload();
+  if (fileId && $('#qdl')) $('#qdl').onclick = async () => { closeModal(); try { const f = await run(() => call('getFile', { fileId }), 'Descargando…'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b64bytes(f.base64)], { type: Docx.WT })); a.download = f.nombre || 'documento.docx'; a.click(); } catch (x) {} };
+}
 /* Pinta un Word en páginas (fuera de la vista) para imprimirlo exactamente como en el editor */
 async function imprimirDocx(blob, titulo) {
   loading('Preparando la impresión…');
   try {
     loadCss(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/style.css`);
-    await loadScript(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, 'SuperDoc');
+    const C = await cargarEditor();
     const prep = await Docx.preparar(blob);
     const host = document.createElement('div'); host.id = 'prnhost' + Date.now(); host.style.cssText = 'position:fixed;left:-20000px;top:0;width:900px;height:1200px;overflow:hidden'; document.body.appendChild(host);
-    const C = window.SuperDoc.SuperDoc || window.SuperDoc;
     let sd;
     await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('El documento tarda demasiado en prepararse')), 60000);
       sd = new C({ selector: '#' + host.id, document: prep.blob, documentMode: 'viewing', rulers: false, telemetry: { enabled: false }, onReady: () => { clearTimeout(t); res(); } }); });
@@ -2025,14 +2055,14 @@ async function openEditor(fileId, opts) {
     loadCss(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/style.css`);
     const lento = setTimeout(() => { const m = $('#wlsub'); if (m) m.textContent = 'La primera vez el editor tarda un poco en cargarse en este ordenador; después se abre al momento.'; }, 5000);
     const pre = !opts.blob && DOCC[fileId] ? await DOCC[fileId] : null;
-    const [f] = await Promise.all([opts.blob || pre ? null : call('getFile', { fileId, original: true }), loadScript(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/superdoc.min.js`, 'SuperDoc')]);
+    const [f] = await Promise.all([opts.blob || pre ? null : call('getFile', { fileId, original: true }), cargarEditor()]);
     clearTimeout(lento); const lm = $('#wlmsg'); if (lm) lm.textContent = 'Preparando la página…';
     const bruto = opts.blob || pre || new Blob([b64bytes(f.base64)], { type: Docx.WT });
     const prep = await Docx.preparar(bruto);
-    EDS.blob = prep.blob; EDS.numerado = prep.numerado; EDS.C = window.SuperDoc.SuperDoc || window.SuperDoc;
+    EDS.blob = prep.blob; EDS.numerado = prep.numerado; EDS.C = await cargarEditor();
     await montarSD(prep.blob);
     if (!$$('#wsd .superdoc-page, #wsd .ProseMirror').length) { const m = $('#wlsub'); if (m) m.innerHTML = 'Está tardando más de lo normal. <a href="#" onclick="location.reload();return false">Volver a intentarlo</a>'; }
-  } catch (err) { toast(err.message, 'err'); closeEditor(); return; }
+  } catch (err) { closeEditor(); if (err && /NAV_ANTIGUO|NO_CARGA/.test(err.message)) avisoEditor(err, fileId); else toast(err.message, 'err'); return; }
   $$('#wmodes button').forEach(b => b.onclick = () => { EDS.modo = b.dataset.m; EDS.sd.setDocumentMode(b.dataset.m); $$('#wmodes button').forEach(x => x.classList.toggle('on', x === b)); });
   if (puede) {
     $('#wcmb').onclick = ev => { ev.stopPropagation(); $('#wcm').classList.toggle('open'); };
@@ -2501,7 +2531,7 @@ const Mock = (() => {
     FIRMADO: { label: 'Firmado · para desglose', resp: ['COORDINADOR', 'SECRETARIA'] }, EN_SALIDA: { label: 'Pendiente del nº de salida', resp: ['COORDINADOR', 'SECRETARIA'] }, ARCHIVADO: { label: 'Archivado', resp: [] } };
   const SEC = ['SECRETARIA', 'COORDINADOR', 'TITULAR'];
   const FLUJO = { iniciar: { de: ['REGISTRADO'], a: 'EN_REDACCION', roles: SEC }, archivarDirecto: { de: ['REGISTRADO', 'EN_REDACCION'], a: 'ARCHIVADO', roles: SEC, comentario: true },
-    enviarRevision: { de: ['EN_REDACCION'], a: '*', roles: SEC, requiere: 'BORRADOR' }, enviarTitular: { de: ['REVISION_ADJUNTO'], a: 'VALIDACION', roles: ['ADJUNTO', 'TITULAR'] },
+    enviarRevision: { de: ['EN_REDACCION'], a: '*', roles: SEC, requiere: 'BORRADOR' }, enviarDirecto: { de: ['EN_REDACCION'], a: 'VALIDACION', roles: SEC, requiere: 'BORRADOR' }, enviarTitular: { de: ['REVISION_ADJUNTO'], a: 'VALIDACION', roles: ['ADJUNTO', 'TITULAR'] },
     saltarAdjunto: { de: ['REVISION_ADJUNTO'], a: 'VALIDACION', roles: ['TITULAR'] }, devolver: { de: ['REVISION_ADJUNTO', 'VALIDACION'], a: 'EN_REDACCION', roles: ['ADJUNTO', 'TITULAR'], comentario: true },
     validar: { de: ['REVISION_ADJUNTO', 'VALIDACION'], a: 'LISTO_IMPRIMIR', roles: ['TITULAR'] }, aFirma: { de: ['LISTO_IMPRIMIR'], a: 'EN_FIRMA', roles: SEC, datos: ['firmante'] },
     firmado: { de: ['EN_FIRMA'], a: 'FIRMADO', roles: SEC, requiere: 'FIRMADO', datos: ['fechaFirma'] }, devueltoFirma: { de: ['EN_FIRMA'], a: 'EN_REDACCION', roles: SEC },
@@ -2593,7 +2623,7 @@ const Mock = (() => {
     transition: p => { const e = exps.find(x => x.id === p.id); let a = FLUJO[p.accion].a; if (a === '*') a = cfg.revisionAdjunto === 'NO' || e.saltarAdjunto === 'SI' ? 'VALIDACION' : 'REVISION_ADJUNTO'; e.estado = a; Object.assign(e, p.datos || {}); if (p.accion === 'devueltoFirma') e.correccionesFirma = 'SI'; if (['firmado', 'reenviarFirma'].includes(p.accion)) e.correccionesFirma = '';
       const hoy = new Date().toISOString().slice(0, 10);
       if (['devolver', 'devueltoFirma', 'reabrir'].includes(p.accion)) Object.assign(e, { pendienteCorreccion: p.accion === 'devueltoFirma' ? 'Portafirmas' + (e.firmante ? ' del ' + e.firmante : '') : 'Titular', motivoCorreccion: p.comentario || '', fechaCorreccion: hoy });
-      if (['enviarRevision', 'enviarTitular', 'saltarAdjunto', 'validar', 'reenviarFirma', 'archivarDirecto'].includes(p.accion)) Object.assign(e, { pendienteCorreccion: '', motivoCorreccion: '', fechaCorreccion: '' });
+      if (['enviarRevision', 'enviarDirecto', 'enviarTitular', 'saltarAdjunto', 'validar', 'reenviarFirma', 'archivarDirecto'].includes(p.accion)) Object.assign(e, { pendienteCorreccion: '', motivoCorreccion: '', fechaCorreccion: '' });
       if (p.accion === 'cumplirDecreto') Object.assign(e, { mandato: e.decretoInforme || e.mandato, decretadoPor: e.firmante || e.decretadoPor, tipoMandato: 'Preparar respuesta', tipoRespuesta: '', borradorListo: '', descBreve: '', numSalidaOficina: '' });
       return H.getExp({ id: p.id }); },
     iaExtract: () => wait({ tipoDocumento: 'Nota verbal', numDocumento: 'SE/CPLP/2026/431', fechaDocumento: d(-3), organismo: 'Secretariado Ejecutivo de la CPLP', pais: 'Portugal', remitente: 'Secretariado Ejecutivo', cargoRemitente: 'Director de Cooperación',
