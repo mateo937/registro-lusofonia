@@ -801,7 +801,7 @@ async function vExp(id) {
   /* Una vez validado, la Coordinación y la Secretaría imprimen el validado desde aquí, sin volver atrás */
   const uVal = (e.archivos || []).filter(x => x.tipo === 'VALIDADO' && x.borrado !== 'SI' && x.borrado !== 'LIBERADO').sort((x, y) => String(y.fecha || y.creado || '').localeCompare(String(x.fecha || x.creado || '')) || (Number(y.version) || 0) - (Number(x.version) || 0))[0];
   const bVal = uVal && esSec() && !e.eliminado && ['LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'EN_SALIDA'].includes(e.estado)
-    ? `<button class="btn ${e.estado === 'LISTO_IMPRIMIR' ? 'p' : ''}" onclick="App.print('${uVal.fileId}')">${ic('print')} Imprimir el documento validado</button><button class="btn ghost" onclick="App.view('${uVal.fileId}')">${ic('eye')} Ver</button>` : '';
+    ? `<button class="btn ${e.estado === 'LISTO_IMPRIMIR' ? 'p' : ''}" onclick="App.print('${uVal.fileId}')">${ic('print')} Imprimir el documento validado</button><button class="btn ghost" onclick="App.bajarPdf('${uVal.fileId}')" title="Por si la impresora no funciona: imprímalo desde otro ordenador">${ic('download')} PDF</button><button class="btn ghost" onclick="App.view('${uVal.fileId}')">${ic('eye')} Ver</button>` : '';
   if (puedeDocs && !ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) && !(pendInstr(e) && e.sinInstruccion !== 'SI')) setTimeout(() => preparar(e), 400);
   if (ub && REDACCION.includes(e.estado)) setTimeout(() => preDoc(ub.fileId), 500);   // el Word se descarga antes de pulsar: el editor abre al momento
   const bCorr = corregir(e) ? `<div class="turno" style="background:#FEF3F2;border-color:#F5C2BE;color:#7A1C14">${ic('undo')}<div><b>Documento pendiente de corrección.</b> Devuelto por <b>${esc(e.pendienteCorreccion)}</b>${e.fechaCorreccion ? ' el ' + fd(String(e.fechaCorreccion).slice(0, 10)) : ''}.
@@ -1157,6 +1157,13 @@ function printHtml(html, title, css) {
   fr.contentDocument.write(`<html><head><meta charset="utf-8"><title>${esc(title || '')}</title><style>@page{size:A4;margin:0}body{margin:0;font-family:Arial,sans-serif}${css || ''}</style></head><body>${html}</body></html>`);
   fr.contentDocument.close(); setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); }, 600);
 }
+/* Descarga en PDF (por si la impresora no funciona: se imprime desde cualquier otro ordenador) */
+async function bajarPdf(fileId, nombre) {
+  const f = await run(() => call('getFile', { fileId }), 'Preparando el PDF…');
+  if (f.demo) return toast('En la vista previa no hay archivos reales');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b64bytes(f.base64)], { type: 'application/pdf' }));
+  a.download = String(nombre || f.nombre || 'documento').replace(/\.(docx?|pdf)$/i, '') + '.pdf'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
+}
 async function download(fileId) {
   const f = await run(() => call('getFile', { fileId, original: true }), 'Preparando la descarga…');
   if (f.demo) return toast('En la vista previa no hay archivos reales');
@@ -1405,7 +1412,7 @@ async function libro(tipo) {
     : '<th>Nº entrada</th><th>Fecha entrada</th><th>Documento</th><th>Procedencia</th><th>Asunto</th><th>Decreto / mandato</th><th>Nº salida</th><th>Nº Registro General</th><th>Archivo</th>';
   const fila = e => sal ? `<td><b>${esc(e.numSalidaOficina)}</b></td><td>${esc(e.fechaSalidaOficina)}</td><td>${esc(e.tipoDocumento)}</td><td>${esc(e.destinatarioSalida)}<br>${esc(e.organismoSalida)}</td><td>${esc(e.asunto)}</td><td>${esc(e.numEntrada)}</td><td>${esc(e.firmante)} ${esc(e.fechaFirma)}</td><td>${esc(e.numSalidaMinisterio)}<br>${esc(e.fechaSalida)}</td><td>${esc(e.fechaAcuse)}</td>`
     : `<td><b>${esc(e.numEntrada)}</b></td><td>${esc(e.fechaEntrada)}</td><td>${esc(e.tipoDocumento)} ${esc(e.numDocumento)}<br>${esc(e.fechaDocumento)}</td><td>${esc(e.organismo)}</td><td>${esc(e.asunto)}</td><td>${esc(e.decretadoPor)}<br>${esc(e.tipoMandato)}</td><td>${esc(e.numSalidaOficina)}</td><td>${esc(e.numSalidaMinisterio)}<br>${esc(e.fechaSalida)}</td><td>${esc(e.fechaArchivoGeneral)}</td>`;
-  printHtml(`<div style="padding:14mm"><div style="display:flex;gap:14px;align-items:center;border-bottom:2px solid #0A2350;padding-bottom:8px;margin-bottom:10px"><img src="${IMG.emblem}" style="width:54px"><div><h1>REPÚBLICA DE GUINEA ECUATORIAL · ${esc((S.cfg.nombreMinisterio || '').toUpperCase())}</h1><h2>${esc(S.cfg.nombreOficina)} · <b>Libro de registro de ${sal ? 'salida' : 'entrada'}</b> · Año ${anio} · ${rows.length} asientos</h2></div></div>
+  printHtml(`<div style="padding:14mm"><div style="display:flex;gap:14px;align-items:center;border-bottom:2px solid #0A2350;padding-bottom:8px;margin-bottom:10px"><img src="${IMG.emblemPrint || IMG.emblem}" style="width:54px"><div><h1>REPÚBLICA DE GUINEA ECUATORIAL · ${esc((S.cfg.nombreMinisterio || '').toUpperCase())}</h1><h2>${esc(S.cfg.nombreOficina)} · <b>Libro de registro de ${sal ? 'salida' : 'entrada'}</b> · Año ${anio} · ${rows.length} asientos</h2></div></div>
     <table><tr>${head}</tr>${rows.map(e => `<tr class="${e._anulado ? 'an' : ''}">${fila(e)}</tr>`).join('')}</table><p style="font-size:8.5pt;color:#555;margin-top:10px">Impreso el ${new Date().toLocaleString('es-ES')} por ${esc(S.user.nombre)} · Plataforma de Registro de la ${esc(S.cfg.nombreOficina)}</p></div>`,
     'Libro de ' + (sal ? 'salida ' : 'entrada ') + anio, '@page{size:A4 landscape;margin:0}body{font-size:9.5pt;color:#000}h1{font-size:12.5pt;margin:0}h2{font-size:10pt;font-weight:normal;margin:2px 0 0}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:3px 5px;text-align:left;vertical-align:top}th{font-size:8.5pt;background:#E8EDF5}tr{page-break-inside:avoid}.an td{color:#888;text-decoration:line-through}');
 }
@@ -1759,12 +1766,37 @@ const Docx = (() => {
   }
   async function tieneNumero(z) { for (const n of await piesDe(z)) { const x = await z.file(n).async('string'); if (x.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, p => campos(p).length ? '§' : '').includes('§')) return true; } return false; }
   /* Al abrir: declara los prefijos que falten y quita el número de página automático defectuoso. Devuelve si está numerado. */
+  /* El emblema y el membrete no deben quedar pegados al borde al imprimir: margen superior mínimo 1,5 cm y emblema a 1 cm del borde izquierdo */
+  function margenes(y) {
+    y = y.replace(/<w:ind w:left="-850"\/>/g, '<w:ind w:left="-425"/>');
+    return y.replace(/<w:pgMar([^>]*?)w:top="(\d+)"/g, (m, a, t) => +t < 851 ? '<w:pgMar' + a + 'w:top="851"' : m);
+  }
+  /* Algunas impresoras imprimen un recuadro gris alrededor de las imágenes con transparencia (el emblema):
+     se aplanan sobre fondo blanco, sin transparencia */
+  async function aplanar(bytes) {
+    try {
+      const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+      const g = c.getContext('2d'); g.drawImage(bmp, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data; let trans = false;
+      for (let i = 3; i < d.length; i += 4) if (d[i] < 255) { trans = true; break; }
+      if (!trans) return null;
+      g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      const b = await new Promise(r => c.toBlob(r, 'image/png'));
+      return new Uint8Array(await b.arrayBuffer());
+    } catch (e) { return null; }
+  }
   async function preparar(blob) {
     const z = await zip(blob); let cambio = false;
+    for (const n of Object.keys(z.files)) {
+      if (!/^word\/media\/.+\.png$/i.test(n) || z.files[n].dir) continue;
+      const o = await aplanar(await z.file(n).async('uint8array')); if (o) { z.file(n, o); cambio = true; }
+    }
     for (const n of Object.keys(z.files)) {
       if (!/\.(xml|rels)$/.test(n) || z.files[n].dir) continue;
       const x = await z.file(n).async('string'); let y = nsFix(x);
       if (/^word\/footer\d*\.xml$/.test(n) && /NUMPAGES/.test(y)) y = pieXml(y, false).x;   // «IF NUMPAGES > 1 PAGE»: se quita y se pregunta
+      if (n === 'word/document.xml') y = margenes(y);
       if (y !== x) { z.file(n, y); cambio = true; }
     }
     const numerado = await tieneNumero(z);
@@ -1886,17 +1918,17 @@ const Membrete = (() => {
       (o.sangria ? '<w:r>' + rPr(o) + '<w:tab/></w:r>' : '') + runs(t, o) + '</w:p>';
   }
   const vacio = (n, sz) => Array.from({ length: n || 1 }, () => '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:rPr><w:sz w:val="' + (sz || 20) + '"/></w:rPr></w:pPr></w:p>').join('');
-  const emblema = () => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="-850"/></w:pPr><w:r><w:rPr><w:noProof/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
+  const emblema = () => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="-425"/></w:pPr><w:r><w:rPr><w:noProof/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
     '<wp:extent cx="' + EMB_W + '" cy="' + EMB_H + '"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="1" name="Emblema"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
     '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="emblema.png"/><pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr></pic:nvPicPr>' +
     '<pic:blipFill><a:blip r:embed="rId5"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + EMB_W + '" cy="' + EMB_H + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
-  const linea = (et, v) => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="400" w:lineRule="exact"/><w:ind w:left="-850"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 38, b: true }) + '<w:t xml:space="preserve">' + x(et) + '</w:t></w:r><w:r>' + rPr({ font: SCRIPT, sz: 38 }) + '<w:t xml:space="preserve">' + x(v) + '</w:t></w:r></w:p>';
+  const linea = (et, v) => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="400" w:lineRule="exact"/><w:ind w:left="-425"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 38, b: true }) + '<w:t xml:space="preserve">' + x(et) + '</w:t></w:r><w:r>' + rPr({ font: SCRIPT, sz: 38 }) + '<w:t xml:space="preserve">' + x(v) + '</w:t></w:r></w:p>';
   function cuerpo(d) {
     const c = d.contenido || {}, nv = d.plantilla === 'nv', sz = nv ? 26 : 25, it = nv;
     let o = emblema() + linea('Núm. ', d.num || ('__________/' + String(d.anio || new Date().getFullYear()).slice(-3)));
     if (!nv) { if (c.referencia || d.referencia) o += linea('Ref.: ', c.referencia || d.referencia); }
     // Referencia de quien trabaja el escrito: debajo de «Ref.», en letra 2 puntos más pequeña
-    if (d.refTrabajo) o += '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="exact"/><w:ind w:left="-850"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 34 }) + '<w:t xml:space="preserve">' + x(d.refTrabajo) + '</w:t></w:r></w:p>';
+    if (d.refTrabajo) o += '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="exact"/><w:ind w:left="-425"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 34 }) + '<w:t xml:space="preserve">' + x(d.refTrabajo) + '</w:t></w:r></w:p>';
     o += vacio(1);
     if (c.titulo) o += par(c.titulo, { jc: 'center', b: true, i: it, u: nv, sz, before: 120, after: 240 });
     if (c.asunto && !nv) o += par('**Asunto:** ' + c.asunto, { sz, after: 200 });
@@ -2262,8 +2294,9 @@ async function openEditor(fileId, opts) {
     <div class="menu" id="wcm"><button class="btn sm" id="wcmb" title="Cambios marcados por otras personas">${ic('edit')} <span class="lb lb2">Cambios</span> ▾</button><div class="menu-l"><button id="waccept">${ic('check')} Aceptar todos los cambios marcados</button><button id="wreject">${ic('x')} Rechazar todos los cambios marcados</button></div></div>` : ''}
     <button class="btn sm" id="wvista" title="Cambiar entre vista de página y vista adaptada a la pantalla">${ic('file')} <span class="lb lb2">${movil ? 'Vista de página' : 'Ajustar a la pantalla'}</span></button>
     <button class="btn sm" id="wprint" title="Imprimir tal como se ve">${ic('print')} <span class="lb lb2">Imprimir</span></button>
-    <button class="btn sm" id="wdown" title="Descargar el Word">${ic('download')} <span class="lb lb2">Descargar</span></button>
-    ${!puede ? '' : opts.validar ? `<button class="btn sm ok" id="wval">${ic('stamp')} Validar<span class="lb"> y poner nº de salida</span></button>` : `<button class="btn sm g" id="wsave">${ic('check')} Guardar</button>`}
+    <button class="btn sm" id="wdown" title="Descargar el Word">${ic('download')} <span class="lb lb2">Word</span></button>
+    <button class="btn sm" id="wpdf" title="Descargar en PDF para imprimirlo en otro sitio">${ic('download')} <span class="lb lb2">PDF</span></button>
+    ${!puede ? '' : opts.validar ? `<button class="btn sm ok" id="wval">${ic('stamp')} Validar</button>` : `<button class="btn sm g" id="wsave">${ic('check')} Guardar</button>`}
   </div>
   <div class="wman">${ic(puede ? 'pen' : 'eye')}<div>${puede ? '' : '<b>Solo lectura</b> · '}<b>${e.sentido === 'SALIDA' ? 'Instrucciones' : 'Mandato'}${e.decretadoPor ? ' (' + esc(e.decretadoPor) + ')' : ''}:</b> ${esc(e.mandato || e.resumen || 'sin texto del decreto')}${e.plazo ? ` · <b>Plazo:</b> ${fd(e.plazo)}` : ''}</div></div>
   <div class="wnum" id="wnum"></div>
@@ -2305,6 +2338,10 @@ async function openEditor(fileId, opts) {
     const b = await exportarEditor(true), dirty = EDS.dirty;
     EDS.movil = !EDS.movil; $('#wed').classList.toggle('web', EDS.movil);
     await montarSD(b); EDS.dirty = dirty; $('#wvista .lb2').textContent = EDS.movil ? 'Vista de página' : 'Ajustar a la pantalla';
+  };
+  $('#wpdf').onclick = async () => {
+    if (EDS.dirty) { if (!await ask('Descargar en PDF', 'Hay cambios sin guardar. El PDF se hace con la última versión <b>guardada</b>. Guarde antes si quiere incluir los cambios.', 'Descargar igualmente', 'ok')) return; }
+    bajarPdf(EDS.fileId, EDS.nombre);
   };
   $('#wprint').onclick = async () => {
     if (!EDS.movil && $$('#wsd .superdoc-page').length) return imprimirPaginas($$('#wsd .superdoc-page'), EDS.nombre);
@@ -2582,7 +2619,7 @@ async function caratula() {
   const ks = sal ? ['numSalidaMinisterio', 'fechaSalida', 'tipoDocumento', 'destinatarioSalida', 'organismoSalida', 'ambito', 'clasificacion', 'antecedentes', 'firmante', 'numSalidaOficina', 'fechaSalidaOficina']
     : ['numEntrada', 'fechaEntrada', 'numEntradaMinisterio', 'fechaEntradaMinisterio', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'organismo', 'pais', 'remitente', 'ambito', 'clasificacion', 'urgencia', 'decretadoPor', 'fechaDecreto', 'tipoMandato', 'plazo', 'numSalidaMinisterio', 'fechaSalida', 'numSalidaOficina'];
   printHtml(`<div style="padding:16mm 18mm;font-size:11pt;color:#111">
-    <div style="display:flex;gap:16px;align-items:center;border-bottom:3px solid #0A2350;padding-bottom:10px"><img src="${IMG.emblem}" style="width:70px"><div style="flex:1"><div style="font-size:9pt;letter-spacing:.12em">REPÚBLICA DE GUINEA ECUATORIAL</div><div style="font-weight:700;font-size:12pt">${esc(S.cfg.nombreMinisterio || '')}</div><div style="font-size:11pt">${esc(S.cfg.nombreOficina || '')}</div></div><div style="display:flex;gap:10px;text-align:center;font-size:7pt;color:#444"><div style="width:26mm">${qr.replace('<svg', '<svg style="width:26mm;height:26mm"')}<div>Abrir en la plataforma</div></div>${qrPdf ? `<div style="width:26mm">${qrPdf.replace('<svg', '<svg style="width:26mm;height:26mm"')}<div>Expediente completo en PDF</div></div>` : ''}</div></div>
+    <div style="display:flex;gap:16px;align-items:center;border-bottom:3px solid #0A2350;padding-bottom:10px"><img src="${IMG.emblemPrint || IMG.emblem}" style="width:70px"><div style="flex:1"><div style="font-size:9pt;letter-spacing:.12em">REPÚBLICA DE GUINEA ECUATORIAL</div><div style="font-weight:700;font-size:12pt">${esc(S.cfg.nombreMinisterio || '')}</div><div style="font-size:11pt">${esc(S.cfg.nombreOficina || '')}</div></div><div style="display:flex;gap:10px;text-align:center;font-size:7pt;color:#444"><div style="width:26mm">${qr.replace('<svg', '<svg style="width:26mm;height:26mm"')}<div>Abrir en la plataforma</div></div>${qrPdf ? `<div style="width:26mm">${qrPdf.replace('<svg', '<svg style="width:26mm;height:26mm"')}<div>Expediente completo en PDF</div></div>` : ''}</div></div>
     <div style="margin:18px 0 6px;font-size:10pt;letter-spacing:.1em;color:#555">CARÁTULA DE EXPEDIENTE · ${sal ? 'SALIDA' : 'ENTRADA'}</div>
     <div style="display:flex;gap:12px;flex-wrap:wrap">${[['numEntrada', 'Nº DE ENTRADA (OFICINA)', '#0A2350'], ['numEntradaMinisterio', 'Nº DE ENTRADA EN EL MINISTERIO', '#0A2350'], ['numSalidaMinisterio', 'Nº DE SALIDA DEL MINISTERIO', '#15803D']]
       .filter(x => e[x[0]]).map(x => `<div style="border:2px solid ${x[2]};border-radius:8px;padding:8px 16px"><div style="font-size:8pt;color:#555">${x[1]}</div><div style="font-size:22pt;font-weight:700;font-family:Georgia,serif">${esc(e[x[0]])}</div></div>`).join('')}</div>
@@ -2755,7 +2792,7 @@ window.App = {
   tab(t) { S.tab = t; $$('.tab').forEach(b => b.classList.toggle('on', b.getAttribute('onclick').includes("'" + t + "'"))); $('#tabc').innerHTML = tabHtml(S.cur); bindExp(); },
   act, view: viewFile, print: printFile, download, editOnline, delFile, review, applyIA, pickScan, attach, toExp, editExp,
   subirWord, delExp, restoreExp, purgeExp, backup, liberar, caratula, etiqueta, saveSalida,
-  subirBib, verBib, bajarBib, retirarBib, instruir, trabajarSin, espacio, _espSel: espSel, expPdf: () => expPdf(),
+  subirBib, verBib, bajarBib, retirarBib, instruir, trabajarSin, bajarPdf: (id, n) => bajarPdf(id, n), espacio, _espSel: espSel, expPdf: () => expPdf(),
   viewScan: id => viewFile(id), newFromScan: async id => { S.nueva = { scan: null, ia: {} }; await go('nueva'); selScan(id); }, selScan, readIA, saveNueva,
   csv, libro, contact, user, userSet, approve: email => userSet(email, 'SI', $('#pr-' + CSS.escape(email)).value), saveCfg
 };
@@ -2887,6 +2924,8 @@ const Mock = (() => {
   return { call: (a, p) => (H[a] ? H[a](p) : wait(null)), _exps: exps };
 })();
 
+/* El emblema de las impresiones (carátula, sello…) también sin transparencia, para que ninguna impresora le ponga un recuadro */
+(async () => { try { const r = await fetch(IMG.emblem), b = await r.blob(), bmp = await createImageBitmap(b); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0); IMG.emblemPrint = c.toDataURL('image/png'); } catch (e) {} })();
 boot();
 </script>
 </body>
