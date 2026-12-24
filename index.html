@@ -805,7 +805,7 @@ async function vExp(id) {
   ${miTurno && !e.eliminado && e.estado !== 'ARCHIVADO' ? `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${S.user.rol === 'ADJUNTO' ? 'Haga la primera revisión del Word y pulse «Enviar al Embajador» o «Devolver con comentarios».' : isTit() && e.estado === 'VALIDACION' ? 'Revise y valide el documento para que se pueda imprimir.' : isTit() && e.estado === 'REVISION_ADJUNTO' ? 'Está en la revisión del Adjunto: puede adelantarse con «Saltar al Adjunto y revisar yo».' : (!ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) ? 'Pulse <b>«Preparar la respuesta»</b>: elija el tipo de escrito y cómo empezar (borrador preparado por la plataforma, en blanco o subiendo un Word).' : 'Use los botones de la barra de abajo.')}</div></div>` : ''}
   <div class="card">
     <div class="dhead"><div style="flex:1;min-width:260px">
-      <div class="nums">${e.numEntrada ? `<div class="numbox"><small>Nº de entrada</small><b>${esc(e.numEntrada)}</b></div>` : ''}${e.numSalidaOficina ? `<div class="numbox"><small>Nº de salida</small><b>${esc(e.numSalidaOficina)}</b></div>` : ''}${e.numSalidaMinisterio ? `<div class="numbox"><small>Registro General</small><b>${esc(e.numSalidaMinisterio)}</b></div>` : ''}</div>
+      <div class="nums">${e.numEntrada ? `<div class="numbox"><small>Nº de entrada</small><b>${esc(e.numEntrada)}</b></div>` : ''}${e.numEntradaMinisterio ? `<div class="numbox"><small>Entrada en el Ministerio</small><b>${esc(e.numEntradaMinisterio)}</b></div>` : ''}${e.numSalidaMinisterio ? `<div class="numbox"><small>Nº de salida del Ministerio</small><b>${esc(e.numSalidaMinisterio)}</b></div>` : ''}${e.numSalidaOficina ? `<div class="numbox"><small>Salida de la Oficina</small><b>${esc(e.numSalidaOficina)}</b></div>` : ''}</div>
       <div class="row wrap" style="margin-top:8px">${dirB(e)}${badgeE(e)}${e.clasificacion && e.clasificacion !== 'Ordinario' ? `<span class="chip res">${ic('shield')} ${esc(e.clasificacion)}</span>` : ''}${e.urgencia && e.urgencia !== 'Normal' ? `<span class="chip urg">${esc(e.urgencia)}</span>` : ''}${plazo(e)}</div>
       <h2>${esc(e.asunto)}</h2>
       <div class="meta">${sal ? `<span>Para <b>${esc(e.destinatarioSalida || '—')}</b>${e.organismoSalida ? ' · ' + esc(e.organismoSalida) : ''}</span><span>Salida de la Oficina: <b>${fd(e.fechaSalidaOficina)}</b></span>`
@@ -1456,24 +1456,36 @@ async function espacio() {
   if (!isTit()) return;
   const pinta = o => {
     const fila = (l, v, nota) => `<tr><td>${l}${nota ? `<div class="sm muted">${nota}</div>` : ''}</td><td style="text-align:right;white-space:nowrap"><b>${size(v)}</b></td></tr>`;
+    const items = (o.listaRestos || []).concat(o.listaPapelera || []);
     return `<div class="gauge" style="margin-bottom:8px"><i style="width:${Math.max(2, o.pct || 0)}%;background:${(o.pct || 0) >= 90 ? 'var(--bad)' : (o.pct || 0) >= 70 ? 'var(--warn)' : 'var(--ok)'}"></i></div>
       <div class="sm muted" style="margin-bottom:10px">${size(o.used)} usados de ${size(o.limit)} (${o.pct || 0} %) en la cuenta de Google de la plataforma.</div>
-      <table class="tbl"><tbody>${fila('Documentos de los expedientes', o.documentos)}
+      <table class="tbl"><tbody>${fila('Documentos de los expedientes', o.documentos, 'Se conservan siempre: no se pueden borrar desde aquí')}
       ${fila('Restos que ya no sirven', o.restos, o.nRestos + ' archivos: versiones sustituidas, documentos borrados y temporales')}
-      ${fila('Papelera de Google Drive', o.papelera, o.nPapelera + ' archivos borrados que siguen ocupando espacio hasta vaciarla')}
-      ${fila('Otros de la cuenta de Google', o.otros, 'Correo enviado por la plataforma (Gmail), base de datos y sistema. No se puede liberar desde aquí.')}</tbody></table>`;
+      ${fila('Papelera de Google Drive', o.papelera, o.nPapelera + ' archivos borrados que siguen ocupando espacio')}
+      ${fila('Otros de la cuenta de Google', o.otros, 'Correo enviado por la plataforma (Gmail), base de datos y sistema')}</tbody></table>
+      ${items.length ? `<div class="row" style="margin:14px 0 6px"><b>Elija qué borrar</b><span class="sp sm"><a href="#" onclick="$$('#esplist input').forEach(x=>x.checked=true);App._espSel();return false">Marcar todo</a> · <a href="#" onclick="$$('#esplist input').forEach(x=>x.checked=false);App._espSel();return false">Desmarcar</a></span></div>
+        <div id="esplist" style="max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:8px">${items.map(x => `<label style="display:flex;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line2);cursor:pointer"><input type="checkbox" value="${esc(x.id)}" data-b="${x.bytes}" onchange="App._espSel()"><span style="flex:1;min-width:0"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.nombre)}</span><span class="sm muted">${esc(x.donde || '')}</span></span><span class="sm" style="white-space:nowrap">${size(x.bytes)}</span></label>`).join('')}</div>
+        <div class="sm muted" style="margin-top:6px">Solo se borra lo que usted marque. Los documentos de los expedientes y de la Biblioteca nunca aparecen aquí.</div>`
+      : `<div class="callout" style="margin-top:12px">${ic('check')}<div>No hay restos ni papelera que borrar. Todo el espacio de Drive es de documentos que se conservan.</div></div>`}`;
   };
-  modal('Qué ocupa espacio', `<div id="esp"><div class="spin"></div><div class="sm muted" style="text-align:center">Analizando…</div></div>`, `<button class="btn" onclick="App.close()">Cerrar</button><button class="btn d" id="espgo" disabled>${ic('trash')} Borrar restos y vaciar la papelera</button>`);
-  try {
-    const o = await call('espacio'); $('#esp').innerHTML = pinta(o); S.storage = { used: o.used, limit: o.limit, pct: o.pct };
-    const b = $('#espgo'); b.disabled = !(o.restos + o.papelera > 0) && !o.nRestos && !o.nPapelera;
-    b.onclick = async () => {
-      b.disabled = true;
-      const r = await run(() => call('limpiarEspacio'), 'Liberando espacio…');
-      $('#esp').innerHTML = `<div class="callout" style="margin-bottom:10px">${ic('check')}<div>Se han borrado ${r.borrados} restos (${size(r.liberado)}) y se ha vaciado la papelera de Drive. Google puede tardar unos minutos en actualizar la cifra total.</div></div>` + pinta(r);
-      S.storage = { used: r.used, limit: r.limit, pct: r.pct };
+  modal('Qué ocupa espacio', `<div id="esp"><div class="spin"></div><div class="sm muted" style="text-align:center">Analizando…</div></div>`, `<button class="btn" onclick="App.close()">Cerrar</button><button class="btn d" id="espgo" disabled>${ic('trash')} Borrar lo marcado</button>`);
+  const carga = async o => {
+    $('#esp').innerHTML = pinta(o); S.storage = { used: o.used, limit: o.limit, pct: o.pct }; App._espSel();
+    $('#espgo').onclick = async () => {
+      const ids = $$('#esplist input:checked').map(x => x.value); if (!ids.length) return;
+      const tot = $$('#esplist input:checked').reduce((t, x) => t + (+x.dataset.b || 0), 0);
+      if (!confirm(`¿Borrar definitivamente ${ids.length} archivo${ids.length === 1 ? '' : 's'} (${size(tot)})? No se pueden recuperar.`)) return;
+      const r = await run(() => call('limpiarEspacio', { ids }), 'Borrando lo marcado…');
+      await carga(r);
+      $('#esp').insertAdjacentHTML('afterbegin', `<div class="callout" style="margin-bottom:10px">${ic('check')}<div>Se han borrado ${r.borrados} archivo${r.borrados === 1 ? '' : 's'} (${size(r.liberado)}). Google puede tardar unos minutos en actualizar la cifra total.</div></div>`);
     };
-  } catch (x) { $('#esp').innerHTML = `<div class="callout">${ic('alert')}<div>${esc(x.message)}</div></div>`; }
+  };
+  try { await carga(await call('espacio')); }
+  catch (x) { $('#esp').innerHTML = `<div class="callout">${ic('alert')}<div>${esc(x.message)}</div></div>`; }
+}
+function espSel() {
+  const b = $('#espgo'); if (!b) return; const m = $$('#esplist input:checked');
+  b.disabled = !m.length; b.innerHTML = `${ic('trash')} Borrar lo marcado${m.length ? ` (${m.length} · ${size(m.reduce((t, x) => t + (+x.dataset.b || 0), 0))})` : ''}`;
 }
 
 /* ------------------------------ EXPEDIENTE COMPLETO EN UN SOLO PDF ------------------------------ */
@@ -1481,16 +1493,17 @@ async function expPdf(e) {
   e = e || S.cur; if (!e) return;
   await loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'PDFLib');
   const { PDFDocument } = window.PDFLib;
-  // Documentos vivos: del último borrador solo la versión más reciente; el resto, todos
-  const docs = (e.archivos || []).filter(a => !a.borrado);
-  const ub = docs.filter(a => a.tipo === 'BORRADOR').sort((x, y) => (Number(y.version) || 0) - (Number(x.version) || 0))[0];
-  const lista = docs.filter(a => a.tipo !== 'BORRADOR' || a === ub);
+  // Del escrito solo se guarda la última validación (si aún no hay, el último borrador); el resto de documentos, todos
+  const docs = (e.archivos || []).filter(a => !a.borrado || a.borrado === 'LIBERADO');
+  const ult = t => docs.filter(a => a.tipo === t).sort((x, y) => String(y.fecha || '').localeCompare(String(x.fecha || '')) || (Number(y.version) || 0) - (Number(x.version) || 0))[0];
+  const uv = ult('VALIDADO'), ub = uv ? null : ult('BORRADOR');
+  const lista = docs.filter(a => (a.tipo !== 'BORRADOR' && a.tipo !== 'VALIDADO') || a === uv || a === ub);
   modal('Expediente completo en PDF', `<div class="sm" id="xpm">Preparando la portada…</div><div class="prog" style="margin-top:10px"><i id="xpb" style="width:3%"></i></div>`, `<button class="btn" onclick="App.close()">Cancelar</button>`);
   const paso = (t, i) => { const m = $('#xpm'), bar = $('#xpb'); if (m) m.textContent = t; if (bar) bar.style.width = Math.round(i / (lista.length + 1) * 100) + '%'; };
   const out = await PDFDocument.create(); const fallidos = [];
   const añadePdf = async bytes => { const src = await PDFDocument.load(bytes, { ignoreEncryption: true }); (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p)); };
   try {
-    const port = await call('portadaPdf', { id: e.id }); await añadePdf(b64bytes(port.base64));
+    const port = await call('portadaPdf', { id: e.id, ids: lista.map(a => a.fileId) }); await añadePdf(b64bytes(port.base64));
     for (let i = 0; i < lista.length; i++) {
       const a = lista[i]; paso(`Añadiendo ${i + 1} de ${lista.length}: ${a.nombre}`, i + 1);
       if (!$('#xpm')) return;   // cancelado
@@ -2474,12 +2487,13 @@ const urlExp = e => (S.cfg.urlPublica || location.href.split('#')[0]) + '#exp=' 
 async function caratula() {
   const e = S.cur, sal = e.sentido === 'SALIDA', qr = await qrSvg(urlExp(e), 3), qrPdf = await qrSvg(urlExp(e) + '&pdf=1', 3);
   const fila = (k, v) => v ? `<tr><th>${esc(LBL[k] || k)}</th><td>${DATE_F.includes(k) ? fd(v) : esc(v)}</td></tr>` : '';
-  const ks = sal ? ['numSalidaOficina', 'fechaSalidaOficina', 'tipoDocumento', 'destinatarioSalida', 'organismoSalida', 'ambito', 'clasificacion', 'antecedentes', 'firmante', 'numSalidaMinisterio', 'fechaSalida']
-    : ['numEntrada', 'fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'organismo', 'pais', 'remitente', 'ambito', 'clasificacion', 'urgencia', 'decretadoPor', 'fechaDecreto', 'tipoMandato', 'plazo', 'numSalidaOficina', 'numSalidaMinisterio'];
+  const ks = sal ? ['numSalidaMinisterio', 'fechaSalida', 'tipoDocumento', 'destinatarioSalida', 'organismoSalida', 'ambito', 'clasificacion', 'antecedentes', 'firmante', 'numSalidaOficina', 'fechaSalidaOficina']
+    : ['numEntrada', 'fechaEntrada', 'numEntradaMinisterio', 'fechaEntradaMinisterio', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'organismo', 'pais', 'remitente', 'ambito', 'clasificacion', 'urgencia', 'decretadoPor', 'fechaDecreto', 'tipoMandato', 'plazo', 'numSalidaMinisterio', 'fechaSalida', 'numSalidaOficina'];
   printHtml(`<div style="padding:16mm 18mm;font-size:11pt;color:#111">
     <div style="display:flex;gap:16px;align-items:center;border-bottom:3px solid #0A2350;padding-bottom:10px"><img src="${IMG.emblem}" style="width:70px"><div style="flex:1"><div style="font-size:9pt;letter-spacing:.12em">REPÚBLICA DE GUINEA ECUATORIAL</div><div style="font-weight:700;font-size:12pt">${esc(S.cfg.nombreMinisterio || '')}</div><div style="font-size:11pt">${esc(S.cfg.nombreOficina || '')}</div></div><div style="display:flex;gap:10px;text-align:center;font-size:7pt;color:#444"><div style="width:26mm">${qr.replace('<svg', '<svg style="width:26mm;height:26mm"')}<div>Abrir en la plataforma</div></div><div style="width:26mm">${qrPdf.replace('<svg', '<svg style="width:26mm;height:26mm"')}<div>Expediente completo en PDF</div></div></div></div>
     <div style="margin:18px 0 6px;font-size:10pt;letter-spacing:.1em;color:#555">CARÁTULA DE EXPEDIENTE · ${sal ? 'SALIDA' : 'ENTRADA'}</div>
-    <div style="display:flex;gap:12px">${e.numEntrada ? `<div style="border:2px solid #0A2350;border-radius:8px;padding:8px 16px"><div style="font-size:8.5pt;color:#555">Nº DE ENTRADA</div><div style="font-size:24pt;font-weight:700;font-family:Georgia,serif">${esc(e.numEntrada)}</div></div>` : ''}${e.numSalidaOficina ? `<div style="border:2px solid #15803D;border-radius:8px;padding:8px 16px"><div style="font-size:8.5pt;color:#555">Nº DE SALIDA</div><div style="font-size:24pt;font-weight:700;font-family:Georgia,serif">${esc(e.numSalidaOficina)}</div></div>` : ''}</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">${[['numEntrada', 'Nº DE ENTRADA (OFICINA)', '#0A2350'], ['numEntradaMinisterio', 'Nº DE ENTRADA EN EL MINISTERIO', '#0A2350'], ['numSalidaMinisterio', 'Nº DE SALIDA DEL MINISTERIO', '#15803D']]
+      .filter(x => e[x[0]]).map(x => `<div style="border:2px solid ${x[2]};border-radius:8px;padding:8px 16px"><div style="font-size:8pt;color:#555">${x[1]}</div><div style="font-size:22pt;font-weight:700;font-family:Georgia,serif">${esc(e[x[0]])}</div></div>`).join('')}</div>
     <h1 style="font-family:Georgia,serif;font-size:17pt;margin:16px 0 8px">${esc(e.asunto)}</h1>
     ${e.mandato ? `<div style="border-left:4px solid #0B4AA2;background:#F2F6FD;padding:8px 12px;margin:10px 0"><b>${sal ? 'Instrucciones' : 'Decreto / mandato'}:</b> ${esc(e.mandato)}</div>` : ''}
     <table style="width:100%;border-collapse:collapse;margin-top:10px">${ks.map(k => fila(k, e[k])).join('')}</table>
@@ -2648,7 +2662,7 @@ window.App = {
   tab(t) { S.tab = t; $$('.tab').forEach(b => b.classList.toggle('on', b.getAttribute('onclick').includes("'" + t + "'"))); $('#tabc').innerHTML = tabHtml(S.cur); bindExp(); },
   act, view: viewFile, print: printFile, download, editOnline, delFile, review, applyIA, pickScan, attach, toExp, editExp,
   subirWord, delExp, restoreExp, purgeExp, backup, liberar, caratula, etiqueta, saveSalida,
-  subirBib, verBib, bajarBib, retirarBib, espacio, expPdf: () => expPdf(),
+  subirBib, verBib, bajarBib, retirarBib, espacio, _espSel: espSel, expPdf: () => expPdf(),
   viewScan: id => viewFile(id), newFromScan: async id => { S.nueva = { scan: null, ia: {} }; await go('nueva'); selScan(id); }, selScan, readIA, saveNueva,
   csv, libro, contact, user, userSet, approve: email => userSet(email, 'SI', $('#pr-' + CSS.escape(email)).value), saveCfg
 };
@@ -2671,6 +2685,8 @@ const Mock = (() => {
     anotarSalida: { de: ['EN_SALIDA'], a: 'ARCHIVADO', roles: SEC, datos: ['numSalidaMinisterio', 'fechaSalida'] },
     reabrir: { de: ['LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'EN_SALIDA', 'ARCHIVADO'], a: 'EN_REDACCION', roles: ['TITULAR'], comentario: true } };
   const ROLES = { TITULAR: 'Embajador Titular', ADJUNTO: 'Embajador Adjunto', COORDINADOR: 'Coordinador General', SECRETARIA: 'Secretaría', CONSULTA: 'Funcionario (consulta)' };
+  let espL = [{ id: 'r1', nombre: 'v3 · borrador sustituido.docx', bytes: 52e3, donde: 'Expediente 12/026' }, { id: 'r2', nombre: 'tmp_conv.gdoc', bytes: 9e3, donde: 'Temporales de la plataforma' }, { id: 'p1', nombre: 'escaneo antiguo.pdf', bytes: 2.1e6, donde: 'Papelera de Drive', pap: 1 }];
+  const espM = () => { const r = espL.filter(x => !x.pap), q = espL.filter(x => x.pap); return { restos: r.reduce((t, x) => t + x.bytes, 0), nRestos: r.length, papelera: q.reduce((t, x) => t + x.bytes, 0), nPapelera: q.length, listaRestos: r, listaPapelera: q }; };
   const bib = [{ id: 'b1', titulo: 'Estatutos de la CPLP (revisión 2007)', categoria: 'Estatutos y reglamentos', descripcion: 'Texto consolidado de los Estatutos de la Comunidad.', fecha: '2007-07-02', fileId: 'fb1', nombre: 'estatutos.pdf', mime: 'application/pdf', tamano: 420000, subidoPor: 'Ricardo Mateo Sila', subido: '2026-12-20 10:00' }];
   const U = { email: 'ricardomateosila@gmail.com', nombre: 'Ricardo Mateo Sila', cargo: 'Embajador encargado de la Lusofonía', rol: 'TITULAR', rolLabel: 'Embajador Titular', activo: 'SI' };
   const users = [U, { email: 'adjunto@ejemplo.com', nombre: 'Embajador Adjunto (ejemplo)', cargo: 'Embajador Adjunto', rol: 'ADJUNTO', activo: 'SI' },
@@ -2747,8 +2763,8 @@ const Mock = (() => {
     listScans: () => wait(scans), users: () => wait(users), contacts: () => wait(contactos),
     biblio: () => wait(bib), subirBiblio: p => { bib.unshift({ id: 'b' + Date.now(), titulo: p.titulo, categoria: p.categoria, descripcion: p.descripcion, fecha: p.fecha, fileId: 'fb' + Date.now(), nombre: p.nombre, mime: p.mime, tamano: Math.round(p.base64.length * .75), subidoPor: U.nombre, subido: new Date().toISOString() }); return wait(bib); },
     retirarBiblio: p => { const i = bib.findIndex(b => b.id === p.id); if (i > -1) bib.splice(i, 1); return wait(bib); },
-    espacio: () => wait({ used: 912e6, limit: 16106127360, pct: 6, documentos: 41e6, drive: 260e6, papelera: 180e6, nPapelera: 37, restos: 95e6, nRestos: 22, otros: 472e6 }),
-    limpiarEspacio: () => wait({ used: 637e6, limit: 16106127360, pct: 4, documentos: 41e6, drive: 165e6, papelera: 0, nPapelera: 0, restos: 0, nRestos: 0, otros: 472e6, borrados: 22, liberado: 275e6 }),
+    espacio: () => wait(Object.assign({ used: 912e6, limit: 16106127360, pct: 6, documentos: 41e6, drive: 260e6, otros: 472e6 }, espM())),
+    limpiarEspacio: p => { const b = espL.filter(x => p.ids.includes(x.id)); espL = espL.filter(x => !p.ids.includes(x.id)); return wait(Object.assign({ used: 900e6, limit: 16106127360, pct: 6, documentos: 41e6, drive: 200e6, otros: 472e6, borrados: b.length, liberado: b.reduce((t, x) => t + x.bytes, 0) }, espM())); },
     saveContact: p => { if (p.id) Object.assign(contactos.find(c => c.id === p.id), p); else contactos.push(Object.assign({}, p, { id: 'c' + Date.now() })); return wait(contactos); },
     saveUser: p => { const u = users.find(x => x.email === p.email); if (u) Object.assign(u, p); else users.push(p); return wait(users); },
     saveConfig: p => { Object.assign(cfg, p, { geminiKey: '••••••' }); return wait(cfg); },
