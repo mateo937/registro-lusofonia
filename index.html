@@ -366,7 +366,7 @@ const OPT = {
   medioEnvio: ['En mano', 'Valija diplomática', 'Correo postal', 'Correo electrónico', 'Mensajería'],
   pais: ['Angola', 'Brasil', 'Cabo Verde', 'Guinea-Bissau', 'Guinea Ecuatorial', 'Mozambique', 'Portugal', 'Santo Tomé y Príncipe', 'Timor Oriental', 'Camerún', 'Gabón', 'Nigeria', 'España', 'Francia', 'Estados Unidos', 'China', 'Rusia', 'Marruecos', 'Sudáfrica']
 };
-const LBL = {
+const LBL = { instruccionTitular: 'Instrucciones del Embajador Titular',
   numEntrada: 'Nº de entrada (Oficina)', fechaEntrada: 'Fecha de entrada en la Oficina', numDocumento: 'Nº / referencia del documento', fechaDocumento: 'Fecha del documento',
   tipoDocumento: 'Tipo de documento', organismo: 'Organismo de procedencia', pais: 'País', remitente: 'Firmante / remitente', cargoRemitente: 'Cargo del remitente',
   asunto: 'Asunto', resumen: 'Resumen', palabrasClave: 'Palabras clave', ambito: 'Ámbito', idioma: 'Idioma', clasificacion: 'Clasificación', urgencia: 'Urgencia',
@@ -395,7 +395,10 @@ function accLabel(e, k) {
   return ACC[k].l;
 }
 const corregir = e => e.pendienteCorreccion && e.estado === 'EN_REDACCION';
-const badgeE = e => `<span class="badge" style="color:${COLORS[e.estado]};background:${BG(COLORS[e.estado])}">${esc(estLabelE(e))}</span>${corregir(e) ? '<span class="badge" style="color:#B42318;background:#FEE4E2;margin-left:4px">A corregir</span>' : ''}`;
+const badgeE = e => `<span class="badge" style="color:${COLORS[e.estado]};background:${BG(COLORS[e.estado])}">${esc(estLabelE(e))}</span>${corregir(e) ? '<span class="badge" style="color:#B42318;background:#FEE4E2;margin-left:4px">A corregir</span>' : ''}${pendInstr(e) ? '<span class="badge" style="color:#8A5A00;background:#FFF4D6;margin-left:4px">Sin instrucciones</span>' : ''}`;
+/* Instrucciones del Embajador Titular: qué se hace con cada documento registrado (aunque haya decreto) */
+const puedeInstruir = () => !!S.user && (S.user.rol === 'TITULAR' || (S.user.rol === 'ADJUNTO' && S.cfg.delegarInstruccion === 'SI'));
+const pendInstr = e => !!e && e.sentido !== 'SALIDA' && !e.instruccionTitular && !e.eliminado && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado);
 const ACC = {
   iniciar: { l: 'Iniciar el trabajo', i: 'pen', c: 'p' }, enviarRevision: { l: 'Enviar a revisión', i: 'send', c: 'p' }, enviarDirecto: { l: 'Enviar directamente al Embajador Titular', i: 'send', c: 'g' },
   enviarTitular: { l: 'Enviar al Embajador', i: 'send', c: 'p' }, saltarAdjunto: { l: 'Saltar al Adjunto y revisar yo', i: 'skip', c: '' },
@@ -466,7 +469,7 @@ const fileIcon = (m, n) => { const k = fileKind(m, n); return `<div class="fi ${
 const isTit = () => S.user && ['TITULAR', 'COORDINADOR'].includes(S.user.rol);   // el Titular y la Coordinación General (que puede todo menos validar)
 const esTitular = () => S.user && S.user.rol === 'TITULAR';
 function misEstados() { const r = S.user.rol; return Object.keys(S.estados).filter(k => (S.estados[k].resp || []).includes(r)); }
-function misTareas() { const m = misEstados().filter(k => k !== 'EN_FIRMA'); return S.exps.filter(e => m.includes(e.estado) && !(e.sentido === 'SALIDA' && e.estado === 'REGISTRADO')).sort((a, b) => (a.plazo || '9').localeCompare(b.plazo || '9')); }
+function misTareas() { const m = misEstados().filter(k => k !== 'EN_FIRMA'), pi = puedeInstruir(); return S.exps.filter(e => (m.includes(e.estado) && !(e.sentido === 'SALIDA' && e.estado === 'REGISTRADO')) || (pi && pendInstr(e))).sort((a, b) => (a.plazo || '9').localeCompare(b.plazo || '9')); }
 
 /* ------------------------------ ACCESO ------------------------------ */
 function seal(sz) { return `<div class="seal" ${sz ? `style="width:${sz}px;height:${sz}px"` : ''}><img src="${S.cfg.logoEscudo ? esc(S.cfg.logoEscudo) : IMG.emblem}" alt="Oficina de la Lusofonía"></div>`; }
@@ -670,8 +673,8 @@ const kpi = (i, v, l, col) => `<div class="card kpi"><div class="row">${ic(i)}</
 function turnoBanner(t) {
   if (!t.length) return '';
   const r = S.user.rol, que = r === 'ADJUNTO' ? 'primera revisión' : r === 'TITULAR' ? 'validación final' : 'trabajo';
-  const nc = t.filter(corregir).length;
-  return `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${nc ? `<b style="color:#B42318">${nc === 1 ? 'Hay un documento devuelto para corregir' : 'Hay ' + nc + ' documentos devueltos para corregir'}.</b> ` : ''}${t.length === 1 ? 'Un expediente espera' : t.length + ' expedientes esperan'} su ${que}: ${t.slice(0, 3).map(e => `<a href="#" onclick="App.go('exp','${e.id}');return false">${esc(nref(e))}</a>`).join(', ')}${t.length > 3 ? '…' : ''}</div></div>`;
+  const nc = t.filter(corregir).length, ni = puedeInstruir() ? t.filter(pendInstr).length : 0;
+  return `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${ni ? `<b style="color:#8A5A00">${ni === 1 ? 'Hay un documento nuevo registrado para sus instrucciones' : 'Hay ' + ni + ' documentos nuevos registrados para sus instrucciones'}.</b> ` : ''}${nc ? `<b style="color:#B42318">${nc === 1 ? 'Hay un documento devuelto para corregir' : 'Hay ' + nc + ' documentos devueltos para corregir'}.</b> ` : ''}${t.length === 1 ? 'Un expediente espera' : t.length + ' expedientes esperan'} su ${que}: ${t.slice(0, 3).map(e => `<a href="#" onclick="App.go('exp','${e.id}');return false">${esc(nref(e))}</a>`).join(', ')}${t.length > 3 ? '…' : ''}</div></div>`;
 }
 function liExp(e) {
   return `<div class="li" onclick="App.go('exp','${e.id}')">${semDot(e.iaSemaforo)}<div style="min-width:0;flex:1"><div class="t">${esc(e.asunto)}</div>
@@ -687,9 +690,10 @@ async function vTareas() {
   const adj = isTit() ? S.exps.filter(e => e.estado === 'REVISION_ADJUNTO') : [];
   const exp = { ADJUNTO: 'Usted hace la <b>primera revisión</b>: corrija el Word en el editor y pulse «Enviar al Embajador» o «Devolver con comentarios». Los demás pasos no le corresponden.',
     TITULAR: 'Usted hace la <b>validación final</b>. También puede adelantarse a la primera revisión del Adjunto (abajo).', SECRETARIA: 'Abra cada expediente y pulse el botón de color que aparece en la barra.', COORDINADOR: 'Abra cada expediente y pulse el botón de color que aparece en la barra.' }[S.user.rol] || '';
-  const corr = t.filter(corregir);
+  const corr = t.filter(corregir), inst = puedeInstruir() ? t.filter(pendInstr) : [];
   const enCorr = ['TITULAR', 'ADJUNTO'].includes(S.user.rol) ? S.exps.filter(e => corregir(e) && !t.includes(e)) : [];
   return `${turnoBanner(t)}<div class="callout gold" style="margin-bottom:18px">${ic('tasks')}<div>Aquí aparece todo lo que está esperando a <b>${esc(S.user.rolLabel)}</b>. ${exp}</div></div>
+  ${inst.length ? `<div class="card" style="margin-bottom:16px;border-color:#F4D58D"><div class="card-h" style="background:#FFF8E6">${ic('pen')}<h3 style="font-size:15px;color:#8A5A00">Para sus instrucciones</h3><span class="muted sm">Documentos nuevos registrados: diga qué se hace con cada uno · ${inst.length}</span></div><div class="list">${inst.map(e => liExp(e).replace('<div class="m">', `<div class="m" style="color:#8A5A00">${e.decretadoPor ? 'Decreto de ' + esc(e.decretadoPor) + (e.mandato ? ': «' + esc(String(e.mandato).slice(0, 80)) + '»' : '') : 'Sin decreto'}${e.sinInstruccion === 'SI' ? ' · ya se está trabajando' : ''}</div><div class="m">`)).join('')}</div></div>` : ''}
   ${corr.length ? `<div class="card" style="margin-bottom:16px;border-color:#F5C2BE"><div class="card-h" style="background:#FEF3F2">${ic('undo')}<h3 style="font-size:15px;color:#B42318">Devueltos para corregir</h3><span class="muted sm">${corr.length}</span></div><div class="list">${corr.map(e => liExp(e).replace('<div class="m">', `<div class="m" style="color:#B42318">Devuelto por ${esc(e.pendienteCorreccion)}${e.motivoCorreccion ? ': «' + esc(String(e.motivoCorreccion).slice(0, 90)) + '»' : ''}</div><div class="m">`)).join('')}</div></div>` : ''}
   ${grupos.map(g => `<div class="card" style="margin-bottom:16px"><div class="card-h">${badge(g.k)}<span class="muted sm">${g.l.length}</span></div><div class="list">${g.l.map(liExp).join('')}</div></div>`).join('')
     || `<div class="card empty" style="margin-bottom:16px">${ic('check')}<h3 style="margin:6px 0">Todo al día</h3><div>No hay nada pendiente para usted.</div></div>`}
@@ -787,7 +791,8 @@ async function vExp(id) {
   ].join('');
   const bWord = (() => {
     if (S.user.rol === 'CONSULTA' || e.eliminado || !REDACCION.includes(e.estado)) return '';
-    if (!ub) return puedeDocs && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) ? `<button class="btn g" onclick="App.nuevoBorrador()">${ic('pen')} Preparar la respuesta</button>` : '';
+    if (!ub && pendInstr(e) && e.sinInstruccion !== 'SI' && !puedeInstruir()) return '';   // espera las instrucciones (el botón «Trabajar sin esperar» está arriba)
+    if (!ub) return (puedeInstruir() && pendInstr(e) ? `<button class="btn p" onclick="App.instruir()">${ic('pen')} Dar instrucciones</button>` : '') + (puedeDocs && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) ? `<button class="btn g" onclick="App.nuevoBorrador()">${ic('pen')} Preparar la respuesta</button>` : '');
     return puedeDocs ? `<button class="btn ${e.estado === 'VALIDACION' && isTit() ? '' : 'g'}" onclick="App.editor('${ub.fileId}')">${ic('edit')} Abrir el Word (v${esc(ub.version)})</button><button class="btn ghost" onclick="App.subirWord()" title="Subir una versión nueva redactada fuera de la plataforma">${ic('upload')} Subir otra versión</button>`
       : `<button class="btn" onclick="App.editor('${ub.fileId}',0,1)">${ic('eye')} Ver el Word</button>`;
   })();
@@ -795,15 +800,20 @@ async function vExp(id) {
   const uVal = (e.archivos || []).filter(x => x.tipo === 'VALIDADO' && x.borrado !== 'SI' && x.borrado !== 'LIBERADO').sort((x, y) => String(y.fecha || y.creado || '').localeCompare(String(x.fecha || x.creado || '')) || (Number(y.version) || 0) - (Number(x.version) || 0))[0];
   const bVal = uVal && esSec() && !e.eliminado && ['LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'EN_SALIDA'].includes(e.estado)
     ? `<button class="btn ${e.estado === 'LISTO_IMPRIMIR' ? 'p' : ''}" onclick="App.print('${uVal.fileId}')">${ic('print')} Imprimir el documento validado</button><button class="btn ghost" onclick="App.view('${uVal.fileId}')">${ic('eye')} Ver</button>` : '';
-  if (puedeDocs && !ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado)) setTimeout(() => preparar(e), 400);
+  if (puedeDocs && !ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) && !(pendInstr(e) && e.sinInstruccion !== 'SI')) setTimeout(() => preparar(e), 400);
   if (ub && REDACCION.includes(e.estado)) setTimeout(() => preDoc(ub.fileId), 500);   // el Word se descarga antes de pulsar: el editor abre al momento
   const bCorr = corregir(e) ? `<div class="turno" style="background:#FEF3F2;border-color:#F5C2BE;color:#7A1C14">${ic('undo')}<div><b>Documento pendiente de corrección.</b> Devuelto por <b>${esc(e.pendienteCorreccion)}</b>${e.fechaCorreccion ? ' el ' + fd(String(e.fechaCorreccion).slice(0, 10)) : ''}.
       ${e.motivoCorreccion ? `<div style="margin-top:6px;background:#fff;border:1px solid #F5C2BE;border-radius:8px;padding:8px 10px;color:#3D1410"><b>Qué hay que corregir:</b> ${esc(e.motivoCorreccion)}</div>` : ''}
       <div style="margin-top:6px">Corrija el Word${ub ? ` (<a href="#" onclick="App.editor('${ub.fileId}');return false">abrir el Word</a>)` : ''} y vuelva a enviarlo con el botón de abajo.</div></div></div>` : '';
+  const bInstr = e.sentido === 'SALIDA' || e.eliminado ? '' : e.instruccionTitular
+    ? `<div class="turno" style="background:#F2F6FD;border-color:#C9D8F2;color:#0A2350">${ic('pen')}<div><b>Instrucciones del Embajador:</b> «${esc(e.instruccionTitular)}»<div class="sm" style="margin-top:4px;color:#475467">${esc(e.instruccionPor || '')}${e.instruccionFecha ? ' · ' + fd(String(e.instruccionFecha).slice(0, 10)) : ''}${puedeInstruir() && REDACCION.includes(e.estado) ? ` · <a href="#" onclick="App.instruir();return false">cambiar</a>` : ''}</div></div></div>`
+    : !pendInstr(e) ? ''
+    : puedeInstruir() ? `<div class="turno" style="background:#FFF8E6;border-color:#F4D58D;color:#5C3D00">${ic('pen')}<div style="flex:1"><b>Este documento espera sus instrucciones.</b> Diga qué se hace con él${e.mandato ? ' (decreto: «' + esc(e.mandato) + '»)' : ''}; la Coordinación y la Secretaría lo trabajarán según lo que indique.${e.sinInstruccion === 'SI' ? '<div class="sm" style="margin-top:4px">Ya han empezado a trabajarlo sin esperar; sus instrucciones se tendrán en cuenta en cuanto las dé.</div>' : ''}</div><button class="btn p" onclick="App.instruir()">${ic('pen')} Dar instrucciones</button></div>`
+    : `<div class="turno" style="background:#FFF8E6;border-color:#F4D58D;color:#5C3D00">${ic('clock')}<div style="flex:1"><b>Pendiente de las instrucciones del Embajador Titular.</b> ${e.sinInstruccion === 'SI' ? 'Se está trabajando sin esperar; cuando el Embajador dé sus instrucciones aparecerán aquí y se le avisará.' : 'Lo normal es esperar a que diga qué se hace. Si no se puede esperar, puede empezar ya: quedará anotado y se le avisará.'}</div>${e.sinInstruccion === 'SI' || !esSec() ? '' : `<button class="btn" onclick="App.trabajarSin()">${ic('pen')} Trabajar sin esperar</button>`}</div>`;
   const bDec = esInforme(e) && e.estado === 'FIRMADO' && e.decretoInforme ? `<div class="turno" style="background:#ECFDF3;border-color:#ABEFC6;color:#05603A">${ic('stamp')}<div><b>Ha vuelto con el decreto ${aQuien(e)}:</b> «${esc(e.decretoInforme)}».<div style="margin-top:4px">Pulse <b>«Preparar la respuesta según el decreto»</b> (el decreto pasa a ser el nuevo mandato) o <b>«Archivar»</b> si no requiere más trámite.</div></div></div>` : '';
-  return `<div class="row" style="margin-bottom:14px"><button class="btn sm ghost" onclick="App.go('${sal ? 'salidas' : 'entradas'}')">${ic('back')} ${sal ? 'Registro de salida' : 'Registro de entrada'}</button></div>${bCorr}${bDec}
+  return `<div class="row" style="margin-bottom:14px"><button class="btn sm ghost" onclick="App.go('${sal ? 'salidas' : 'entradas'}')">${ic('back')} ${sal ? 'Registro de salida' : 'Registro de entrada'}</button></div>${bInstr}${bCorr}${bDec}
   ${e.correccionesFirma === 'SI' && e.estado === 'EN_REDACCION' && !e.pendienteCorreccion ? `<div class="turno" style="background:#FFF1F0;border-color:#F5C2BE;color:#7A1C14">${ic('undo')}<div><b>Ha vuelto del portafirmas con correcciones.</b> Corrija el Word (el escaneo con las correcciones está en Documentos) y pulse <b>«Corregido · volver al portafirmas»</b>.</div></div>` : ''}
-  ${miTurno && !e.eliminado && e.estado !== 'ARCHIVADO' ? `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${S.user.rol === 'ADJUNTO' ? 'Haga la primera revisión del Word y pulse «Enviar al Embajador» o «Devolver con comentarios».' : isTit() && e.estado === 'VALIDACION' ? 'Revise y valide el documento para que se pueda imprimir.' : isTit() && e.estado === 'REVISION_ADJUNTO' ? 'Está en la revisión del Adjunto: puede adelantarse con «Saltar al Adjunto y revisar yo».' : (!ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) ? 'Pulse <b>«Preparar la respuesta»</b>: elija el tipo de escrito y cómo empezar (borrador preparado por la plataforma, en blanco o subiendo un Word).' : 'Use los botones de la barra de abajo.')}</div></div>` : ''}
+  ${miTurno && !e.eliminado && e.estado !== 'ARCHIVADO' && !(pendInstr(e) && e.sinInstruccion !== 'SI') ? `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${S.user.rol === 'ADJUNTO' ? 'Haga la primera revisión del Word y pulse «Enviar al Embajador» o «Devolver con comentarios».' : isTit() && e.estado === 'VALIDACION' ? 'Revise y valide el documento para que se pueda imprimir.' : isTit() && e.estado === 'REVISION_ADJUNTO' ? 'Está en la revisión del Adjunto: puede adelantarse con «Saltar al Adjunto y revisar yo».' : (!ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado) ? 'Pulse <b>«Preparar la respuesta»</b>: elija el tipo de escrito y cómo empezar (borrador preparado por la plataforma, en blanco o subiendo un Word).' : 'Use los botones de la barra de abajo.')}</div></div>` : ''}
   <div class="card">
     <div class="dhead"><div style="flex:1;min-width:260px">
       <div class="nums">${e.numEntrada ? `<div class="numbox"><small>Nº de entrada</small><b>${esc(e.numEntrada)}</b></div>` : ''}${e.numEntradaMinisterio ? `<div class="numbox"><small>Entrada en el Ministerio</small><b>${esc(e.numEntradaMinisterio)}</b></div>` : ''}${e.numSalidaMinisterio ? `<div class="numbox"><small>Nº de salida del Ministerio</small><b>${esc(e.numSalidaMinisterio)}</b></div>` : ''}${e.numSalidaOficina ? `<div class="numbox"><small>Salida de la Oficina</small><b>${esc(e.numSalidaOficina)}</b></div>` : ''}</div>
@@ -1398,6 +1408,32 @@ async function libro(tipo) {
     'Libro de ' + (sal ? 'salida ' : 'entrada ') + anio, '@page{size:A4 landscape;margin:0}body{font-size:9.5pt;color:#000}h1{font-size:12.5pt;margin:0}h2{font-size:10pt;font-weight:normal;margin:2px 0 0}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:3px 5px;text-align:left;vertical-align:top}th{font-size:8.5pt;background:#E8EDF5}tr{page-break-inside:avoid}.an td{color:#888;text-decoration:line-through}');
 }
 
+/* ------------------------------ INSTRUCCIONES DEL TITULAR ------------------------------ */
+const INSTR_RAPIDAS = ['Tramitar según el decreto.', 'Preparar respuesta favorable.', 'Preparar respuesta declinando con cortesía.', 'Analizar y preparar informe con recomendación.', 'Acusar recibo.', 'Remitir copia a la Dirección General correspondiente.', 'Para conocimiento y archivo.', 'Hablar conmigo antes de responder.'];
+function instruir() {
+  const e = S.cur; if (!e || !puedeInstruir()) return;
+  modal(e.instruccionTitular ? 'Cambiar las instrucciones' : 'Dar instrucciones', `<div class="sm muted" style="margin-bottom:8px">${esc(nref(e))} · ${esc(e.asunto)}${e.mandato ? `<div style="margin-top:4px">Decreto${e.decretadoPor ? ' de ' + esc(e.decretadoPor) : ''}: «${esc(e.mandato)}»</div>` : ''}</div>
+    <div class="fchips" style="margin-bottom:8px">${INSTR_RAPIDAS.map(t => `<span class="fchip" onclick="const a=$('#instx');a.value=(a.value?a.value.trim()+' ':'')+this.textContent;a.focus()">${esc(t)}</span>`).join('')}</div>
+    <textarea id="instx" rows="5" style="width:100%" placeholder="Qué hay que hacer con este documento: tipo de respuesta, a quién va, qué se dice, plazos, con quién coordinar…">${esc(e.instruccionTitular || '')}</textarea>
+    <div class="sm muted" style="margin-top:6px">La Coordinación y la Secretaría reciben un aviso, y el borrador que prepara la plataforma seguirá estas instrucciones.</div>`,
+    `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn p" id="instgo">${ic('send')} Enviar instrucciones</button>`);
+  setTimeout(() => $('#instx') && $('#instx').focus(), 50);
+  $('#instgo').onclick = async () => {
+    const t = $('#instx').value.trim(); if (!t) return toast('Escriba las instrucciones', 'err');
+    const r = await run(() => call('instruir', { id: e.id, instruccion: t }), 'Enviando…');
+    closeModal(); Object.assign(e, r); const li = S.exps.find(x => x.id === e.id); if (li) Object.assign(li, { instruccionTitular: r.instruccionTitular, instruccionPor: r.instruccionPor, instruccionFecha: r.instruccionFecha });
+    delete EXPC[e.id]; Object.keys(PREP).forEach(k => k.startsWith(e.id + '|') && delete PREP[k]);
+    toast('Instrucciones enviadas'); go('exp', e.id);
+  };
+}
+async function trabajarSin() {
+  const e = S.cur; if (!e) return;
+  if (!await ask('Trabajar sin esperar las instrucciones', 'El Embajador Titular todavía no ha dicho qué se hace con este documento. Si empieza ya, <b>quedará anotado y se le avisará</b>; cuando dé sus instrucciones, las verá aquí.', 'Empezar ya', 'ok')) return;
+  const r = await run(() => call('sinInstruccion', { id: e.id }), 'Un momento…');
+  Object.assign(e, r); const li = S.exps.find(x => x.id === e.id); if (li) li.sinInstruccion = 'SI'; delete EXPC[e.id];
+  go('exp', e.id);
+}
+
 /* ------------------------------ BIBLIOTECA (documentos de referencia, solo lectura) ------------------------------ */
 const BIB_CAT = ['Acuerdos y convenios', 'Estatutos y reglamentos', 'Declaraciones y comunicados', 'Informes de referencia', 'Normativa nacional', 'Modelos y plantillas', 'Otros'];
 const puedeSubirBib = () => S.user && ['TITULAR', 'ADJUNTO'].includes(S.user.rol);
@@ -1612,6 +1648,7 @@ async function vAjustes() {
   <div class="grid">
     <div class="card"><div class="card-h">${ic('stamp')}<h3>Flujo de validación</h3></div><div class="card-b" style="padding-top:4px">
       ${tog('revisionAdjunto', 'Revisión previa del Embajador Adjunto', 'El Adjunto corrige antes de su validación final. Puede saltarla en cada expediente.')}
+      ${esTitular() ? tog('delegarInstruccion', 'El Adjunto da las instrucciones en mi ausencia', 'Mientras esté activo, el Embajador Adjunto también puede decir qué se hace con los documentos nuevos registrados, y recibe el aviso.') : ''}
       ${esTitular() ? tog('delegarValidacion', 'Delegar la validación final en el Adjunto', 'Mientras esté activo, el Adjunto también puede validar para imprimir (por ejemplo, en su ausencia).') : ''}
       ${tog('avisosCorreo', 'Avisos por correo en cada paso', 'Avisa a quien le toca actuar.')}${tog('resumenDiario', 'Resumen diario a las 8:00', 'Cada persona recibe sus tareas pendientes; usted, además, los plazos vencidos.')}</div></div>
     <div class="card"><div class="card-h">${ic('check')}<h3>Análisis automático</h3></div><div class="card-b form">
@@ -2549,6 +2586,7 @@ async function caratula() {
       .filter(x => e[x[0]]).map(x => `<div style="border:2px solid ${x[2]};border-radius:8px;padding:8px 16px"><div style="font-size:8pt;color:#555">${x[1]}</div><div style="font-size:22pt;font-weight:700;font-family:Georgia,serif">${esc(e[x[0]])}</div></div>`).join('')}</div>
     <h1 style="font-family:Georgia,serif;font-size:17pt;margin:16px 0 8px">${esc(e.asunto)}</h1>
     ${e.mandato ? `<div style="border-left:4px solid #0B4AA2;background:#F2F6FD;padding:8px 12px;margin:10px 0"><b>${sal ? 'Instrucciones' : 'Decreto / mandato'}:</b> ${esc(e.mandato)}</div>` : ''}
+    ${e.instruccionTitular ? `<div style="border-left:4px solid #B7791F;background:#FFF8E6;padding:8px 12px;margin:10px 0"><b>Instrucciones del Embajador Titular:</b> ${esc(e.instruccionTitular)}</div>` : ''}
     <table style="width:100%;border-collapse:collapse;margin-top:10px">${ks.map(k => fila(k, e[k])).join('')}</table>
     <div style="margin-top:16px;font-size:10pt"><b>Documentos del expediente:</b><ol style="margin:6px 0">${e.archivos.map(a => `<li>${esc(TIPOS[a.tipo] || a.tipo)}: ${esc(a.nombre)}</li>`).join('')}</ol></div>
     <div style="position:absolute;bottom:14mm;left:18mm;right:18mm;font-size:8.5pt;color:#666;border-top:1px solid #ccc;padding-top:6px">${qrPdf ? 'QR de la izquierda: abrir el expediente en la plataforma (requiere acceso) · QR de la derecha: el expediente completo en PDF, se abre desde cualquier navegador' : 'Escanee el código QR para abrir este expediente en la plataforma de Registro'} · Impreso el ${new Date().toLocaleString('es-ES')}</div></div>`,
@@ -2715,7 +2753,7 @@ window.App = {
   tab(t) { S.tab = t; $$('.tab').forEach(b => b.classList.toggle('on', b.getAttribute('onclick').includes("'" + t + "'"))); $('#tabc').innerHTML = tabHtml(S.cur); bindExp(); },
   act, view: viewFile, print: printFile, download, editOnline, delFile, review, applyIA, pickScan, attach, toExp, editExp,
   subirWord, delExp, restoreExp, purgeExp, backup, liberar, caratula, etiqueta, saveSalida,
-  subirBib, verBib, bajarBib, retirarBib, espacio, _espSel: espSel, expPdf: () => expPdf(),
+  subirBib, verBib, bajarBib, retirarBib, instruir, trabajarSin, espacio, _espSel: espSel, expPdf: () => expPdf(),
   viewScan: id => viewFile(id), newFromScan: async id => { S.nueva = { scan: null, ia: {} }; await go('nueva'); selScan(id); }, selScan, readIA, saveNueva,
   csv, libro, contact, user, userSet, approve: email => userSet(email, 'SI', $('#pr-' + CSS.escape(email)).value), saveCfg
 };
@@ -2815,6 +2853,8 @@ const Mock = (() => {
         actividad: [].concat(...exps.slice(0, 5).map(e => hist(e).slice(0, 1).map(h => Object.assign(h, { expId: e.id, numEntrada: nref(e) })))), storage: { used: 2.1e9, limit: 16106127360, pct: 13 } }); },
     listScans: () => wait(scans), users: () => wait(users), contacts: () => wait(contactos),
     enlacePdf: p => wait({ token: 'tok' + 'x'.repeat(60) }),
+    instruir: p => { const e = exps.find(x => x.id === p.id); Object.assign(e, { instruccionTitular: p.instruccion, instruccionPor: U.nombre + ' (Embajador Titular)', instruccionFecha: new Date().toISOString().slice(0, 16).replace('T', ' ') }); return H.getExp({ id: p.id }); },
+    sinInstruccion: p => { const e = exps.find(x => x.id === p.id); e.sinInstruccion = 'SI'; return H.getExp({ id: p.id }); },
     biblio: () => wait(bib), subirBiblio: p => { bib.unshift({ id: 'b' + Date.now(), titulo: p.titulo, categoria: p.categoria, descripcion: p.descripcion, fecha: p.fecha, fileId: 'fb' + Date.now(), nombre: p.nombre, mime: p.mime, tamano: Math.round(p.base64.length * .75), subidoPor: U.nombre, subido: new Date().toISOString() }); return wait(bib); },
     retirarBiblio: p => { const i = bib.findIndex(b => b.id === p.id); if (i > -1) bib.splice(i, 1); return wait(bib); },
     espacio: () => wait(Object.assign({ used: 912e6, limit: 16106127360, pct: 6, documentos: 41e6, drive: 260e6, otros: 472e6 }, espM())),
