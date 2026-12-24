@@ -350,9 +350,10 @@ const IC = {
 };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24"><path d="${IC[n] || ''}"/></svg>`;
 
-const COLORS = { REGISTRADO: '#64748B', EN_REDACCION: '#2563EB', REVISION_ADJUNTO: '#7C3AED', VALIDACION: '#C2410C', LISTO_IMPRIMIR: '#0891B2', EN_FIRMA: '#B45309', FIRMADO: '#0D9488', EN_SALIDA: '#4F46E5', ARCHIVADO: '#334155', ENVIADO: '#4F46E5', ACUSE: '#15803D' };
+const COLORS = { REGISTRADO: '#64748B', EN_REDACCION: '#2563EB', EN_CORRECCION: '#B42318', REVISION_ADJUNTO: '#7C3AED', VALIDACION: '#C2410C', LISTO_IMPRIMIR: '#0891B2', EN_FIRMA: '#B45309', FIRMADO: '#0D9488', EN_SALIDA: '#4F46E5', ARCHIVADO: '#334155', ENVIADO: '#4F46E5', ACUSE: '#15803D' };
 const BG = c => c + '18';
 const ORDEN = ['REGISTRADO', 'EN_REDACCION', 'REVISION_ADJUNTO', 'VALIDACION', 'LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'EN_SALIDA', 'ARCHIVADO'];
+const ORDEN_PANEL = ORDEN.slice(0, 2).concat('EN_CORRECCION', ORDEN.slice(2));   // en el panel y los filtros, la redacción por corrección va aparte
 const TIPOS = { ENTRADA: 'Documento de entrada (con decreto)', DECRETO: 'Informe con el decreto', ANEXO: 'Anexos', BORRADOR: 'Borradores Word (versiones)', VALIDADO: 'Versión validada', IMPRIMIR: 'PDF para imprimir', FIRMADO: 'Documento firmado', CORRECCIONES: 'Devuelto del portafirmas con correcciones', ACUSE: 'Acuse con sello de entrada', OTRO: 'Otros' };
 const OPT = {
   tipoDocumento: ['Nota verbal', 'Oficio', 'Carta', 'Invitación', 'Informe', 'Memorando', 'Correo electrónico', 'Fax', 'Resolución', 'Convenio', 'Otro'],
@@ -448,7 +449,9 @@ const daysTo = d => Math.round((new Date(d) - new Date(today())) / 864e5);
 const size = b => { b = +b || 0; return b >= 1073741824 ? (b / 1073741824).toFixed(1).replace('.', ',') + ' GB' : b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
 const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 const avatar = (u, st) => u && u.foto ? `<div class="av" style="padding:0;overflow:hidden;${st || ''}"><img src="${esc(u.foto)}" alt="" style="width:100%;height:100%;object-fit:cover"></div>` : `<div class="av" style="${st || ''}">${ini(u && u.nombre)}</div>`;
-const estLabel = k => (S.estados[k] || {}).label || k;
+const estLabel = k => k === 'EN_CORRECCION' ? 'En corrección' : (S.estados[k] || {}).label || k;
+/* «En corrección» no es un estado propio: es la redacción de un escrito devuelto para corregir */
+const estadoVisto = e => e.estado === 'EN_REDACCION' && e.pendienteCorreccion ? 'EN_CORRECCION' : e.estado;
 const badge = k => `<span class="badge" style="color:${COLORS[k]};background:${BG(COLORS[k])}">${esc(estLabel(k))}</span>`;
 function plazo(e) {
   if (!e.plazo || e.estado === 'ARCHIVADO' || e.fechaSalida) return '';
@@ -511,8 +514,9 @@ async function boot() {
   if (snap && snap.d && snap.d.user && Date.now() - snap.t < 30 * 864e5) {   // arranque instantáneo con lo último conocido
     Object.assign(S, snap.d, { stFresh: true });
     const m0 = (location.hash || '').match(/exp=([\w-]+)/);
-    const v0 = (location.hash || '').match(/v=(\w+)/), ok0 = v0 && ['tareas', 'entradas', 'salidas', 'escaneos', 'informes', 'contactos', 'expedientes', 'papelera'].includes(v0[1]);
-    try { m0 && !VIA_GAS ? await go('exp', m0[1]) : ok0 && !VIA_GAS ? await go(v0[1]) : await go('panel'); Chat.init(); } catch (e) {}
+    const v0 = (location.hash || '').match(/v=(\w+)/), ok0 = v0 && ['tareas', 'entradas', 'salidas', 'escaneos', 'informes', 'biblioteca', 'contactos', 'expedientes', 'papelera'].includes(v0[1]);
+    const pdf0 = /pdf=1/.test(location.hash || '');
+    try { m0 && !VIA_GAS ? await go('exp', m0[1]) : ok0 && !VIA_GAS ? await go(v0[1]) : await go('panel'); Chat.init(); if (m0 && pdf0) setTimeout(() => expPdf(), 300); } catch (e) {}
     call('bootstrap').then(b => {
       Object.assign(S, { gob: b.gobierno, user: b.user, cfg: b.config, roles: b.roles, estados: b.estados, flujo: b.flujo, users: b.users, contactos: b.contactos || [], storage: b.storage, scans: b.scans, exps: b.exps || [], stats: b.stats || null });
       guardarSnap(); vigilar(); if (quieto() && S.view !== 'exp') repinta().catch(() => {});
@@ -526,7 +530,7 @@ async function boot() {
     if (!VIA_GAS) h = location.hash; else await new Promise(r => google.script.url.getLocation(l => { h = l.hash ? '#' + l.hash : ''; r(); }));
     const m = h.match(/exp=([\w-]+)/);
     guardarSnap();
-    m ? go('exp', m[1]) : go('panel');
+    m ? go('exp', m[1]).then(() => { if (/pdf=1/.test(h)) setTimeout(() => expPdf(), 300); }) : go('panel');
     Chat.init(); vigilar();
   } catch (e) { if (S.token) { toast(e.message, 'err'); } viewLogin(); }
 }
@@ -568,9 +572,9 @@ else window.addEventListener('popstate', ev => alVolver(ev.state));
 /* ------------------------------ SHELL ------------------------------ */
 const NAV = [
   ['panel', 'home', 'Panel'], ['tareas', 'tasks', 'Mis tareas'], ['entradas', 'inbox', 'Registro de entrada'], ['salidas', 'send', 'Registro de salida'], ['escaneos', 'scan', 'Escaneos recibidos'],
-  ['informes', 'chart', 'Informes y libros'], ['contactos', 'book', 'Directorio'], ['papelera', 'trash', 'Papelera'], ['ajustes', 'settings', 'Ajustes']
+  ['informes', 'chart', 'Informes y libros'], ['biblioteca', 'book', 'Biblioteca'], ['papelera', 'trash', 'Papelera'], ['ajustes', 'settings', 'Ajustes']
 ];
-const TITLES = { panel: 'Panel de la Oficina', tareas: 'Mis tareas', expedientes: 'Todos los expedientes', entradas: 'Registro de entrada', salidas: 'Registro de salida', escaneos: 'Escaneos recibidos', informes: 'Informes, libros y copias', contactos: 'Directorio de contactos', ajustes: 'Ajustes', nueva: 'Registrar entrada', salida: 'Nueva salida', exp: 'Expediente', papelera: 'Papelera de expedientes' };
+const TITLES = { panel: 'Panel de la Oficina', tareas: 'Mis tareas', expedientes: 'Todos los expedientes', entradas: 'Registro de entrada', salidas: 'Registro de salida', escaneos: 'Escaneos recibidos', informes: 'Informes, libros y copias', biblioteca: 'Biblioteca', contactos: 'Directorio de contactos', ajustes: 'Ajustes', nueva: 'Registrar entrada', salida: 'Nueva salida', exp: 'Expediente', papelera: 'Papelera de expedientes' };
 function memoBanner() {
   const st = S.storage || {};
   if ((st.pct || 0) < 90 || !esSec()) return '';
@@ -578,15 +582,16 @@ function memoBanner() {
 }
 function shell(content) {
   const u = S.user, t = misTareas().length;
-  const navs = NAV.filter(n => (n[0] !== 'ajustes' || isTit()) && (n[0] !== 'papelera' || esSec()));
+  const cons = u.rol === 'CONSULTA';   // funcionarios de la Dirección: solo ven
+  const navs = NAV.filter(n => (n[0] !== 'ajustes' || isTit()) && (n[0] !== 'papelera' || esSec()) && !(cons && ['tareas', 'escaneos'].includes(n[0])));
   return `${DEMO ? '<div class="demo">Vista previa del diseño con datos de ejemplo</div>' : ''}
   <div class="shell"><aside class="side" id="side">
     <div class="brand emblem">${seal(44)}<div><small>MAECID · Guinea Ecuatorial</small><strong style="color:#fff">${esc(S.cfg.nombreOficina || 'Oficina de la Lusofonía')}</strong></div></div>
     <div class="flag" style="margin:0 18px 8px;border-radius:2px"></div>
     ${esSec() ? `<button class="newbtn" onclick="App.go('nueva')">${ic('plus')} Registrar entrada</button><button class="newbtn" style="background:rgba(255,255,255,.1);color:#fff;box-shadow:none;margin-top:8px" onclick="App.go('salida')">${ic('send')} Nueva salida</button>` : ''}
     <nav><div class="navl">Trabajo</div>
-      ${navs.slice(0, 5).map(n => navBtn(n, n[0] === 'tareas' ? t : n[0] === 'escaneos' ? S.scans : 0)).join('')}
-      <div class="navl">Oficina</div>${navs.slice(5).map(n => navBtn(n)).join('')}
+      ${navs.filter(n => ['panel', 'tareas', 'entradas', 'salidas', 'escaneos'].includes(n[0])).map(n => navBtn(n, n[0] === 'tareas' ? t : n[0] === 'escaneos' ? S.scans : 0)).join('')}
+      <div class="navl">Oficina</div>${navs.filter(n => !['panel', 'tareas', 'entradas', 'salidas', 'escaneos'].includes(n[0])).map(n => navBtn(n)).join('')}
     </nav>
     <div class="me" style="cursor:pointer" onclick="if(event.target.closest('button'))return;App.profile()" title="Mi perfil">${avatar(u)}<div style="min-width:0"><div class="n">${esc(u.nombre)}</div><div class="r">${esc(u.rolLabel)}</div></div>
       <button title="Salir" onclick="App.logout()">${ic('logout')}</button></div>
@@ -595,7 +600,7 @@ function shell(content) {
     <div><div class="crumb">${esc(S.cfg.nombreOficina || 'Oficina de la Lusofonía')}</div><h1>${esc(TITLES[S.view] || '')}</h1></div>
     <div class="srch">${ic('search')}<input placeholder="Buscar nº (78/026), asunto, organismo…" value="${esc(S.f.q)}" onkeydown="if(event.key==='Enter'){S.f.q=this.value;S.f.sentido='';App.go('expedientes')}"></div>
   </div><div class="page" id="page">${content}</div></div></div>
-  <div class="bnav">${[['panel', 'home', 'Panel'], ['tareas', 'tasks', 'Tareas' + (t ? ' (' + t + ')' : '')]].concat(esSec() ? [['nueva', 'plus', 'Registrar']] : []).concat([['entradas', 'inbox', 'Registro'], ['_menu', 'menu', 'Más']])
+  <div class="bnav">${[['panel', 'home', 'Panel'], cons ? ['biblioteca', 'book', 'Biblioteca'] : ['tareas', 'tasks', 'Tareas' + (t ? ' (' + t + ')' : '')]].concat(esSec() ? [['nueva', 'plus', 'Registrar']] : []).concat([['entradas', 'inbox', 'Registro'], ['_menu', 'menu', 'Más']])
     .map(n => `<button class="${S.view === n[0] ? 'on' : ''}" onclick="${n[0] === '_menu' ? "$('#side').classList.add('open')" : `App.go('${n[0]}')`}">${ic(n[1])}${n[2]}</button>`).join('')}</div>`;
 }
 function navBtn(n, cnt) {
@@ -615,7 +620,7 @@ async function go(view, arg, desdeHistorial) {
     else history[cambia ? 'pushState' : 'replaceState']({ view, arg }, '', '#' + ruta(view, arg));
   }
   if (view === 'entradas') S.f.sentido = 'ENTRADA'; else if (view === 'salidas') S.f.sentido = 'SALIDA';
-  const V = { panel: vPanel, tareas: vTareas, expedientes: vExps, entradas: vExps, salidas: vExps, exp: vExp, nueva: vNueva, salida: vSalida, escaneos: vScans, informes: vInformes, contactos: vContactos, ajustes: vAjustes, papelera: vPapelera };
+  const V = { panel: vPanel, tareas: vTareas, expedientes: vExps, entradas: vExps, salidas: vExps, exp: vExp, nueva: vNueva, salida: vSalida, escaneos: vScans, informes: vInformes, biblioteca: vBiblioteca, contactos: vContactos, ajustes: vAjustes, papelera: vPapelera };
   $('#app').innerHTML = shell(`<div class="card card-b"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`);
   window.scrollTo(0, 0);
   try { const html = await (V[view] || vPanel)(arg); if (S.view === view) { $('#app').innerHTML = shell(html); after(view); } Chat.ctx(); }
@@ -637,14 +642,16 @@ async function vPanel() {
   return `<div class="hero" style="background-image:linear-gradient(90deg,#0A2350 0%,rgba(10,35,80,.94) 42%,rgba(10,35,80,.35) 100%),url(${IMG.edificio})"><div><div class="d">${new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div><h2>${sal}, ${esc(trato)}</h2><p>${tareas.length ? `Tiene <b style="color:#fff">${tareas.length}</b> ${tareas.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}${st.vencidos ? ` · <b style="color:#FFB4AB">${st.vencidos} ${st.vencidos === 1 ? 'plazo vencido' : 'plazos vencidos'}</b>` : ''}` : 'No tiene tareas pendientes.'}</p></div>
     <div class="sp row wrap">${esSec() ? `<button class="btn wh" onclick="App.go('nueva')">${ic('plus')} Registrar entrada</button><button class="btn" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff" onclick="App.go('salida')">${ic('send')} Nueva salida</button>` : ''}</div></div>
   ${turnoBanner(tareas)}
-  <div class="pipe">${ORDEN.map(k => `<div class="stg" style="color:${COLORS[k]}" onclick="S.f.estado='${k}';S.f.sentido='';App.go('expedientes')"><div class="n">${st.porEstado[k] || 0}</div><div class="l">${esc(estLabel(k))}</div></div>`).join('')}</div>
+  <div class="pipe">${ORDEN_PANEL.map(k => `<div class="stg" style="color:${COLORS[k]}" onclick="S.f.estado='${k}';S.f.sentido='';App.go('expedientes')"><div class="n">${st.porEstado[k] || 0}</div><div class="l">${esc(estLabel(k))}</div></div>`).join('')}</div>
   <div class="grid g4" style="margin-bottom:18px">
     ${kpi('folder', st.total, 'Expedientes registrados')}${kpi('alert', st.vencidos, 'Plazos vencidos', st.vencidos ? 'var(--bad)' : '')}
     ${kpi('clock', st.tiempoMedio == null ? '—' : st.tiempoMedio + ' d', 'Tiempo medio de respuesta')}${kpi('scan', S.scans, 'Escaneos por asignar')}
   </div>
   <div class="grid g32">
-    <div class="card"><div class="card-h">${ic('tasks')}<h3>Mis tareas</h3><button class="btn sm ghost sp" onclick="App.go('tareas')">Ver todas ${ic('arrow')}</button></div>
-      <div class="list">${tareas.slice(0, 7).map(liExp).join('') || `<div class="empty">${ic('check')}<div>Todo al día.</div></div>`}</div>
+    ${S.user.rol === 'CONSULTA' ? `<div class="card"><div class="card-h">${ic('folder')}<h3>Documentos en curso</h3><button class="btn sm ghost sp" onclick="S.f.estado='';App.go('entradas')">Ver el registro ${ic('arrow')}</button></div>
+      <div class="list">${S.exps.filter(e => !['ARCHIVADO'].includes(e.estado)).slice(0, 8).map(liExp).join('') || `<div class="empty">${ic('check')}<div>No hay documentos en curso.</div></div>`}</div>` :
+    `<div class="card"><div class="card-h">${ic('tasks')}<h3>Mis tareas</h3><button class="btn sm ghost sp" onclick="App.go('tareas')">Ver todas ${ic('arrow')}</button></div>
+      <div class="list">${tareas.slice(0, 7).map(liExp).join('') || `<div class="empty">${ic('check')}<div>Todo al día.</div></div>`}</div>`}
       ${isTit() && S.exps.some(e => e.estado === 'REVISION_ADJUNTO') ? `<div class="gt">Esperando la primera revisión del Embajador Adjunto · puede adelantarse</div><div class="list">${S.exps.filter(e => e.estado === 'REVISION_ADJUNTO').slice(0, 5).map(liExp).join('')}</div>` : ''}</div>
     <div class="grid" style="align-content:start">
       <div class="card"><div class="card-h">${ic('clock')}<h3>Plazos</h3></div><div class="list">${venc.slice(0, 5).map(e => `<div class="li" onclick="App.go('exp','${e.id}')"><div style="min-width:0;flex:1"><div class="t">${esc(e.asunto)}</div><div class="m mono">${esc(nref(e))}</div></div>${plazo(e)}</div>`).join('') || '<div class="empty" style="padding:22px">Sin plazos próximos.</div>'}</div></div>
@@ -694,7 +701,7 @@ async function vExps() {
   if (!S.exps.length && !S._sinBg) await refreshList(); else if (!S._sinBg) setTimeout(bgList, 50);
   const f = S.f, q = (f.q || '').toLowerCase().trim(), sal = f.sentido === 'SALIDA';
   const anios = [...new Set(S.exps.map(e => e.anio))].sort().reverse();
-  const l = S.exps.filter(e => (!f.sentido || (e.sentido || 'ENTRADA') === f.sentido || (sal && e.numSalidaOficina)) && (!f.estado || e.estado === f.estado) && (!f.anio || e.anio === f.anio) && (!f.ambito || e.ambito === f.ambito)
+  const l = S.exps.filter(e => (!f.sentido || (e.sentido || 'ENTRADA') === f.sentido || (sal && e.numSalidaOficina)) && (!f.estado || estadoVisto(e) === f.estado) && (!f.anio || e.anio === f.anio) && (!f.ambito || e.ambito === f.ambito)
     && (!q || [e.numEntrada, e.numSalidaOficina, e.numEntradaMinisterio, e.asunto, e.organismo, e.organismoSalida, e.destinatarioSalida, e.pais, e.numDocumento, e.palabrasClave, e.remitente, e.numSalidaMinisterio, e.resumenCorto].join(' ').toLowerCase().includes(q)))
     .sort((x, y) => sal ? (String(y.fechaSalidaOficina || y.creado)).localeCompare(String(x.fechaSalidaOficina || x.creado)) : String(y.creado).localeCompare(String(x.creado)));
   const go = `App.go('${S.view === 'expedientes' ? 'expedientes' : sal ? 'salidas' : 'entradas'}')`;
@@ -702,7 +709,7 @@ async function vExps() {
     ${esSec() ? `<button class="btn p" onclick="App.go('${sal ? 'salida' : 'nueva'}')">${ic(sal ? 'send' : 'plus')} ${sal ? 'Nueva salida' : 'Registrar entrada'}</button>` : ''}</div>` : ''}
   <div class="card"><div class="filters">
     <div class="fchips"><span class="fchip ${!f.estado ? 'on' : ''}" onclick="S.f.estado='';${go}">Todos</span>
-    ${ORDEN.filter(k => !(sal && k === 'REGISTRADO')).map(k => `<span class="fchip ${f.estado === k ? 'on' : ''}" onclick="S.f.estado='${k}';${go}">${esc(estLabel(k))}</span>`).join('')}</div>
+    ${ORDEN_PANEL.filter(k => !(sal && k === 'REGISTRADO')).map(k => `<span class="fchip ${f.estado === k ? 'on' : ''}" onclick="S.f.estado='${k}';${go}">${esc(estLabel(k))}</span>`).join('')}</div>
   </div><div class="filters">
     <div style="position:relative;flex:1;min-width:200px">${ic('search').replace('class="ic', 'style="position:absolute;left:11px;top:10px;color:#94a3b8" class="ic')}<input class="f" style="width:100%;padding-left:36px" placeholder="Buscar nº (78/026), asunto, organismo…" value="${esc(f.q)}" onkeydown="if(event.key==='Enter'){S.f.q=this.value;${go}}"></div>
     <select class="f" onchange="S.f.anio=this.value;${go}"><option value="">Todos los años</option>${anios.map(a => `<option ${f.anio === a ? 'selected' : ''}>${a}</option>`).join('')}</select>
@@ -772,6 +779,7 @@ async function vExp(id) {
   else who = miTurno ? `<b style="color:#8A5A00">Le toca a usted</b> · ${esc(estLabelE(e))}` : `Ahora le toca a: <b>${esc(quien || '—')}</b>`;
   const menu = [
     `<button onclick="App.caratula()">${ic('print')} Imprimir carátula del expediente</button>`,
+    `<button onclick="App.expPdf()">${ic('file')} Expediente completo en PDF</button>`,
     !sal ? `<button onclick="App.etiqueta()">${ic('stamp')} Imprimir sello de registro de entrada</button>` : '',
     esSec() && !e.eliminado ? `<button class="d" onclick="App.delExp()">${ic('trash')} Eliminar expediente…</button>` : '',
     e.eliminado && esSec() ? `<button onclick="App.restoreExp('${e.id}')">${ic('undo')} Recuperar de la papelera</button>` : ''
@@ -782,6 +790,10 @@ async function vExp(id) {
     return puedeDocs ? `<button class="btn ${e.estado === 'VALIDACION' && isTit() ? '' : 'g'}" onclick="App.editor('${ub.fileId}')">${ic('edit')} Abrir el Word (v${esc(ub.version)})</button><button class="btn ghost" onclick="App.subirWord()" title="Subir una versión nueva redactada fuera de la plataforma">${ic('upload')} Subir otra versión</button>`
       : `<button class="btn" onclick="App.editor('${ub.fileId}',0,1)">${ic('eye')} Ver el Word</button>`;
   })();
+  /* Una vez validado, la Coordinación y la Secretaría imprimen el validado desde aquí, sin volver atrás */
+  const uVal = (e.archivos || []).filter(x => x.tipo === 'VALIDADO' && x.borrado !== 'SI' && x.borrado !== 'LIBERADO').sort((x, y) => String(y.fecha || y.creado || '').localeCompare(String(x.fecha || x.creado || '')) || (Number(y.version) || 0) - (Number(x.version) || 0))[0];
+  const bVal = uVal && esSec() && !e.eliminado && ['LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'EN_SALIDA'].includes(e.estado)
+    ? `<button class="btn ${e.estado === 'LISTO_IMPRIMIR' ? 'p' : ''}" onclick="App.print('${uVal.fileId}')">${ic('print')} Imprimir el documento validado</button><button class="btn ghost" onclick="App.view('${uVal.fileId}')">${ic('eye')} Ver</button>` : '';
   if (puedeDocs && !ub && ['REGISTRADO', 'EN_REDACCION'].includes(e.estado)) setTimeout(() => preparar(e), 400);
   if (ub && REDACCION.includes(e.estado)) setTimeout(() => preDoc(ub.fileId), 500);   // el Word se descarga antes de pulsar: el editor abre al momento
   const bCorr = corregir(e) ? `<div class="turno" style="background:#FEF3F2;border-color:#F5C2BE;color:#7A1C14">${ic('undo')}<div><b>Documento pendiente de corrección.</b> Devuelto por <b>${esc(e.pendienteCorreccion)}</b>${e.fechaCorreccion ? ' el ' + fd(String(e.fechaCorreccion).slice(0, 10)) : ''}.
@@ -802,7 +814,7 @@ async function vExp(id) {
     </div><div class="row" style="align-items:flex-start">${S.user.rol !== 'CONSULTA' && !e.eliminado && (esSec() || miTurno) ? `<button class="btn sm" onclick="App.editExp()">${ic('edit')} Editar datos</button>` : ''}
       <div class="menu" id="xmenu"><button class="btn sm" onclick="event.stopPropagation();$('#xmenu').classList.toggle('open')">Más ▾</button><div class="menu-l">${menu}</div></div></div></div>
     <div class="steps">${pasos.map((k, i) => `<div class="st ${i < idx ? 'done' : i === idx ? 'cur' : ''}"><div class="c">${i < idx ? '✓' : i + 1}</div>${esc(estLabelE(e, k))}</div>`).join('')}</div>
-    <div class="actbar"><span class="who">${who}</span>${bWord}
+    <div class="actbar"><span class="who">${who}</span>${bVal}${bWord}
       ${acts.map(k => { const a = ACC[k]; const l = accLabel(e, k); return `<button class="btn ${a.c}" onclick="App.act('${k}')">${ic(a.i)} ${esc(l)}</button>`; }).join('')}
     </div>
   </div>
@@ -1357,7 +1369,7 @@ async function vInformes() {
     <div class="gauge"><i style="width:${Math.max(2, sto.pct || 0)}%;background:${(sto.pct || 0) >= 90 ? 'var(--bad)' : (sto.pct || 0) >= 70 ? 'var(--warn)' : 'var(--ok)'}"></i></div>
     <p class="sm muted">Descarga en este dispositivo un ZIP con todos los expedientes ordenados por año, cada documento original, la ficha de cada expediente y una <b>copia en texto (.txt) de cada documento</b>, que se puede leer siempre con cualquier programa.</p>
     <div class="row wrap"><button class="btn p" onclick="App.backup()">${ic('download')} Descargar todo el archivo (ZIP + TXT)</button><button class="btn" onclick="App.backup($('#lanio').value)">${ic('download')} Solo el año seleccionado</button>
-    ${isTit() ? `<button class="btn d" onclick="App.liberar()">${ic('trash')} Liberar espacio…</button>` : ''}</div></div></div>` : ''}`;
+    ${isTit() ? `<button class="btn" onclick="App.espacio()">${ic('chart')} Qué ocupa espacio…</button><button class="btn d" onclick="App.liberar()">${ic('trash')} Liberar espacio…</button>` : ''}</div></div></div>` : ''}`;
 }
 const LIBRO_E = ['numEntrada', 'fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'organismo', 'pais', 'asunto', 'decretadoPor', 'tipoMandato', 'plazo', 'estado', 'numSalidaOficina', 'numSalidaMinisterio', 'fechaSalida', 'fechaAcuse', 'fechaArchivoGeneral'];
 const LIBRO_S = ['numSalidaOficina', 'fechaSalidaOficina', 'tipoDocumento', 'destinatarioSalida', 'organismoSalida', 'asunto', 'numEntrada', 'firmante', 'fechaFirma', 'numSalidaMinisterio', 'fechaSalida', 'medioEnvio', 'fechaAcuse', 'estado'];
@@ -1385,7 +1397,125 @@ async function libro(tipo) {
     'Libro de ' + (sal ? 'salida ' : 'entrada ') + anio, '@page{size:A4 landscape;margin:0}body{font-size:9.5pt;color:#000}h1{font-size:12.5pt;margin:0}h2{font-size:10pt;font-weight:normal;margin:2px 0 0}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:3px 5px;text-align:left;vertical-align:top}th{font-size:8.5pt;background:#E8EDF5}tr{page-break-inside:avoid}.an td{color:#888;text-decoration:line-through}');
 }
 
-/* ------------------------------ DIRECTORIO ------------------------------ */
+/* ------------------------------ BIBLIOTECA (documentos de referencia, solo lectura) ------------------------------ */
+const BIB_CAT = ['Acuerdos y convenios', 'Estatutos y reglamentos', 'Declaraciones y comunicados', 'Informes de referencia', 'Normativa nacional', 'Modelos y plantillas', 'Otros'];
+const puedeSubirBib = () => S.user && ['TITULAR', 'ADJUNTO'].includes(S.user.rol);
+async function vBiblioteca() {
+  S.bib = await call('biblio');
+  const q = (S.fb || '').toLowerCase(), cat = S.fbc || '';
+  const l = S.bib.filter(b => (!cat || b.categoria === cat) && (!q || [b.titulo, b.descripcion, b.categoria, b.nombre].join(' ').toLowerCase().includes(q)));
+  const cats = BIB_CAT.filter(c => S.bib.some(b => b.categoria === c));
+  return `<div class="callout" style="margin-bottom:14px">${ic('book')}<div>Documentos importantes de consulta de la Oficina (acuerdos, estatutos, declaraciones, informes de referencia…). Se pueden <b>leer, descargar e imprimir</b>, pero no modificar. ${puedeSubirBib() ? 'Como Embajador, usted puede añadir documentos.' : 'Solo los Embajadores pueden añadir documentos.'}</div></div>
+  <div class="card"><div class="card-h">${ic('book')}<h3>Biblioteca</h3><span class="muted sm">${S.bib.length} documento${S.bib.length === 1 ? '' : 's'}</span>
+    ${puedeSubirBib() ? `<button class="btn sm p sp" onclick="App.subirBib()">${ic('upload')} Añadir documento</button>` : ''}</div>
+    <div class="filters"><div class="srch" style="flex:1;min-width:220px">${ic('search')}<input placeholder="Buscar en la Biblioteca…" value="${esc(S.fb || '')}" oninput="S.fb=this.value;clearTimeout(window._tb);window._tb=setTimeout(()=>App.go('biblioteca'),350)"></div></div>
+    ${cats.length > 1 ? `<div class="fchips" style="padding:0 18px 10px"><span class="fchip ${!cat ? 'on' : ''}" onclick="S.fbc='';App.go('biblioteca')">Todas</span>${cats.map(c => `<span class="fchip ${cat === c ? 'on' : ''}" onclick="S.fbc='${esc(c)}';App.go('biblioteca')">${esc(c)}</span>`).join('')}</div>` : ''}
+    ${l.length ? `<div class="list">${l.map(b => `<div class="li" onclick="App.verBib('${b.id}')"><div style="width:36px;height:36px;border-radius:8px;background:#EEF3FB;display:grid;place-items:center;color:#0B4AA2;flex:none">${ic('file')}</div>
+      <div style="min-width:0;flex:1"><div class="t">${esc(b.titulo)}</div><div class="m">${esc(b.categoria)}${b.fecha ? ' · ' + fd(b.fecha) : ''} · ${size(b.tamano)} · añadido por ${esc(b.subidoPor)}</div>${b.descripcion ? `<div class="m" style="color:var(--ink)">${esc(b.descripcion)}</div>` : ''}</div>
+      <div class="row" onclick="event.stopPropagation()"><button class="btn sm ghost" title="Leer" onclick="App.verBib('${b.id}')">${ic('eye')}</button><button class="btn sm ghost" title="Descargar" onclick="App.bajarBib('${b.id}')">${ic('download')}</button>${S.user.rol === 'TITULAR' ? `<button class="btn sm ghost" title="Retirar de la Biblioteca" onclick="App.retirarBib('${b.id}')">${ic('trash')}</button>` : ''}</div></div>`).join('')}</div>`
+      : `<div class="empty">${ic('book')}<div>${S.bib.length ? 'Ningún documento coincide con la búsqueda.' : 'La Biblioteca está vacía.' + (puedeSubirBib() ? ' Pulse «Añadir documento».' : '')}</div></div>`}</div>`;
+}
+function subirBib() {
+  if (!puedeSubirBib()) return;
+  modal('Añadir documento a la Biblioteca', `<form id="bf" class="form">
+    <div class="fld s6"><label>Documento (PDF, Word, imagen…)</label><input type="file" id="bfile" required></div>
+    <div class="fld s6"><label>Título</label><input name="titulo" required placeholder="Ej.: Estatutos de la CPLP"></div>
+    <div class="fld s3"><label>Categoría</label><select name="categoria">${BIB_CAT.map(c => `<option>${c}</option>`).join('')}</select></div>
+    <div class="fld s3"><label>Fecha del documento (opcional)</label><input type="date" name="fecha"></div>
+    <div class="fld s6"><label>Descripción breve (opcional)</label><textarea name="descripcion" rows="2"></textarea></div></form>
+    <div class="sm muted">Una vez añadido queda en modo de solo lectura para todos. Solo el Embajador Titular puede retirarlo.</div>`,
+    `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn p" id="bgo">${ic('upload')} Añadir</button>`);
+  $('#bfile').onchange = ev => { const f = ev.target.files[0]; const t = $('#bf [name=titulo]'); if (f && !t.value) t.value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '); };
+  $('#bgo').onclick = async () => {
+    const f = $('#bfile').files[0], d = collect($('#bf'));
+    if (!f) return toast('Elija el documento', 'err'); if (!d.titulo) return toast('Escriba el título', 'err');
+    if (f.size > 35 * 1048576) return toast('El documento supera 35 MB', 'err');
+    const base64 = await blobB64(f);
+    S.bib = await run(() => call('subirBiblio', Object.assign(d, { base64, nombre: f.name, mime: f.type || 'application/octet-stream' })), 'Subiendo a la Biblioteca…');
+    closeModal(); toast('Documento añadido a la Biblioteca'); go('biblioteca');
+  };
+}
+async function verBib(id) {
+  const b = (S.bib || []).find(x => x.id === id); if (!b) return;
+  const f = await run(() => call('getFile', { fileId: b.fileId }), 'Abriendo…');
+  return mostrarLocal(Object.assign(f, { nombre: b.titulo + (/\.pdf$/i.test(f.nombre) ? '.pdf' : '') }));
+}
+async function bajarBib(id) {
+  const b = (S.bib || []).find(x => x.id === id); if (!b) return;
+  const f = await run(() => call('getFile', { fileId: b.fileId, original: true }), 'Descargando…');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b64bytes(f.base64)], { type: f.mime })); a.download = f.nombre; a.click();
+}
+async function retirarBib(id) {
+  const b = (S.bib || []).find(x => x.id === id); if (!b) return;
+  modal('Retirar de la Biblioteca', `<p>¿Retirar <b>${esc(b.titulo)}</b> de la Biblioteca? Se borra definitivamente.</p>`, `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn d" id="rbgo">${ic('trash')} Retirar</button>`);
+  $('#rbgo').onclick = async () => { S.bib = await run(() => call('retirarBiblio', { id }), 'Retirando…'); closeModal(); go('biblioteca'); };
+}
+
+/* ------------------------------ ESPACIO: qué ocupa y limpieza ------------------------------ */
+async function espacio() {
+  if (!isTit()) return;
+  const pinta = o => {
+    const fila = (l, v, nota) => `<tr><td>${l}${nota ? `<div class="sm muted">${nota}</div>` : ''}</td><td style="text-align:right;white-space:nowrap"><b>${size(v)}</b></td></tr>`;
+    return `<div class="gauge" style="margin-bottom:8px"><i style="width:${Math.max(2, o.pct || 0)}%;background:${(o.pct || 0) >= 90 ? 'var(--bad)' : (o.pct || 0) >= 70 ? 'var(--warn)' : 'var(--ok)'}"></i></div>
+      <div class="sm muted" style="margin-bottom:10px">${size(o.used)} usados de ${size(o.limit)} (${o.pct || 0} %) en la cuenta de Google de la plataforma.</div>
+      <table class="tbl"><tbody>${fila('Documentos de los expedientes', o.documentos)}
+      ${fila('Restos que ya no sirven', o.restos, o.nRestos + ' archivos: versiones sustituidas, documentos borrados y temporales')}
+      ${fila('Papelera de Google Drive', o.papelera, o.nPapelera + ' archivos borrados que siguen ocupando espacio hasta vaciarla')}
+      ${fila('Otros de la cuenta de Google', o.otros, 'Correo enviado por la plataforma (Gmail), base de datos y sistema. No se puede liberar desde aquí.')}</tbody></table>`;
+  };
+  modal('Qué ocupa espacio', `<div id="esp"><div class="spin"></div><div class="sm muted" style="text-align:center">Analizando…</div></div>`, `<button class="btn" onclick="App.close()">Cerrar</button><button class="btn d" id="espgo" disabled>${ic('trash')} Borrar restos y vaciar la papelera</button>`);
+  try {
+    const o = await call('espacio'); $('#esp').innerHTML = pinta(o); S.storage = { used: o.used, limit: o.limit, pct: o.pct };
+    const b = $('#espgo'); b.disabled = !(o.restos + o.papelera > 0) && !o.nRestos && !o.nPapelera;
+    b.onclick = async () => {
+      b.disabled = true;
+      const r = await run(() => call('limpiarEspacio'), 'Liberando espacio…');
+      $('#esp').innerHTML = `<div class="callout" style="margin-bottom:10px">${ic('check')}<div>Se han borrado ${r.borrados} restos (${size(r.liberado)}) y se ha vaciado la papelera de Drive. Google puede tardar unos minutos en actualizar la cifra total.</div></div>` + pinta(r);
+      S.storage = { used: r.used, limit: r.limit, pct: r.pct };
+    };
+  } catch (x) { $('#esp').innerHTML = `<div class="callout">${ic('alert')}<div>${esc(x.message)}</div></div>`; }
+}
+
+/* ------------------------------ EXPEDIENTE COMPLETO EN UN SOLO PDF ------------------------------ */
+async function expPdf(e) {
+  e = e || S.cur; if (!e) return;
+  await loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'PDFLib');
+  const { PDFDocument } = window.PDFLib;
+  // Documentos vivos: del último borrador solo la versión más reciente; el resto, todos
+  const docs = (e.archivos || []).filter(a => !a.borrado);
+  const ub = docs.filter(a => a.tipo === 'BORRADOR').sort((x, y) => (Number(y.version) || 0) - (Number(x.version) || 0))[0];
+  const lista = docs.filter(a => a.tipo !== 'BORRADOR' || a === ub);
+  modal('Expediente completo en PDF', `<div class="sm" id="xpm">Preparando la portada…</div><div class="prog" style="margin-top:10px"><i id="xpb" style="width:3%"></i></div>`, `<button class="btn" onclick="App.close()">Cancelar</button>`);
+  const paso = (t, i) => { const m = $('#xpm'), bar = $('#xpb'); if (m) m.textContent = t; if (bar) bar.style.width = Math.round(i / (lista.length + 1) * 100) + '%'; };
+  const out = await PDFDocument.create(); const fallidos = [];
+  const añadePdf = async bytes => { const src = await PDFDocument.load(bytes, { ignoreEncryption: true }); (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p)); };
+  try {
+    const port = await call('portadaPdf', { id: e.id }); await añadePdf(b64bytes(port.base64));
+    for (let i = 0; i < lista.length; i++) {
+      const a = lista[i]; paso(`Añadiendo ${i + 1} de ${lista.length}: ${a.nombre}`, i + 1);
+      if (!$('#xpm')) return;   // cancelado
+      try {
+        if (a.borrado === 'LIBERADO') { fallidos.push(a.nombre + ' (retirado al liberar espacio)'); continue; }
+        const f = await call('getFile', { fileId: a.fileId });
+        const by = b64bytes(f.base64);
+        if (/pdf/.test(f.mime)) await añadePdf(by);
+        else if (/^image\/(png|jpe?g)/.test(f.mime)) {
+          const img = /png/.test(f.mime) ? await out.embedPng(by) : await out.embedJpg(by);
+          const W = 595.28, H = 841.89, k = Math.min((W - 40) / img.width, (H - 40) / img.height, 1);
+          const p = out.addPage([W, H]); p.drawImage(img, { x: (W - img.width * k) / 2, y: (H - img.height * k) / 2, width: img.width * k, height: img.height * k });
+        } else fallidos.push(a.nombre);
+      } catch (x) { fallidos.push(a.nombre); }
+    }
+    paso('Listo', lista.length + 1);
+    const bytes = await out.save();
+    const blob = new Blob([bytes], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
+    $('.mdl-b').innerHTML = `<div class="callout" style="margin-bottom:10px">${ic('check')}<div><b>${esc(port.nombre)}</b> · ${out.getPageCount()} páginas · ${size(bytes.length)}${fallidos.length ? `<div class="sm" style="margin-top:4px;color:#8A5A00">No incluidos: ${fallidos.map(esc).join(', ')}</div>` : ''}</div></div>
+      <iframe src="${url}" style="width:100%;height:62vh;border:1px solid var(--line);border-radius:8px"></iframe>`;
+    $('.mdl-f').innerHTML = `<button class="btn" onclick="App.close()">Cerrar</button><a class="btn" href="${url}" target="_blank">${ic('eye')} Abrir en pestaña</a><a class="btn p" href="${url}" download="${esc(port.nombre)}">${ic('download')} Descargar el PDF</a>`;
+  } catch (x) { if ($('#xpm')) { $('#xpm').textContent = 'No se pudo preparar el PDF: ' + x.message; } }
+}
+
+/* ------------------------------ DIRECTORIO (contactos, ya no está en el menú) ------------------------------ */
 async function vContactos() {
   S.contactos = await call('contacts');
   return `<div class="card"><div class="card-h">${ic('book')}<h3>Directorio</h3><span class="muted sm">Embajadas, organismos e instituciones con los que trabaja la Oficina</span>
@@ -2307,7 +2437,7 @@ function resizeImg(file, max = 220) {
 }
 function personForm(u) {
   const nuevo = !u; u = u || {};
-  const perfiles = [['ADJUNTO', 'Embajador/a Adjunto/a'], ['COORDINADOR', 'Coordinador/a General'], ['SECRETARIA', 'Secretaría'], ['CONSULTA', 'Otro (solo consulta)']];
+  const perfiles = [['ADJUNTO', 'Embajador/a Adjunto/a'], ['COORDINADOR', 'Coordinador/a General'], ['SECRETARIA', 'Secretaría'], ['CONSULTA', 'Funcionario de la Dirección (solo consulta)']];
   modal(nuevo ? 'Registro en la plataforma' : 'Mi perfil', `<div class="row" style="gap:18px;align-items:center;margin-bottom:18px">
       <div id="fprev" style="width:96px;height:96px;border-radius:50%;background:#EEF2F7;display:grid;place-items:center;overflow:hidden;flex:none;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)">${u.foto ? `<img src="${esc(u.foto)}" style="width:100%;height:100%;object-fit:cover">` : ic('users')}</div>
       <div><button class="btn" type="button" onclick="$('#ffile').click()">${ic('upload')} ${u.foto ? 'Cambiar fotografía' : 'Subir fotografía'}</button><div class="sm muted" style="margin-top:6px">Una foto de frente, tipo carné. Desde el móvil puede hacerla en el momento.</div>
@@ -2342,19 +2472,19 @@ async function qrSvg(texto, cell) {
 }
 const urlExp = e => (S.cfg.urlPublica || location.href.split('#')[0]) + '#exp=' + e.id;
 async function caratula() {
-  const e = S.cur, sal = e.sentido === 'SALIDA', qr = await qrSvg(urlExp(e), 3);
+  const e = S.cur, sal = e.sentido === 'SALIDA', qr = await qrSvg(urlExp(e), 3), qrPdf = await qrSvg(urlExp(e) + '&pdf=1', 3);
   const fila = (k, v) => v ? `<tr><th>${esc(LBL[k] || k)}</th><td>${DATE_F.includes(k) ? fd(v) : esc(v)}</td></tr>` : '';
   const ks = sal ? ['numSalidaOficina', 'fechaSalidaOficina', 'tipoDocumento', 'destinatarioSalida', 'organismoSalida', 'ambito', 'clasificacion', 'antecedentes', 'firmante', 'numSalidaMinisterio', 'fechaSalida']
     : ['numEntrada', 'fechaEntrada', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'organismo', 'pais', 'remitente', 'ambito', 'clasificacion', 'urgencia', 'decretadoPor', 'fechaDecreto', 'tipoMandato', 'plazo', 'numSalidaOficina', 'numSalidaMinisterio'];
   printHtml(`<div style="padding:16mm 18mm;font-size:11pt;color:#111">
-    <div style="display:flex;gap:16px;align-items:center;border-bottom:3px solid #0A2350;padding-bottom:10px"><img src="${IMG.emblem}" style="width:70px"><div style="flex:1"><div style="font-size:9pt;letter-spacing:.12em">REPÚBLICA DE GUINEA ECUATORIAL</div><div style="font-weight:700;font-size:12pt">${esc(S.cfg.nombreMinisterio || '')}</div><div style="font-size:11pt">${esc(S.cfg.nombreOficina || '')}</div></div><div style="width:30mm">${qr}</div></div>
+    <div style="display:flex;gap:16px;align-items:center;border-bottom:3px solid #0A2350;padding-bottom:10px"><img src="${IMG.emblem}" style="width:70px"><div style="flex:1"><div style="font-size:9pt;letter-spacing:.12em">REPÚBLICA DE GUINEA ECUATORIAL</div><div style="font-weight:700;font-size:12pt">${esc(S.cfg.nombreMinisterio || '')}</div><div style="font-size:11pt">${esc(S.cfg.nombreOficina || '')}</div></div><div style="display:flex;gap:10px;text-align:center;font-size:7pt;color:#444"><div style="width:26mm">${qr.replace('<svg', '<svg style="width:26mm;height:26mm"')}<div>Abrir en la plataforma</div></div><div style="width:26mm">${qrPdf.replace('<svg', '<svg style="width:26mm;height:26mm"')}<div>Expediente completo en PDF</div></div></div></div>
     <div style="margin:18px 0 6px;font-size:10pt;letter-spacing:.1em;color:#555">CARÁTULA DE EXPEDIENTE · ${sal ? 'SALIDA' : 'ENTRADA'}</div>
     <div style="display:flex;gap:12px">${e.numEntrada ? `<div style="border:2px solid #0A2350;border-radius:8px;padding:8px 16px"><div style="font-size:8.5pt;color:#555">Nº DE ENTRADA</div><div style="font-size:24pt;font-weight:700;font-family:Georgia,serif">${esc(e.numEntrada)}</div></div>` : ''}${e.numSalidaOficina ? `<div style="border:2px solid #15803D;border-radius:8px;padding:8px 16px"><div style="font-size:8.5pt;color:#555">Nº DE SALIDA</div><div style="font-size:24pt;font-weight:700;font-family:Georgia,serif">${esc(e.numSalidaOficina)}</div></div>` : ''}</div>
     <h1 style="font-family:Georgia,serif;font-size:17pt;margin:16px 0 8px">${esc(e.asunto)}</h1>
     ${e.mandato ? `<div style="border-left:4px solid #0B4AA2;background:#F2F6FD;padding:8px 12px;margin:10px 0"><b>${sal ? 'Instrucciones' : 'Decreto / mandato'}:</b> ${esc(e.mandato)}</div>` : ''}
     <table style="width:100%;border-collapse:collapse;margin-top:10px">${ks.map(k => fila(k, e[k])).join('')}</table>
     <div style="margin-top:16px;font-size:10pt"><b>Documentos del expediente:</b><ol style="margin:6px 0">${e.archivos.map(a => `<li>${esc(TIPOS[a.tipo] || a.tipo)}: ${esc(a.nombre)}</li>`).join('')}</ol></div>
-    <div style="position:absolute;bottom:14mm;left:18mm;right:18mm;font-size:8.5pt;color:#666;border-top:1px solid #ccc;padding-top:6px">Escanee el código QR para abrir este expediente en la plataforma de Registro · Impreso el ${new Date().toLocaleString('es-ES')}</div></div>`,
+    <div style="position:absolute;bottom:14mm;left:18mm;right:18mm;font-size:8.5pt;color:#666;border-top:1px solid #ccc;padding-top:6px">Código QR de la izquierda: abrir el expediente en la plataforma · de la derecha: ver el expediente entero en un solo PDF (pide iniciar sesión) · Impreso el ${new Date().toLocaleString('es-ES')}</div></div>`,
     'Carátula ' + nref(e), 'th{text-align:left;width:38%;font-weight:600;color:#333;padding:5px 8px;border-bottom:1px solid #ddd;font-size:10pt}td{padding:5px 8px;border-bottom:1px solid #ddd}');
 }
 async function etiqueta() {
@@ -2518,6 +2648,7 @@ window.App = {
   tab(t) { S.tab = t; $$('.tab').forEach(b => b.classList.toggle('on', b.getAttribute('onclick').includes("'" + t + "'"))); $('#tabc').innerHTML = tabHtml(S.cur); bindExp(); },
   act, view: viewFile, print: printFile, download, editOnline, delFile, review, applyIA, pickScan, attach, toExp, editExp,
   subirWord, delExp, restoreExp, purgeExp, backup, liberar, caratula, etiqueta, saveSalida,
+  subirBib, verBib, bajarBib, retirarBib, espacio, expPdf: () => expPdf(),
   viewScan: id => viewFile(id), newFromScan: async id => { S.nueva = { scan: null, ia: {} }; await go('nueva'); selScan(id); }, selScan, readIA, saveNueva,
   csv, libro, contact, user, userSet, approve: email => userSet(email, 'SI', $('#pr-' + CSS.escape(email)).value), saveCfg
 };
@@ -2539,7 +2670,8 @@ const Mock = (() => {
     reenviarFirma: { de: ['EN_REDACCION'], a: 'EN_FIRMA', roles: SEC, requiere: 'BORRADOR' }, desglose: { de: ['FIRMADO'], a: 'EN_SALIDA', roles: SEC, datos: ['fechaDesglose'] },
     anotarSalida: { de: ['EN_SALIDA'], a: 'ARCHIVADO', roles: SEC, datos: ['numSalidaMinisterio', 'fechaSalida'] },
     reabrir: { de: ['LISTO_IMPRIMIR', 'EN_FIRMA', 'FIRMADO', 'EN_SALIDA', 'ARCHIVADO'], a: 'EN_REDACCION', roles: ['TITULAR'], comentario: true } };
-  const ROLES = { TITULAR: 'Embajador Titular', ADJUNTO: 'Embajador Adjunto', COORDINADOR: 'Coordinador General', SECRETARIA: 'Secretaría', CONSULTA: 'Solo consulta' };
+  const ROLES = { TITULAR: 'Embajador Titular', ADJUNTO: 'Embajador Adjunto', COORDINADOR: 'Coordinador General', SECRETARIA: 'Secretaría', CONSULTA: 'Funcionario (consulta)' };
+  const bib = [{ id: 'b1', titulo: 'Estatutos de la CPLP (revisión 2007)', categoria: 'Estatutos y reglamentos', descripcion: 'Texto consolidado de los Estatutos de la Comunidad.', fecha: '2007-07-02', fileId: 'fb1', nombre: 'estatutos.pdf', mime: 'application/pdf', tamano: 420000, subidoPor: 'Ricardo Mateo Sila', subido: '2026-12-20 10:00' }];
   const U = { email: 'ricardomateosila@gmail.com', nombre: 'Ricardo Mateo Sila', cargo: 'Embajador encargado de la Lusofonía', rol: 'TITULAR', rolLabel: 'Embajador Titular', activo: 'SI' };
   const users = [U, { email: 'adjunto@ejemplo.com', nombre: 'Embajador Adjunto (ejemplo)', cargo: 'Embajador Adjunto', rol: 'ADJUNTO', activo: 'SI' },
     { email: 'coordinacion@ejemplo.com', nombre: 'Coordinador General (ejemplo)', cargo: 'Coordinador General', rol: 'COORDINADOR', activo: 'SI' },
@@ -2609,10 +2741,14 @@ const Mock = (() => {
     boot0: () => wait({ gobierno: { dep: ['Ministerio de Asuntos Exteriores, Cooperación Internacional y Diáspora', 'Presidencia del Gobierno'], cargos: [['Excmo. Sr.', 'Ministro de Estado de Asuntos Exteriores, Cooperación Internacional y Diáspora', '—']] }, user: U, config: cfg, roles: ROLES, estados: ESTADOS, flujo: FLUJO, users, contactos, storage: { used: 2.1e9, limit: 16106127360, pct: 13 }, scans: scans.length }),
     listExp: p => wait(exps.filter(e => p && p.papelera ? e.eliminado === 'SI' : p && p.anulados ? !!e.eliminado : !e.eliminado).map(e => Object.assign({}, e, { resumenCorto: e.resumen || '' }))),
     getExp: p => { const e = exps.find(x => x.id === p.id); return wait(Object.assign({}, e, { puedeDocs: true, archivos: arch(e.id), historial: hist(e), iaInforme: e.iaSemaforo ? (() => { const bs = arch(e.id).filter(a => a.tipo === 'BORRADOR').sort((a, b) => b.version - a.version); return Object.assign({}, ia, { semaforo: e.iaSemaforo, fileId: bs.length ? bs[0].fileId : '', version: bs.length ? bs[0].version : '1' }); })() : null })); },
-    stats: () => { const pe = {}; ORDEN.forEach(k => pe[k] = exps.filter(e => e.estado === k).length); const pm = {}; for (let i = 5; i >= 0; i--) { const x = new Date(); x.setMonth(x.getMonth() - i); pm[x.toISOString().slice(0, 7)] = [11, 15, 9, 18, 14, 9][5 - i]; }
+    stats: () => { const pe = {}; ORDEN_PANEL.forEach(k => pe[k] = exps.filter(e => estadoVisto(e) === k).length); const pm = {}; for (let i = 5; i >= 0; i--) { const x = new Date(); x.setMonth(x.getMonth() - i); pm[x.toISOString().slice(0, 7)] = [11, 15, 9, 18, 14, 9][5 - i]; }
       return wait({ total: 149, porEstado: pe, porAmbito: { CPLP: 61, Bilateral: 44, ZOPACAS: 12, 'Interno MAECID': 21, Multilateral: 11 }, porMes: pm, vencidos: 1, proximos: 1, tiempoMedio: 11,
         actividad: [].concat(...exps.slice(0, 5).map(e => hist(e).slice(0, 1).map(h => Object.assign(h, { expId: e.id, numEntrada: nref(e) })))), storage: { used: 2.1e9, limit: 16106127360, pct: 13 } }); },
     listScans: () => wait(scans), users: () => wait(users), contacts: () => wait(contactos),
+    biblio: () => wait(bib), subirBiblio: p => { bib.unshift({ id: 'b' + Date.now(), titulo: p.titulo, categoria: p.categoria, descripcion: p.descripcion, fecha: p.fecha, fileId: 'fb' + Date.now(), nombre: p.nombre, mime: p.mime, tamano: Math.round(p.base64.length * .75), subidoPor: U.nombre, subido: new Date().toISOString() }); return wait(bib); },
+    retirarBiblio: p => { const i = bib.findIndex(b => b.id === p.id); if (i > -1) bib.splice(i, 1); return wait(bib); },
+    espacio: () => wait({ used: 912e6, limit: 16106127360, pct: 6, documentos: 41e6, drive: 260e6, papelera: 180e6, nPapelera: 37, restos: 95e6, nRestos: 22, otros: 472e6 }),
+    limpiarEspacio: () => wait({ used: 637e6, limit: 16106127360, pct: 4, documentos: 41e6, drive: 165e6, papelera: 0, nPapelera: 0, restos: 0, nRestos: 0, otros: 472e6, borrados: 22, liberado: 275e6 }),
     saveContact: p => { if (p.id) Object.assign(contactos.find(c => c.id === p.id), p); else contactos.push(Object.assign({}, p, { id: 'c' + Date.now() })); return wait(contactos); },
     saveUser: p => { const u = users.find(x => x.email === p.email); if (u) Object.assign(u, p); else users.push(p); return wait(users); },
     saveConfig: p => { Object.assign(cfg, p, { geminiKey: '••••••' }); return wait(cfg); },
