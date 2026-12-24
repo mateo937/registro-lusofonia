@@ -674,7 +674,9 @@ function turnoBanner(t) {
   if (!t.length) return '';
   const r = S.user.rol, que = r === 'ADJUNTO' ? 'primera revisión' : r === 'TITULAR' ? 'validación final' : 'trabajo';
   const nc = t.filter(corregir).length, ni = puedeInstruir() ? t.filter(pendInstr).length : 0;
-  return `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${ni ? `<b style="color:#8A5A00">${ni === 1 ? 'Hay un documento nuevo registrado para sus instrucciones' : 'Hay ' + ni + ' documentos nuevos registrados para sus instrucciones'}.</b> ` : ''}${nc ? `<b style="color:#B42318">${nc === 1 ? 'Hay un documento devuelto para corregir' : 'Hay ' + nc + ' documentos devueltos para corregir'}.</b> ` : ''}${t.length === 1 ? 'Un expediente espera' : t.length + ' expedientes esperan'} su ${que}: ${t.slice(0, 3).map(e => `<a href="#" onclick="App.go('exp','${e.id}');return false">${esc(nref(e))}</a>`).join(', ')}${t.length > 3 ? '…' : ''}</div></div>`;
+  return `<div class="turno">${ic('alert')}<div><b>Le toca a usted.</b> ${ni ? `<b style="color:#8A5A00">${ni === 1 ? 'Hay un documento nuevo registrado para sus instrucciones' : 'Hay ' + ni + ' documentos nuevos registrados para sus instrucciones'}.</b> ` : ''}${nc ? `<b style="color:#B42318">${nc === 1 ? 'Hay un documento devuelto para corregir' : 'Hay ' + nc + ' documentos devueltos para corregir'}.</b> ` : ''}${(() => { const lnk = l => l.slice(0, 3).map(e => `<a href="#" onclick="App.go('exp','${e.id}');return false">${esc(nref(e))}</a>`).join(', ') + (l.length > 3 ? '…' : '');
+      const pi = ni ? t.filter(pendInstr) : [], o = t.filter(e => !pi.includes(e));
+      return (pi.length ? lnk(pi) + '. ' : '') + (o.length ? `${o.length === 1 ? 'Un expediente espera' : o.length + ' expedientes esperan'} su ${que}: ${lnk(o)}` : ''); })()}</div></div>`;
 }
 function liExp(e) {
   return `<div class="li" onclick="App.go('exp','${e.id}')">${semDot(e.iaSemaforo)}<div style="min-width:0;flex:1"><div class="t">${esc(e.asunto)}</div>
