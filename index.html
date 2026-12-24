@@ -1057,7 +1057,7 @@ function transicionRapida(e, k, datos, comentario, label, extra) {
   EXPC[e.id] = e; const li = S.exps.find(x => x.id === e.id); if (li) Object.assign(li, { estado: dest, pendienteCorreccion: e.pendienteCorreccion, motivoCorreccion: e.motivoCorreccion, tipoRespuesta: e.tipoRespuesta, tipoMandato: e.tipoMandato });
   toast(label + ' · hecho'); if (S.view === 'exp' && S.cur && S.cur.id === e.id) reload(true);
   call('transition', Object.assign({ id: e.id, accion: k, datos, comentario }, extra || {})).then(r => {
-    if (k === 'validar') toast('Nº de salida ' + (r.numSalidaOficina || '') + ' escrito en el documento validado');
+    if (k === 'validar') toast('Documento validado: listo para el portafirmas');
     EXPC[r.id] = r; if (S.cur && S.cur.id === r.id) { S.cur = r; if (S.view === 'exp' && quieto()) reload(true); } bgList();
   }).catch(err => {
     toast('No se pudo completar «' + label + '»: ' + err.message, 'err');
@@ -1068,7 +1068,7 @@ function transicionRapida(e, k, datos, comentario, label, extra) {
 /* Validar: la última versión, tal como está (si no tiene cambios marcados pendientes), o revisándola antes en el editor */
 async function validarRapido(e) {
   const ub = ultimoWord(e); if (!ub) return toast('No hay ningún Word que validar', 'err');
-  modal('Validar el documento', `<div class="callout" style="margin-bottom:14px">${ic('stamp')}<div>Al validar, la plataforma escribe el <b>nº de salida de la Oficina</b> en la línea «Núm.» del escrito, guarda la versión validada y el expediente pasa a <b>Listo para el portafirmas</b>.</div></div>
+  modal('Validar el documento', `<div class="callout" style="margin-bottom:14px">${ic('stamp')}<div>Al validar, la plataforma guarda la versión validada (la línea «Núm.» se deja en blanco: el nº de salida lo pone después el Registro General del Ministerio) y el expediente pasa a <b>Listo para el portafirmas</b>.</div></div>
     <div class="doc" style="border:1px solid var(--line);border-radius:10px">${fileIcon(ub.mime, ub.nombre)}<div style="flex:1;min-width:0"><div class="nm">${esc(ub.nombre)}</div><div class="sm muted">Última versión · v${esc(ub.version)} · ${esc(ub.subidoPor)} · ${fd(ub.fecha)}</div></div></div>`,
     `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn" id="vled">${ic('edit')} Revisarlo antes en el editor</button><button class="btn ok" id="vlya">${ic('stamp')} Validar ahora</button>`);
   $('#vled').onclick = () => { closeModal(); openEditor(ub.fileId, { validar: true }); };
@@ -1907,7 +1907,7 @@ function nuevoBorrador(modo) {
       contenido = !ins && PREPC[k] ? PREPC[k] : await run(() => call('iaDraft', { id: e.id, plantilla: d.plantilla, instrucciones: ins }), 'Preparando el borrador según el mandato…');
     }
     if (d.plantilla === 'nv' && !contenido.titulo) contenido.titulo = 'NOTA VERBAL';
-    const blob = await run(() => Membrete.construir({ plantilla: d.plantilla, referencia: contenido.referencia || 'Oficina de la Lusofonía', refTrabajo: d.refTrabajo, contenido, num: e.numSalidaOficina }), 'Preparando el documento…');
+    const blob = await run(() => Membrete.construir({ plantilla: d.plantilla, referencia: contenido.referencia || 'Oficina de la Lusofonía', refTrabajo: d.refTrabajo, contenido }), 'Preparando el documento…');
     closeModal();
     Object.assign(e, { tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve, refTrabajo: d.refTrabajo });
     abrirYSubir(blob, d, conIA ? 'Primer borrador preparado por la plataforma' : 'Creado en el editor');
@@ -2229,7 +2229,7 @@ async function openEditor(fileId, opts) {
   if (opts.revisar && ia) { $('#wed').classList.add('ia'); panelIA(); }
   const sv = $('#wsave'); if (sv) sv.onclick = () => guardarEditor();
   const vl = $('#wval'); if (vl) vl.onclick = async () => {
-    if (!await ask('Validar el documento', 'Se aceptarán los cambios marcados, se escribirá el <b>nº de salida de la Oficina</b> en la línea «Núm.» del escrito y el expediente pasará a <b>Listo para el portafirmas</b>.', 'Validar', 'ok')) return;
+    if (!await ask('Validar el documento', 'Se aceptarán los cambios marcados (la línea «Núm.» queda en blanco para el nº de salida del Ministerio) y el expediente pasará a <b>Listo para el portafirmas</b>.', 'Validar', 'ok')) return;
     try { EDS.sd.setDocumentMode('editing'); EDS.ed.commands.acceptAllTrackedChanges(); } catch (x) {}
     if (EDS.subiendo) await EDS.subiendo;
     if (GUARD) { try { await GUARD; } catch (x) {} }
