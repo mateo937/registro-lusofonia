@@ -1773,7 +1773,7 @@ const Docx = (() => {
   /* Al abrir: declara los prefijos que falten y quita el número de página automático defectuoso. Devuelve si está numerado. */
   /* El emblema y el membrete no deben quedar pegados al borde al imprimir: margen superior mínimo 1,5 cm y alineados con el margen del texto */
   function margenes(y) {
-    y = y.replace(/<w:ind w:left="-(850|425)"\/>/g, '<w:ind w:left="0"/>');   // el emblema y el membrete alineados con el margen del texto
+    y = y.replace(/<w:ind w:left="-(?:850|851|425)"([^>]*?)\/>/g, '<w:ind w:left="0"$1/>');   // el emblema y el membrete alineados con el margen del texto
     return y.replace(/<w:pgMar([^>]*?)w:top="(\d+)"/g, (m, a, t) => +t < 851 ? '<w:pgMar' + a + 'w:top="851"' : m);
   }
   /* Algunas impresoras imprimen un recuadro gris alrededor de las imágenes con transparencia (el emblema):
