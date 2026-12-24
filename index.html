@@ -1005,7 +1005,7 @@ async function act(k) {
   if (k === 'validar') return validarRapido(e);
   const label = accLabel(e, k), inf = esInforme(e);
   // Subida opcional: al volver del portafirmas con correcciones o con el decreto no hace falta subir nada
-  const OPC = { devueltoFirma: { sube: 'CORRECCIONES', coment: '¿Qué hay que corregir? (opcional)' }, vueltaDecreto: { sube: 'DECRETO' }, archivarDecreto: { coment: 'Observaciones (opcional)' }, cumplirDecreto: {} }[k];
+  const OPC = { firmado: { sube: 'FIRMADO' }, devueltoFirma: { sube: 'CORRECCIONES', coment: '¿Qué hay que corregir? (opcional)' }, vueltaDecreto: { sube: 'DECRETO' }, archivarDecreto: { coment: 'Observaciones (opcional)' }, cumplirDecreto: {} }[k];
   const req = f.requiere || (OPC && OPC.sube), opcional = !f.requiere && !!req, tieneReq = req && !['firmado', 'devueltoFirma', 'vueltaDecreto'].includes(k) && e.archivos.some(x => x.tipo === req);
   const defs = { fechaFirma: today(), fechaSalida: today(), fechaDesglose: today(), fechaEnvio: today(), fechaAcuse: today(), fechaArchivoGeneral: today(), copiaDGFecha: today(),
     firmante: e.decretadoPor === 'Secretario General' ? 'Secretario General' : 'Ministro', destinatarioSalida: e.cargoRemitente || '', organismoSalida: e.organismo || '', copiaDGDestino: e.copiaDGDestino || '' };
@@ -1017,7 +1017,7 @@ async function act(k) {
     aFirma: inf ? 'El informe sale de la Oficina para el <b>decreto</b> del Ministro o del Secretario General (según a quién vaya dirigido). Volverá con su decreto, conforme a lo que recomendamos.' : 'El documento impreso sale de la Oficina al portafirmas. Volverá cuando la Coordinación lo suba firmado o con correcciones.',
     vueltaDecreto: 'Escriba lo que ha decretado sobre el informe. Después podrá preparar la respuesta según el decreto o archivarlo. Subir el escaneo con el decreto es opcional.',
     cumplirDecreto: 'Lo decretado pasa a ser el nuevo mandato y el expediente vuelve a redacción para preparar la respuesta (con su borrador según el decreto).',
-    firmado: 'Adjunte el escaneo del documento firmado que ha vuelto del portafirmas.',
+    firmado: 'Si quiere, adjunte el escaneo del documento firmado (es voluntario: también se puede pasar al desglose sin subirlo).',
     devueltoFirma: 'El expediente vuelve a redacción y queda marcado «A corregir». No hace falta subir nada: si quiere, escriba qué hay que corregir o adjunte el escaneo.',
     reenviarFirma: 'La última versión del Word corregido se convierte en PDF y el expediente vuelve al portafirmas.',
     desglose: 'El documento firmado se ha desglosado y se ha llevado al Registro de Salida del Ministerio.',
@@ -1159,7 +1159,12 @@ function printHtml(html, title, css) {
 }
 /* Descarga en PDF (por si la impresora no funciona: se imprime desde cualquier otro ordenador) */
 async function bajarPdf(fileId, nombre) {
-  const f = await run(() => call('getFile', { fileId }), 'Preparando el PDF…');
+  const f = await run(async () => {
+    const o = await call('getFile', { fileId, original: true });
+    if (o.demo || !/\.docx$/i.test(o.nombre || '')) return o.demo ? o : call('getFile', { fileId });
+    const prep = await Docx.preparar(new Blob([b64bytes(o.base64)], { type: Docx.WT }));   // emblema sin fondo y márgenes correctos
+    const r = await call('convPdf', { base64: await blobB64(prep.blob) }); return { base64: r.base64, nombre: o.nombre, mime: 'application/pdf' };
+  }, 'Preparando el PDF…');
   if (f.demo) return toast('En la vista previa no hay archivos reales');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b64bytes(f.base64)], { type: 'application/pdf' }));
   a.download = String(nombre || f.nombre || 'documento').replace(/\.(docx?|pdf)$/i, '') + '.pdf'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
@@ -1168,7 +1173,7 @@ async function download(fileId) {
   const f = await run(() => call('getFile', { fileId, original: true }), 'Preparando la descarga…');
   if (f.demo) return toast('En la vista previa no hay archivos reales');
   let b = new Blob([b64bytes(f.base64)], { type: f.mime });
-  if (/\.docx$/i.test(f.nombre)) b = await Docx.sanear(b);
+  if (/\.docx$/i.test(f.nombre)) b = await Docx.sanear((await Docx.preparar(b)).blob);   // emblema sin fondo gris y márgenes correctos
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.nombre; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
 }
 async function editOnline(fileId) {
@@ -1766,9 +1771,9 @@ const Docx = (() => {
   }
   async function tieneNumero(z) { for (const n of await piesDe(z)) { const x = await z.file(n).async('string'); if (x.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, p => campos(p).length ? '§' : '').includes('§')) return true; } return false; }
   /* Al abrir: declara los prefijos que falten y quita el número de página automático defectuoso. Devuelve si está numerado. */
-  /* El emblema y el membrete no deben quedar pegados al borde al imprimir: margen superior mínimo 1,5 cm y emblema a 1 cm del borde izquierdo */
+  /* El emblema y el membrete no deben quedar pegados al borde al imprimir: margen superior mínimo 1,5 cm y alineados con el margen del texto */
   function margenes(y) {
-    y = y.replace(/<w:ind w:left="-850"\/>/g, '<w:ind w:left="-425"/>');
+    y = y.replace(/<w:ind w:left="-(850|425)"\/>/g, '<w:ind w:left="0"/>');   // el emblema y el membrete alineados con el margen del texto
     return y.replace(/<w:pgMar([^>]*?)w:top="(\d+)"/g, (m, a, t) => +t < 851 ? '<w:pgMar' + a + 'w:top="851"' : m);
   }
   /* Algunas impresoras imprimen un recuadro gris alrededor de las imágenes con transparencia (el emblema):
@@ -1786,11 +1791,29 @@ const Docx = (() => {
       return new Uint8Array(await b.arrayBuffer());
     } catch (e) { return null; }
   }
+  /* El emblema oficial del MAECID (sin transparencia, alta resolución) sustituye al del membrete en todos los escritos de la plataforma */
+  let EMB_OK = null;
+  const emblemaOficial = () => EMB_OK || (EMB_OK = fetch((location.hostname.endsWith('github.io') ? '' : BASE_PUBLICA) + 'img/emblema_maecid.png', { cache: 'force-cache' })
+    .then(r => r.ok ? r.arrayBuffer() : null).then(b => b && new Uint8Array(b)).catch(() => null));
+  async function ponerEmblema(z) {
+    const doc = z.file('word/document.xml'), rels = z.file('word/_rels/document.xml.rels'); if (!doc || !rels) return false;
+    const d = await doc.async('string'), m = d.match(/name="Emblema"[\s\S]{0,2500}?r:embed="([^"]+)"/); if (!m) return false;
+    const r = await rels.async('string'), t = r.match(new RegExp('Id="' + m[1] + '"[^>]*Target="([^"]+)"')) || r.match(new RegExp('Target="([^"]+)"[^>]*Id="' + m[1] + '"'));
+    if (!t || !/\.png$/i.test(t[1])) return false;
+    const ruta = 'word/' + t[1].replace(/^\.?\//, '').replace(/^word\//, ''), nuevo = await emblemaOficial();
+    if (!nuevo || !z.file(ruta)) return false;
+    const viejo = await z.file(ruta).async('uint8array'); if (viejo.length === nuevo.length) return false;
+    z.file(ruta, nuevo); return ruta;
+  }
   async function preparar(blob) {
     const z = await zip(blob); let cambio = false;
+    const puesto = await ponerEmblema(z); if (puesto) cambio = true;
     for (const n of Object.keys(z.files)) {
-      if (!/^word\/media\/.+\.png$/i.test(n) || z.files[n].dir) continue;
-      const o = await aplanar(await z.file(n).async('uint8array')); if (o) { z.file(n, o); cambio = true; }
+      if (!/^word\/media\/.+\.png$/i.test(n) || z.files[n].dir || n === puesto) continue;
+      const by = await z.file(n).async('uint8array');
+      const w = (by[16] << 24 | by[17] << 16 | by[18] << 8 | by[19]) >>> 0, h = (by[20] << 24 | by[21] << 16 | by[22] << 8 | by[23]) >>> 0;
+      if (w === 378 && h === 324) { const nv = await emblemaOficial(); if (nv) { z.file(n, nv); cambio = true; continue; } }   // el emblema de la plantilla oficial, aunque el Word venga de fuera
+      const o = await aplanar(by); if (o) { z.file(n, o); cambio = true; }
     }
     for (const n of Object.keys(z.files)) {
       if (!/\.(xml|rels)$/.test(n) || z.files[n].dir) continue;
@@ -1918,17 +1941,17 @@ const Membrete = (() => {
       (o.sangria ? '<w:r>' + rPr(o) + '<w:tab/></w:r>' : '') + runs(t, o) + '</w:p>';
   }
   const vacio = (n, sz) => Array.from({ length: n || 1 }, () => '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:rPr><w:sz w:val="' + (sz || 20) + '"/></w:rPr></w:pPr></w:p>').join('');
-  const emblema = () => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="-425"/></w:pPr><w:r><w:rPr><w:noProof/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
+  const emblema = () => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="0"/></w:pPr><w:r><w:rPr><w:noProof/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
     '<wp:extent cx="' + EMB_W + '" cy="' + EMB_H + '"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="1" name="Emblema"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
     '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="emblema.png"/><pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr></pic:nvPicPr>' +
     '<pic:blipFill><a:blip r:embed="rId5"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + EMB_W + '" cy="' + EMB_H + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
-  const linea = (et, v) => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="400" w:lineRule="exact"/><w:ind w:left="-425"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 38, b: true }) + '<w:t xml:space="preserve">' + x(et) + '</w:t></w:r><w:r>' + rPr({ font: SCRIPT, sz: 38 }) + '<w:t xml:space="preserve">' + x(v) + '</w:t></w:r></w:p>';
+  const linea = (et, v) => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="400" w:lineRule="exact"/><w:ind w:left="0"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 38, b: true }) + '<w:t xml:space="preserve">' + x(et) + '</w:t></w:r><w:r>' + rPr({ font: SCRIPT, sz: 38 }) + '<w:t xml:space="preserve">' + x(v) + '</w:t></w:r></w:p>';
   function cuerpo(d) {
     const c = d.contenido || {}, nv = d.plantilla === 'nv', sz = nv ? 26 : 25, it = nv;
     let o = emblema() + linea('Núm. ', d.num || ('__________/' + String(d.anio || new Date().getFullYear()).slice(-3)));
     if (!nv) { if (c.referencia || d.referencia) o += linea('Ref.: ', c.referencia || d.referencia); }
     // Referencia de quien trabaja el escrito: debajo de «Ref.», en letra 2 puntos más pequeña
-    if (d.refTrabajo) o += '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="exact"/><w:ind w:left="-425"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 34 }) + '<w:t xml:space="preserve">' + x(d.refTrabajo) + '</w:t></w:r></w:p>';
+    if (d.refTrabajo) o += '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="exact"/><w:ind w:left="0"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 34 }) + '<w:t xml:space="preserve">' + x(d.refTrabajo) + '</w:t></w:r></w:p>';
     o += vacio(1);
     if (c.titulo) o += par(c.titulo, { jc: 'center', b: true, i: it, u: nv, sz, before: 120, after: 240 });
     if (c.asunto && !nv) o += par('**Asunto:** ' + c.asunto, { sz, after: 200 });
@@ -2809,7 +2832,7 @@ const Mock = (() => {
     enviarRevision: { de: ['EN_REDACCION'], a: '*', roles: SEC, requiere: 'BORRADOR' }, enviarDirecto: { de: ['EN_REDACCION'], a: 'VALIDACION', roles: SEC, requiere: 'BORRADOR' }, enviarTitular: { de: ['REVISION_ADJUNTO'], a: 'VALIDACION', roles: ['ADJUNTO', 'TITULAR'] },
     saltarAdjunto: { de: ['REVISION_ADJUNTO'], a: 'VALIDACION', roles: ['TITULAR'] }, devolver: { de: ['REVISION_ADJUNTO', 'VALIDACION'], a: 'EN_REDACCION', roles: ['ADJUNTO', 'TITULAR'], comentario: true },
     validar: { de: ['REVISION_ADJUNTO', 'VALIDACION'], a: 'LISTO_IMPRIMIR', roles: ['TITULAR'] }, aFirma: { de: ['LISTO_IMPRIMIR'], a: 'EN_FIRMA', roles: SEC, datos: ['firmante'] },
-    firmado: { de: ['EN_FIRMA'], a: 'FIRMADO', roles: SEC, requiere: 'FIRMADO', datos: ['fechaFirma'] }, devueltoFirma: { de: ['EN_FIRMA'], a: 'EN_REDACCION', roles: SEC },
+    firmado: { de: ['EN_FIRMA'], a: 'FIRMADO', roles: SEC, datos: ['fechaFirma'] }, devueltoFirma: { de: ['EN_FIRMA'], a: 'EN_REDACCION', roles: SEC },
     vueltaDecreto: { de: ['EN_FIRMA'], a: 'FIRMADO', roles: SEC, datos: ['decretoInforme', 'fechaFirma'] }, cumplirDecreto: { de: ['FIRMADO'], a: 'EN_REDACCION', roles: SEC }, archivarDecreto: { de: ['FIRMADO'], a: 'ARCHIVADO', roles: SEC },
     reenviarFirma: { de: ['EN_REDACCION'], a: 'EN_FIRMA', roles: SEC, requiere: 'BORRADOR' }, desglose: { de: ['FIRMADO'], a: 'EN_SALIDA', roles: SEC, datos: ['fechaDesglose'] },
     anotarSalida: { de: ['EN_SALIDA'], a: 'ARCHIVADO', roles: SEC, datos: ['numSalidaMinisterio', 'fechaSalida'] },
