@@ -508,6 +508,7 @@ async function logout(silent) { if (!silent && S.token) { try { await call('logo
 
 /* ------------------------------ ARRANQUE ------------------------------ */
 async function boot() {
+  const tPdf = new URLSearchParams(location.search).get('pdf'); if (tPdf) return vistaPdfPublico(tPdf);   // QR de la carátula: sin iniciar sesión
   if (!S.token) return viewLogin();
   $('#app').innerHTML = `<div style="display:grid;place-items:center;height:100vh"><div class="spin"></div></div>`;
   let snap = null; try { snap = JSON.parse(ls.get('rl_snap') || 'null'); } catch (e) {}
@@ -1520,10 +1521,44 @@ async function construirPdf(e, paso, sigue) {
   return { bytes: await out.save(), nombre: port.nombre, paginas: out.getPageCount(), fallidos };
 }
 const esReservado = e => /reservado|confidencial/i.test(e.clasificacion || '');
-/* Sube el PDF a un enlace fijo que cualquiera puede abrir sin entrar en la plataforma (el mismo enlace se actualiza cada vez) */
-async function publicarPdf(e, r) {
-  const o = await call('publicarPdf', { id: e.id, base64: await blobB64(new Blob([r.bytes], { type: 'application/pdf' })), nombre: r.nombre });
-  e.pdfPublicoId = o.fileId; e.pdfPublicoUrl = o.url; return o.url;
+/* Enlace público del expediente en PDF: no se guarda ningún PDF; se compone al abrirlo y desaparece al cerrarlo */
+const BASE_PUBLICA = 'https://mateo937.github.io/registro-lusofonia/';
+async function enlacePdf(e) {
+  const o = await call('enlacePdf', { id: e.id });
+  return BASE_PUBLICA + '?pdf=' + o.token;
+}
+/* Página que ve quien escanea el QR: sin iniciar sesión, compone el PDF en su navegador */
+async function vistaPdfPublico(t) {
+  document.title = 'Expediente completo · Oficina de la Lusofonía';
+  $('#app').innerHTML = `<div style="min-height:100vh;background:#F3F6FB;padding:18px"><div style="max-width:980px;margin:0 auto">
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><img src="${IMG.emblem}" style="width:46px"><div><div style="font-size:11px;letter-spacing:.1em;color:#555">REPÚBLICA DE GUINEA ECUATORIAL · MAECID</div><b style="font-size:16px;color:#0A2350">Oficina de la Lusofonía · Expediente completo</b></div></div>
+    <div class="card card-b" id="pp"><div class="sm" id="xpm">Preparando el expediente…</div><div class="prog" style="margin-top:10px"><i id="xpb" style="width:3%"></i></div></div></div></div>`;
+  const paso = (txt, f) => { const m = $('#xpm'), bar = $('#xpb'); if (m) m.textContent = txt; if (bar) bar.style.width = Math.round(f * 100) + '%'; };
+  try {
+    await loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'PDFLib');
+    const { PDFDocument } = window.PDFLib;
+    const info = await call('pdfPublico', { t });
+    const out = await PDFDocument.create(), fallidos = [];
+    const añade = async by => { const src = await PDFDocument.load(by, { ignoreEncryption: true }); (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p)); };
+    await añade(b64bytes(info.portada));
+    for (let i = 0; i < info.piezas.length; i++) {
+      const a = info.piezas[i]; paso(`Añadiendo ${i + 1} de ${info.piezas.length}: ${a.tipo}`, (i + 1) / (info.piezas.length + 1));
+      try {
+        const f = await call('pdfPieza', { t, fileId: a.fileId }), by = b64bytes(f.base64);
+        if (/pdf/.test(f.mime)) await añade(by);
+        else if (/^image\/(png|jpe?g)/.test(f.mime)) {
+          const img = /png/.test(f.mime) ? await out.embedPng(by) : await out.embedJpg(by);
+          const W = 595.28, H = 841.89, k = Math.min((W - 40) / img.width, (H - 40) / img.height, 1);
+          out.addPage([W, H]).drawImage(img, { x: (W - img.width * k) / 2, y: (H - img.height * k) / 2, width: img.width * k, height: img.height * k });
+        } else fallidos.push(a.nombre);
+      } catch (x) { fallidos.push(a.nombre); }
+    }
+    const bytes = await out.save(), url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    $('#pp').innerHTML = `<div class="row wrap" style="gap:10px;margin-bottom:12px"><div style="flex:1;min-width:220px"><b>${esc(info.numero || '')} · ${esc(info.asunto || '')}</b><div class="sm muted">${out.getPageCount()} páginas · ${size(bytes.length)}${fallidos.length ? ' · no incluidos: ' + fallidos.map(esc).join(', ') : ''}</div></div>
+      <a class="btn" href="${url}" target="_blank">${ic('eye')} Abrir el PDF</a><a class="btn p" href="${url}" download="${esc(info.nombre)}">${ic('download')} Descargar</a></div>
+      <iframe src="${url}" style="width:100%;height:75vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>
+      <div class="sm muted" style="margin-top:8px">Este PDF se ha generado ahora mismo con los documentos actuales del expediente y no queda guardado en ningún sitio.</div>`;
+  } catch (x) { $('#pp').innerHTML = `<div class="callout">${ic('alert')}<div>${esc(x.message || 'No se pudo preparar el expediente.')}</div></div>`; }
 }
 async function expPdf(e) {
   e = e || S.cur; if (!e) return;
@@ -1534,9 +1569,9 @@ async function expPdf(e) {
     const url = URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' }));
     $('.mdl-b').innerHTML = `<div class="callout" style="margin-bottom:10px">${ic('check')}<div><b>${esc(r.nombre)}</b> · ${r.paginas} páginas · ${size(r.bytes.length)}${r.fallidos.length ? `<div class="sm" style="margin-top:4px;color:#8A5A00">No incluidos: ${r.fallidos.map(esc).join(', ')}</div>` : ''}<div class="sm" id="xpub" style="margin-top:4px"></div></div></div>
       <iframe src="${url}" style="width:100%;height:58vh;border:1px solid var(--line);border-radius:8px"></iframe>`;
-    $('.mdl-f').innerHTML = `<button class="btn" onclick="App.close()">Cerrar</button>${esReservado(e) || S.user.rol === 'CONSULTA' ? '' : `<button class="btn" id="xpgo">${ic('link')} Crear enlace público</button>`}<a class="btn" href="${url}" target="_blank">${ic('eye')} Abrir en pestaña</a><a class="btn p" href="${url}" download="${esc(r.nombre)}">${ic('download')} Descargar el PDF</a>`;
+    $('.mdl-f').innerHTML = `<button class="btn" onclick="App.close()">Cerrar</button>${esReservado(e) || S.user.rol === 'CONSULTA' ? '' : `<button class="btn" id="xpgo">${ic('link')} Copiar enlace público</button>`}<a class="btn" href="${url}" target="_blank">${ic('eye')} Abrir en pestaña</a><a class="btn p" href="${url}" download="${esc(r.nombre)}">${ic('download')} Descargar el PDF</a>`;
     const g = $('#xpgo'); if (g) g.onclick = async () => {
-      g.disabled = true; const u = await run(() => publicarPdf(e, r), 'Publicando el PDF…');
+      g.disabled = true; const u = await run(() => enlacePdf(e), 'Creando el enlace…');
       $('#xpub').innerHTML = `Enlace público (cualquiera puede abrirlo sin entrar en la plataforma): <a href="${u}" target="_blank">${esc(u)}</a>`;
       try { await navigator.clipboard.writeText(u); toast('Enlace copiado'); } catch (x) {}
     };
@@ -2501,15 +2536,9 @@ async function qrSvg(texto, cell) {
 const urlExp = e => (S.cfg.urlPublica || location.href.split('#')[0]) + '#exp=' + e.id;
 async function caratula() {
   const e = S.cur, sal = e.sentido === 'SALIDA', qr = await qrSvg(urlExp(e), 3);
-  // Segundo QR: el expediente completo en PDF, accesible desde cualquier navegador sin entrar en la plataforma (no para Reservado/Confidencial)
-  let qrPdf = '', pdfUrl = '';
-  if (!esReservado(e) && S.user.rol !== 'CONSULTA') {
-    modal('Preparando la carátula', `<div class="sm" id="xpm">Preparando el PDF del expediente para el código QR…</div><div class="prog" style="margin-top:10px"><i id="xpb" style="width:3%"></i></div>`, `<button class="btn" onclick="App.close()">Cancelar</button>`);
-    const paso = (t, f) => { const m = $('#xpm'), bar = $('#xpb'); if (m) m.textContent = t; if (bar) bar.style.width = Math.round(f * 100) + '%'; };
-    try { const r = await construirPdf(e, paso, () => !!$('#xpm')); if (!r) return; paso('Publicando el PDF…', 1); pdfUrl = await publicarPdf(e, r); qrPdf = await qrSvg(pdfUrl, 3); }
-    catch (x) { toast('No se pudo preparar el PDF del QR: ' + x.message, 'err'); }
-    closeModal();
-  }
+  // Segundo QR: el expediente completo en PDF, se abre desde cualquier navegador sin entrar (no para Reservado/Confidencial)
+  let qrPdf = '';
+  if (!esReservado(e) && S.user.rol !== 'CONSULTA') { try { qrPdf = await qrSvg(await run(() => enlacePdf(e), 'Preparando la carátula…'), 3); } catch (x) { toast('No se pudo crear el enlace del PDF: ' + x.message, 'err'); } }
   const fila = (k, v) => v ? `<tr><th>${esc(LBL[k] || k)}</th><td>${DATE_F.includes(k) ? fd(v) : esc(v)}</td></tr>` : '';
   const ks = sal ? ['numSalidaMinisterio', 'fechaSalida', 'tipoDocumento', 'destinatarioSalida', 'organismoSalida', 'ambito', 'clasificacion', 'antecedentes', 'firmante', 'numSalidaOficina', 'fechaSalidaOficina']
     : ['numEntrada', 'fechaEntrada', 'numEntradaMinisterio', 'fechaEntradaMinisterio', 'numDocumento', 'fechaDocumento', 'tipoDocumento', 'organismo', 'pais', 'remitente', 'ambito', 'clasificacion', 'urgencia', 'decretadoPor', 'fechaDecreto', 'tipoMandato', 'plazo', 'numSalidaMinisterio', 'fechaSalida', 'numSalidaOficina'];
@@ -2785,7 +2814,7 @@ const Mock = (() => {
       return wait({ total: 149, porEstado: pe, porAmbito: { CPLP: 61, Bilateral: 44, ZOPACAS: 12, 'Interno MAECID': 21, Multilateral: 11 }, porMes: pm, vencidos: 1, proximos: 1, tiempoMedio: 11,
         actividad: [].concat(...exps.slice(0, 5).map(e => hist(e).slice(0, 1).map(h => Object.assign(h, { expId: e.id, numEntrada: nref(e) })))), storage: { used: 2.1e9, limit: 16106127360, pct: 13 } }); },
     listScans: () => wait(scans), users: () => wait(users), contacts: () => wait(contactos),
-    publicarPdf: p => wait({ fileId: 'pub1', url: 'https://drive.google.com/file/d/pub1/view' }),
+    enlacePdf: p => wait({ token: 'tok' + 'x'.repeat(60) }),
     biblio: () => wait(bib), subirBiblio: p => { bib.unshift({ id: 'b' + Date.now(), titulo: p.titulo, categoria: p.categoria, descripcion: p.descripcion, fecha: p.fecha, fileId: 'fb' + Date.now(), nombre: p.nombre, mime: p.mime, tamano: Math.round(p.base64.length * .75), subidoPor: U.nombre, subido: new Date().toISOString() }); return wait(bib); },
     retirarBiblio: p => { const i = bib.findIndex(b => b.id === p.id); if (i > -1) bib.splice(i, 1); return wait(bib); },
     espacio: () => wait(Object.assign({ used: 912e6, limit: 16106127360, pct: 6, documentos: 41e6, drive: 260e6, otros: 472e6 }, espM())),
