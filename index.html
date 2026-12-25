@@ -1888,8 +1888,36 @@ const Docx = (() => {
     const viejo = await z.file(ruta).async('uint8array'); if (viejo.length === nuevo.length) return false;
     z.file(ruta, nuevo); return ruta;
   }
+  /* Si al corregir se borra o se sobrescribe el emblema (p. ej. escribiendo con la imagen seleccionada), se vuelve a poner solo */
+  const EMB_PAR = rid => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="0"/></w:pPr><w:r><w:rPr><w:noProof/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
+    '<wp:extent cx="1924050" cy="1649186"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="1" name="Emblema"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
+    '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="emblema.png"/><pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr></pic:nvPicPr>' +
+    '<pic:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1924050" cy="1649186"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+  async function reponerEmblema(z) {
+    const df = z.file('word/document.xml'), rf = z.file('word/_rels/document.xml.rels'); if (!df || !rf) return false;
+    let d = await df.async('string'); if (/<w:drawing\b|<w:pict\b/.test(d.slice(0, d.indexOf('Núm.') + 1 || 0))) return false;
+    const ini = d.indexOf('<w:body>'); if (ini < 0) return false;
+    const ps = [...d.slice(ini).matchAll(/<w:p\b[^>]*?(?:\/>|>[\s\S]*?<\/w:p>)/g)].slice(0, 8);
+    const k = ps.findIndex(m => /Edwardian Script/.test(m[0]) && /Núm\./.test(m[0].replace(/<[^>]+>/g, '')));
+    if (k < 0) return false;                                           // no es un escrito con el membrete de la plataforma
+    if (ps.slice(0, k).some(m => /<w:drawing\b|<w:pict\b/.test(m[0]))) return false;
+    let r = await rf.async('string'), m = r.match(/Id="([^"]+)"[^>]*Target="media\/[^"]+\.png"/) || r.match(/Target="media\/[^"]+\.png"[^>]*Id="([^"]+)"/), rid;
+    if (m) rid = m[1];
+    else {
+      const nv = await emblemaOficial(); if (!nv) return false; rid = 'rIdEmblema';
+      z.file('word/media/emblema.png', nv); r = r.replace('</Relationships>', '<Relationship Id="rIdEmblema" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/emblema.png"/></Relationships>'); z.file('word/_rels/document.xml.rels', r);
+      const cf = z.file('[Content_Types].xml'); if (cf) { const ct = await cf.async('string'); if (!/Extension="png"/i.test(ct)) z.file('[Content_Types].xml', ct.replace('<Default ', '<Default Extension="png" ContentType="image/png"/><Default ')); }
+    }
+    const prev = k > 0 ? ps[k - 1] : null, txt = prev ? prev[0].replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, '').replace(/<[^>]+>/g, '').trim() : '';
+    const a = ini + (prev && txt.length <= 12 ? prev.index : ps[k].index), b = prev && txt.length <= 12 ? ini + prev.index + prev[0].length : a;
+    d = d.slice(0, a) + EMB_PAR(rid) + d.slice(b);
+    if (!/xmlns:wp=/.test(d.slice(0, 3000))) d = d.replace(/<w:document\b/, '<w:document xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"');
+    if (!/xmlns:r=/.test(d.slice(0, 3000))) d = d.replace(/<w:document\b/, '<w:document xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"');
+    z.file('word/document.xml', d); return true;
+  }
   async function preparar(blob) {
     const z = await zip(blob); let cambio = false;
+    if (await reponerEmblema(z)) cambio = true;
     const puesto = await ponerEmblema(z); if (puesto) cambio = true;
     for (const n of Object.keys(z.files)) {
       if (!/^word\/media\/.+\.png$/i.test(n) || z.files[n].dir || n === puesto) continue;
@@ -1910,6 +1938,7 @@ const Docx = (() => {
   }
   async function sanear(blob) {   // antes de guardar o descargar: que Word lo abra siempre sin errores
     const z = await zip(blob); let cambio = false;
+    if (await reponerEmblema(z)) cambio = true;
     for (const n of Object.keys(z.files)) {
       if (!/\.(xml|rels)$/.test(n) || z.files[n].dir) continue;
       const x = await z.file(n).async('string'), y = nsFix(x); if (y !== x) { z.file(n, y); cambio = true; }
