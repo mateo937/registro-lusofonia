@@ -2401,7 +2401,9 @@ async function exportarEditor(sinSanear) {
   const b = await EDS.sd.export({ isFinalDoc: false, triggerDownload: false });
   return sinSanear ? b : Docx.sanear(b);
 }
-const SD_FONTS = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Edwardian Script ITC'];
+/* El editor necesita cada tipo de letra con su nombre y su muestra (si se le dan solo los nombres, la lista sale vacía) */
+const SD_FONTS = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Book Antiqua', 'Century Gothic', 'Tahoma', 'Verdana', 'Edwardian Script ITC']
+  .map(f => ({ label: f, key: f, fontWeight: 400, props: { style: { fontFamily: f }, 'data-item': 'btn-fontFamily-option' } }));
 /* Crea (o vuelve a crear) el editor con un documento */
 function montarSD(blob) {
   return new Promise(res => {
