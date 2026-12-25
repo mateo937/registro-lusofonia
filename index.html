@@ -564,6 +564,7 @@ function vigilar() {
 function alVolver(st) {
   if (!S.user) return;
   if (window._sinPop) { window._sinPop = false; return; }
+  if ($('#mob')) { const m = Movil._st(); if (m && m.dirty && !confirm('Hay correcciones sin guardar. ¿Salir sin guardar?')) { history.pushState({ editor: 1 }, '', location.hash); return; } Movil.cerrar(true); return; }
   if ($('#wed')) { if (EDS.dirty && !confirm('Hay cambios sin guardar en el Word. ¿Salir sin guardar?')) { history.pushState({ editor: 1 }, '', location.hash); return; } closeEditor(); return; }
   if ($('.ov')) closeModal();
   if (st && st.view) return go(st.view, st.arg, true);
@@ -1421,26 +1422,87 @@ async function libro(tipo) {
 }
 
 /* ------------------------------ MANDATO DIRECTO (sin documento de entrada) ------------------------------ */
-function mandato() {
+/* Mandato directo: el documento (escaneado o subido) se lee como en un registro normal y rellena el formulario */
+const MD = { v: null, doc: null, meta: {} };
+const MD_ORIG = ['Encargo del Ministro', 'Encargo del Secretario General', 'Iniciativa del Embajador', 'Correo electrónico recibido', 'Llamada o reunión', 'Otro'];
+const MD_TIPOS = ['Preparar respuesta', 'Tramitar', 'Analizar y recomendar', 'Circuito interno'];
+function mandato(seguir) {
   if (!puedeInstruir()) return;
-  const hoyTxt = new Date().toISOString().slice(0, 10);
+  if (!seguir) { MD.v = null; MD.doc = null; MD.meta = {}; }
+  const v = MD.v || {}, hoyTxt = new Date().toISOString().slice(0, 10), sel = (k, d) => (v[k] || d);
+  const opt = (arr, cur) => arr.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('');
+  const docHtml = () => {
+    if (!MD.doc) return `<div class="sm muted">Sin documento. Si el encargo viene en un papel, un correo o un PDF, escanéelo o súbalo: la plataforma lo lee y rellena los datos, igual que al registrar una entrada.</div>`;
+    const m = MD.meta, leido = [m.tipoDocumento, m.numDocumento && 'nº ' + m.numDocumento, m.organismo && 'de ' + m.organismo, m.fechaDocumento && '(' + m.fechaDocumento + ')'].filter(Boolean).join(' ');
+    return `<div class="scan sel" style="flex-direction:row;align-items:center;gap:10px;padding:10px">${fileIcon(MD.doc.mime, MD.doc.nombre)}<div style="min-width:0;flex:1"><div class="b sm" style="word-break:break-all">${esc(MD.doc.nombre)}</div><div class="sm muted">${MD.leyendo ? 'Leyendo el documento…' : leido ? 'Leído: ' + esc(leido) : 'Se guardará como documento del mandato'}</div></div><button class="btn sm ghost" id="mddocx" title="Quitar">${ic('x')}</button></div>`;
+  };
   modal('Dar un mandato', `<div class="callout" style="margin-bottom:10px">${ic('pen')}<div>Para encargar un trabajo que no ha entrado por la vía ordinaria: un encargo del Ministro, algo que usted ha visto, un correo recibido… La Coordinación y la Secretaría reciben el aviso y lo trabajan como cualquier expediente.</div></div>
-    <form id="mdf" class="form">
-    <div class="fld s6"><label>Asunto</label><input name="asunto" required placeholder="Ej.: Preparar nota para la reunión con la delegación de Cabo Verde"></div>
-    <div class="fld s3"><label>De dónde viene</label><select name="origen"><option>Encargo del Ministro</option><option>Encargo del Secretario General</option><option>Iniciativa del Embajador</option><option>Correo electrónico recibido</option><option>Llamada o reunión</option><option>Otro</option></select></div>
-    <div class="fld s3"><label>Quién lo encarga (opcional)</label><input name="decretadoPor" placeholder="Ej.: Ministro de Estado"></div>
-    <div class="fld s6"><label>Qué hay que hacer</label><textarea name="instruccion" rows="4" required placeholder="Instrucciones claras: qué documento preparar, a quién va dirigido, qué debe decir, con quién coordinar…"></textarea></div>
-    <div class="fld s3"><label>Tipo de trabajo</label><select name="tipoMandato"><option>Preparar respuesta</option><option>Tramitar</option><option>Analizar y recomendar</option><option>Circuito interno</option></select></div>
-    <div class="fld s3"><label>Plazo (opcional)</label><input type="date" name="plazo" min="${hoyTxt}"></div>
-    <div class="fld s6"><label>Información o antecedentes (opcional)</label><textarea name="resumen" rows="2" placeholder="Pegue aquí el texto del correo o los datos que hagan falta"></textarea></div>
-    <div class="fld s6"><label>Adjuntar documentos (opcional: el correo en PDF, una foto…)</label><input type="file" id="mdfile" multiple></div></form>`,
+    <form id="mdf" class="form" onsubmit="return false">
+    <div class="fld s6"><label>Documento del mandato (opcional)</label>
+      <div class="row wrap" style="gap:8px;margin-bottom:8px"><button type="button" class="btn p" id="mdscan">${ic('scan')} Escanear (escáner o cámara)</button><button type="button" class="btn" id="mdsub">${ic('upload')} Subir documento</button></div>
+      <div id="mddoc">${docHtml()}</div></div>
+    <div class="fld s6"><label>Asunto</label><input name="asunto" required value="${esc(v.asunto || '')}" placeholder="Ej.: Preparar nota para la reunión con la delegación de Cabo Verde"></div>
+    <div class="fld s3"><label>De dónde viene</label><select name="origen">${opt(MD_ORIG, sel('origen', MD_ORIG[0]))}</select></div>
+    <div class="fld s3"><label>Quién lo encarga (opcional)</label><input name="decretadoPor" value="${esc(v.decretadoPor || '')}" placeholder="Ej.: Ministro de Estado"></div>
+    <div class="fld s6"><label>Qué hay que hacer</label><textarea name="instruccion" rows="4" required placeholder="Instrucciones claras: qué documento preparar, a quién va dirigido, qué debe decir, con quién coordinar…">${esc(v.instruccion || '')}</textarea></div>
+    <div class="fld s3"><label>Tipo de trabajo</label><select name="tipoMandato">${opt(MD_TIPOS, sel('tipoMandato', MD_TIPOS[0]))}</select></div>
+    <div class="fld s3"><label>Plazo (opcional)</label><input type="date" name="plazo" min="${hoyTxt}" value="${esc(v.plazo || '')}"></div>
+    <div class="fld s6"><label>Información o antecedentes (opcional)</label><textarea name="resumen" rows="3" placeholder="Pegue aquí el texto del correo o los datos que hagan falta">${esc(v.resumen || '')}</textarea></div>
+    <div class="fld s6"><label>Otros adjuntos (opcional)</label><input type="file" id="mdfile" multiple></div></form>`,
     `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn p" id="mdgo">${ic('send')} Dar el mandato</button>`);
+  const guarda = () => { if ($('#mdf')) MD.v = collect($('#mdf')); };
+  const pinta = () => { const z = $('#mddoc'); if (!z) return; z.innerHTML = docHtml(); const x = $('#mddocx'); if (x) x.onclick = () => { MD.doc = null; MD.meta = {}; pinta(); }; };
+  pinta();
+  // Lectura del documento: rellena lo que esté vacío (lo que ya escribió el Embajador se respeta)
+  const leer = async () => {
+    if (!S.cfg.geminiKey) return;
+    MD.leyendo = true; pinta();
+    let r = null;
+    try {
+      const d = MD.doc, docx = /\.docx$/i.test(d.nombre);
+      const q = docx ? { texto: await textoDocx(d.base64) } : await paraLeer(d);
+      r = await call('iaExtract', q);
+    } catch (e) { toast('No se pudo leer el documento: ' + e.message, 'err'); }
+    MD.leyendo = false;
+    if (r) {
+      MD.meta = r; const f = $('#mdf'); if (!f) return;
+      const pon = (k, val) => { const el = f.querySelector('[name="' + k + '"]'); if (el && val && !el.value.trim()) el.value = val; };
+      pon('asunto', r.asunto); pon('resumen', [r.resumen, r.remitente && ('Firmante: ' + r.remitente + (r.cargoRemitente ? ', ' + r.cargoRemitente : ''))].filter(Boolean).join('\n'));
+      if (r.mandato) pon('instruccion', r.mandato);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(r.plazo || '') && r.plazo >= hoyTxt) pon('plazo', r.plazo);
+      if (r.decretadoPor && r.decretadoPor !== 'Otro') pon('decretadoPor', r.decretadoPor);
+      const o = f.querySelector('[name="origen"]');
+      if (o && (!MD.v || !MD.v.origen || MD.v.origen === MD_ORIG[0])) o.value = r.decretadoPor === 'Ministro' ? MD_ORIG[0] : r.decretadoPor === 'Secretario General' ? MD_ORIG[1] : /correo/i.test(r.tipoDocumento || '') ? MD_ORIG[3] : o.value;
+      const t = f.querySelector('[name="tipoMandato"]'), tm = r.tipoMandato === 'Analizar y recomendar' ? 'Analizar y recomendar' : /tramitar|remitir|acusar/i.test(r.tipoMandato || '') ? 'Tramitar' : '';
+      if (t && tm) t.value = tm;
+      toast('Documento leído · revise los datos');
+    }
+    pinta();
+  };
+  const usar = async (blob, nombre, mime) => { MD.doc = { nombre, mime: mime || blob.type || 'application/octet-stream', base64: await blobB64(blob) }; MD.meta = {}; pinta(); leer(); };
+  $('#mdscan').onclick = async () => {
+    guarda(); const r = await escanear('Escanear el documento del mandato');
+    mandato(true); if (r) await usar(r.blob, r.nombre, 'application/pdf');
+  };
+  $('#mdsub').onclick = () => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,image/*,.docx,.doc,.odt,.rtf,.txt,.eml,.msg';
+    inp.onchange = async () => { const f = inp.files[0]; if (!f) return; if (f.size > 35 * 1048576) return toast('El archivo supera 35 MB', 'err'); await usar(f, f.name, f.type); };
+    document.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 60000);
+  };
   $('#mdgo').onclick = async () => {
     const d = collect($('#mdf')); if (!d.asunto) return toast('Escriba el asunto', 'err'); if (!d.instruccion) return toast('Escriba qué hay que hacer', 'err');
+    if (MD.leyendo) return toast('Un momento: se está leyendo el documento', 'err');
     const files = []; for (const f of [...($('#mdfile').files || [])]) { if (f.size > 35 * 1048576) return toast(f.name + ' supera 35 MB', 'err'); files.push({ base64: await blobB64(f), nombre: f.name, mime: f.type || 'application/octet-stream' }); }
-    const e = await run(() => call('mandato', { data: d, files }), 'Enviando el mandato…');
+    const m = MD.meta || {}; ['organismo', 'pais', 'remitente', 'cargoRemitente', 'numDocumento', 'fechaDocumento', 'idioma', 'ambito', 'palabrasClave', 'numPaginas', 'numAnexos', 'numEntradaMinisterio', 'fechaEntradaMinisterio', 'clasificacion', 'urgencia'].forEach(k => { if (m[k]) d[k] = m[k]; });
+    const e = await run(() => call('mandato', { data: d, files, doc: MD.doc }), 'Enviando el mandato…');
+    MD.v = null; MD.doc = null; MD.meta = {};
     closeModal(); S.exps.unshift(e); toast('Mandato ' + e.numEntrada + ' enviado a la Coordinación y la Secretaría'); go('exp', e.id);
   };
+}
+async function textoDocx(b64) {              // texto de un Word para leerlo sin subirlo antes
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip');
+  const z = await JSZip.loadAsync(b64bytes(b64)), x = await z.file('word/document.xml').async('string');
+  return x.replace(/<\/w:p>/g, '\n').replace(/<w:tab\/>/g, '\t').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\n{3,}/g, '\n\n').trim().slice(0, 40000);
 }
 
 /* ------------------------------ INSTRUCCIONES DEL TITULAR ------------------------------ */
@@ -1967,26 +2029,67 @@ const Membrete = (() => {
     '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="emblema.png"/><pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr></pic:nvPicPr>' +
     '<pic:blipFill><a:blip r:embed="rId5"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + EMB_W + '" cy="' + EMB_H + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
   const linea = (et, v) => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="400" w:lineRule="exact"/><w:ind w:left="0"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 38, b: true }) + '<w:t xml:space="preserve">' + x(et) + '</w:t></w:r><w:r>' + rPr({ font: SCRIPT, sz: 38 }) + '<w:t xml:space="preserve">' + x(v) + '</w:t></w:r></w:p>';
+  /* Maquetación según la Guía Administrativa de Documentos del MAECID (2026):
+     Times New Roman 12 (nota verbal: cursiva 13), justificado y con sangría, una línea en blanco entre párrafos,
+     pie centrado (lugar y fecha, POR UNA GUINEA MEJOR, antefirma) y el destinatario al final de la página. */
+  const ANCHO = 10064, ALTO = 14853;                    // zona de escritura de un A4 con los márgenes de la plantilla (twips)
+  const lineas = (t, cpl) => Math.max(1, String(t || '').split('\n').reduce((n, l) => n + Math.ceil((l.replace(/\*\*|\{\{|\}\}/g, '').length + 6) / cpl), 0));
+  function destinatarioPar(t, o, antes) {              // «…Brasil.-BRASILIA.-»: la ciudad subrayada
+    const m = String(t).match(/^([\s\S]*?)(\s*\.?\s*-\s*[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ .]*\.?\s*-\s*\.?)\s*$/);
+    const ppr = '<w:pPr><w:spacing w:before="' + Math.round(antes || 0) + '" w:after="0" w:line="264" w:lineRule="auto"/><w:jc w:val="both"/></w:pPr>';
+    if (!m) return '<w:p>' + ppr + runs(t, Object.assign({ b: true }, o)) + '</w:p>';
+    return '<w:p>' + ppr + runs(m[1], Object.assign({ b: true }, o)) + runs(m[2].trim(), Object.assign({ b: true, u: true }, o)) + '</w:p>';
+  }
+  function asuntoCaja(asunto, izq) {                   // recuadro ASUNTO arriba a la derecha, junto al emblema (notas a S.E. e informes)
+    const sin = '<w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/>', L = 5400, R = ANCHO - L;
+    const borde = l => '<w:' + l + ' w:val="single" w:sz="18" w:space="4" w:color="000000"/>';
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + ANCHO + '" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblBorders>' + sin + '<w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
+      '<w:tblGrid><w:gridCol w:w="' + L + '"/><w:gridCol w:w="' + R + '"/></w:tblGrid><w:tr>' +
+      '<w:tc><w:tcPr><w:tcW w:w="' + L + '" w:type="dxa"/><w:tcBorders>' + sin + '</w:tcBorders></w:tcPr>' + izq + '</w:tc>' +
+      '<w:tc><w:tcPr><w:tcW w:w="' + R + '" w:type="dxa"/><w:tcBorders>' + sin + '</w:tcBorders></w:tcPr>' +
+      '<w:p><w:pPr><w:pBdr>' + ['top', 'left', 'bottom', 'right'].map(borde).join('') + '</w:pBdr><w:spacing w:before="80" w:after="0" w:line="300" w:lineRule="auto"/><w:ind w:left="120" w:right="100"/><w:jc w:val="both"/></w:pPr>' +
+      runs('**ASUNTO:** ' + String(asunto).toUpperCase(), { sz: 22 }) + '</w:p></w:tc></w:tr></w:tbl>';
+  }
   function cuerpo(d) {
-    const c = d.contenido || {}, nv = d.plantilla === 'nv', sz = nv ? 26 : 25, it = nv;
-    let o = emblema() + linea('Núm. ', d.num || ('__________/' + String(d.anio || new Date().getFullYear()).slice(-3)));
-    if (!nv) { if (c.referencia || d.referencia) o += linea('Ref.: ', c.referencia || d.referencia); }
+    const c = d.contenido || {}, pl = d.plantilla || 'oficio', nv = pl === 'nv', sz = nv ? 26 : 24, it = nv;
+    const cpl = nv ? 80 : 88, lh = nv ? 340 : 310;     // caracteres por línea y alto de línea (estimación prudente)
+    let alto = 0; const suma = (t, cp, extra) => { alto += lineas(t, cp || cpl) * lh + (extra || 0); };
+    let cab = emblema() + linea('Núm. ', d.num || ('__________/' + String(d.anio || new Date().getFullYear()).slice(-3)));
+    if (!nv && (c.referencia || d.referencia)) cab += linea('Ref.: ', c.referencia || d.referencia);
     // Referencia de quien trabaja el escrito: debajo de «Ref.», en letra 2 puntos más pequeña
-    if (d.refTrabajo) o += '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="exact"/><w:ind w:left="0"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 34 }) + '<w:t xml:space="preserve">' + x(d.refTrabajo) + '</w:t></w:r></w:p>';
-    o += vacio(1);
-    if (c.titulo) o += par(c.titulo, { jc: 'center', b: true, i: it, u: nv, sz, before: 120, after: 240 });
-    if (c.asunto && !nv) o += par('**Asunto:** ' + c.asunto, { sz, after: 200 });
-    if (c.tratamiento) o += par(c.tratamiento, { jc: nv ? 'left' : 'center', b: true, i: it, sz, before: 120, after: 200 });
-    (c.parrafos || ['']).forEach(p => {
-      p = String(p || '').replace(/\s+$/, '');
-      if (/^##\s+/.test(p)) o += par('**' + p.replace(/^##\s+/, '') + '**', { jc: 'left', i: it, sz, before: 120, after: 120, keep: true });
-      else if (/^[-•]\s+/.test(p)) o += par('– ' + p.replace(/^[-•]\s+/, ''), { i: it, sz, after: 80, ind: '<w:ind w:left="1080" w:hanging="360"/>' });
-      else o += par(p, { i: it, sz, sangria: true });
+    if (d.refTrabajo) cab += '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="exact"/><w:ind w:left="0"/></w:pPr><w:r>' + rPr({ font: SCRIPT, sz: 34 }) + '<w:t xml:space="preserve">' + x(d.refTrabajo) + '</w:t></w:r></w:p>';
+    alto += 2597 + 400 + (!nv ? 400 : 0) + (d.refTrabajo ? 360 : 0);
+    const caja = (pl === 'nse' || pl === 'informe') && c.asunto;
+    let o = caja ? asuntoCaja(c.asunto, cab) : cab;
+    o += vacio(1); alto += 280;
+    const P = (t, op) => par(t, Object.assign({ i: it, sz }, op));
+    if (pl === 'carta') {                                 // carta: lugar y fecha y destinatario arriba
+      if (c.lugar_fecha) { o += P(c.lugar_fecha, { jc: 'right', after: 240 }); suma(c.lugar_fecha, 0, 240); }
+      if (c.destinatario) { String(c.destinatario).split('\n').forEach(l => { o += P(l, { jc: 'left', b: true, after: 0 }); suma(l); }); o += vacio(1); alto += 280; }
+      if (c.asunto) { o += P('**ASUNTO:** ' + c.asunto, { jc: 'left', after: 240 }); suma(c.asunto, 0, 240); }
+    }
+    if (c.titulo) { o += P(c.titulo, { jc: 'center', b: true, u: nv || pl === 'am', before: 120, after: pl === 'am' && c.asunto ? 60 : 240 }); suma(c.titulo, 60, 360); }
+    if (pl === 'am' && c.asunto) { o += P(c.asunto, { jc: 'center', b: true, after: 240 }); suma(c.asunto, 0, 240); }
+    if (c.tratamiento) { const izq = pl === 'carta'; o += P(c.tratamiento, { jc: izq ? 'left' : 'center', b: true, before: 120, after: pl === 'nse' ? 120 : 240 }); suma(c.tratamiento, 0, 360); }
+    (c.parrafos || ['']).forEach(t => {
+      t = String(t || '').replace(/^\s+|\s+$/g, '');
+      if (/^##\s+/.test(t)) { o += P('**' + t.replace(/^##\s+/, '') + '**', { jc: 'left', before: 120, after: 120, keep: true }); suma(t, 0, 240); }
+      else if (/^[-•]\s+/.test(t)) { o += P('– ' + t.replace(/^[-•]\s+/, ''), { after: 120, ind: '<w:ind w:left="1080" w:hanging="360"/>' }); suma(t, cpl - 10, 120); }
+      else { o += P(t, { sangria: true, after: 240, line: 264 }); suma(t, 0, 240); }
     });
-    if (c.lugar_fecha) o += par(c.lugar_fecha, { jc: nv ? 'right' : 'center', b: nv, i: it, sz, before: 200, after: nv ? 160 : 0, keep: true });
-    if (c.lema) o += par(c.lema, { jc: 'center', b: true, sz, after: 0, keep: true });
-    (c.firma || []).forEach((f, k, arr) => { if (f) o += par(f, { jc: 'center', b: true, sz, after: 0, before: k === arr.length - 1 && arr.length > 1 ? 900 : 0 }); });
-    if (c.destinatario) { o += vacio(nv ? 3 : 2); String(c.destinatario).split('\n').forEach(l => o += par(l, { jc: 'left', b: true, sz, after: 0 })); }
+    // Pie: lugar y fecha, lema y antefirma, centrados y juntos (en la nota verbal, la fecha a la derecha)
+    const negritaFecha = pl === 'nse' || pl === 'informe' || nv;
+    if (c.lugar_fecha && pl !== 'carta') { o += P(c.lugar_fecha, { jc: nv || pl === 'am' ? 'right' : 'center', b: negritaFecha, before: 120, after: 0, keep: true }); suma(c.lugar_fecha, 0, 120); }
+    if (c.lema && !nv && pl !== 'carta' && pl !== 'am') { o += P(c.lema, { jc: 'center', b: true, i: false, after: 0, keep: true }); suma(c.lema); }
+    const firma = (c.firma || []).filter(Boolean);
+    if (!nv) firma.forEach((f, k) => { o += P(f, { jc: 'center', b: true, i: false, after: 0, before: pl === 'carta' && k === 0 ? 360 : 0, keep: true }); suma(f); });
+    if (c.nombreFirmante && !nv) { o += P(c.nombreFirmante, { jc: 'center', b: true, i: false, before: 1000, after: 0 }); suma(c.nombreFirmante, 0, 1000); }
+    // Destinatario al final de la página (si todo cabe en la primera); si no, tras el pie
+    if (c.destinatario && pl !== 'carta' && pl !== 'am') {
+      const dl = String(c.destinatario).split('\n'), hd = dl.reduce((n, l) => n + lineas(l, 70) * 300, 0);
+      const libre = ALTO - alto - hd - 900;
+      dl.forEach((l, k) => { o += destinatarioPar(l, { i: false, sz }, k ? 0 : (libre > 600 ? libre : 600)); });
+    }
     return o;
   }
   let rec = null, recP = null;
@@ -2003,6 +2106,7 @@ const Membrete = (() => {
     let ct = await zip.file('[Content_Types].xml').async('string');
     if (!/Extension="png"/i.test(ct)) { ct = ct.replace('<Default ', '<Default Extension="png" ContentType="image/png"/><Default '); zip.file('[Content_Types].xml', ct); }
     xml = xml.replace('<w:p><w:r><w:t>{{CUERPO}}</w:t></w:r></w:p>', cuerpo(d).replace('r:embed="rId5"', 'r:embed="' + rid + '"'));
+    xml = xml.replace(/<w:pgMar([^>]*?)w:top="(\d+)"/, (m, a, t) => +t < 851 ? '<w:pgMar' + a + 'w:top="851"' : m);
     zip.file('word/document.xml', xml); zip.file('word/media/image1.png', b64bytes(rec.emblema));
     return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   }
@@ -2017,10 +2121,10 @@ const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.o
 
 /* ------------------------------ NUEVO BORRADOR CON MEMBRETE ------------------------------ */
 /* ---------- Preparar la respuesta: 1) qué escrito es · 2) cómo empezar · 3) se abre en el editor ---------- */
-const PLANT = [['oficio', 'Oficio'], ['nv', 'Nota verbal'], ['carta', 'Carta'], ['informe', 'Informe'], ['nota', 'Nota interior']];
-const plantDe = t => { t = String(t || '').toLowerCase(); return /nota verbal/.test(t) ? 'nv' : /informe/.test(t) ? 'informe' : /carta/.test(t) ? 'carta' : /nota interior/.test(t) ? 'nota' : 'oficio'; };
+const PLANT = [['oficio', 'Oficio'], ['nv', 'Nota verbal'], ['carta', 'Carta'], ['informe', 'Informe'], ['nse', 'Nota a S.E.'], ['am', 'Ayuda memoria'], ['nota', 'Nota interior']];
+const plantDe = t => { t = String(t || '').toLowerCase(); return /nota verbal/.test(t) ? 'nv' : /nota a s\.?e\.?|su excelencia/.test(t) ? 'nse' : /ayuda memoria/.test(t) ? 'am' : /informe/.test(t) ? 'informe' : /carta/.test(t) ? 'carta' : /nota interior/.test(t) ? 'nota' : 'oficio'; };
 const plantLabel = k => (PLANT.find(x => x[0] === k) || PLANT[0])[1];
-const ABREV = { 'Oficio': 'OF', 'Nota verbal': 'NV', 'Carta': 'CTA', 'Informe': 'INF', 'Nota interior': 'NI' }, ABRF = { 'Ministro': 'Mº', 'Secretario General': 'SG' };
+const ABREV = { 'Oficio': 'OF', 'Nota verbal': 'NV', 'Carta': 'CTA', 'Informe': 'INF', 'Nota a S.E.': 'NOTA-SE', 'Ayuda memoria': 'AM', 'Nota interior': 'NI' }, ABRF = { 'Ministro': 'Mº', 'Secretario General': 'SG' };
 const VACIAS = 'a al ante con de del desde e el en entre la las lo los o para por que se según sin sobre su sus u un una y'.split(' ');
 const iniciales = n => String(n || '').split(/\s+/).filter(w => w && !/^(de|del|la|las|los|y)$/i.test(w)).map(w => w[0].toUpperCase()).join('').slice(0, 4);
 function descAuto(e) { const t = String(e.asunto || e.resumen || 'documento').toLowerCase().replace(/[«»"“”()\[\]\/\\:;.,·•–—-]/g, ' ').split(/\s+/).filter(w => w && !VACIAS.includes(w)).slice(0, 5).join(' '); return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -2069,9 +2173,10 @@ function nuevoBorrador(modo) {
     if (conIA) {
       const k = e.id + '|' + d.plantilla;
       if (!ins) { const p = PREP[k]; if (p) await run(() => p, 'Terminando el borrador…'); }
-      contenido = !ins && PREPC[k] ? PREPC[k] : await run(() => call('iaDraft', { id: e.id, plantilla: d.plantilla, instrucciones: ins }), 'Preparando el borrador según el mandato…');
+      contenido = !ins && PREPC[k] ? PREPC[k] : await run(() => call('iaDraft', { id: e.id, plantilla: d.plantilla, firmante: d.firmante, instrucciones: ins }), 'Preparando el borrador según el mandato…');
     }
     if (d.plantilla === 'nv' && !contenido.titulo) contenido.titulo = 'NOTA VERBAL';
+    if (d.plantilla === 'am' && !contenido.titulo) contenido.titulo = 'AYUDA MEMORIA';
     const blob = await run(() => Membrete.construir({ plantilla: d.plantilla, referencia: contenido.referencia || 'Oficina de la Lusofonía', refTrabajo: d.refTrabajo, contenido }), 'Preparando el documento…');
     closeModal();
     Object.assign(e, { tipoRespuesta: d.tipoRespuesta, firmante: d.firmante, descBreve: d.descBreve, refTrabajo: d.refTrabajo });
@@ -2285,8 +2390,244 @@ function montarSD(blob) {
   });
 }
 /* Editor tipo Word. opts: { validar, ver (solo lectura), blob (documento ya en memoria), nombre, revisar } */
+/* ===================== CORRECCIÓN DESDE EL TELÉFONO =====================
+   En el móvil, el editor de página completa no se lleva bien con el teclado. Aquí cada párrafo del Word
+   se corrige en un cuadro de texto normal del teléfono (el teclado y el cursor funcionan como en cualquier app).
+   Al guardar, solo cambian los párrafos tocados: el membrete, el emblema y el formato del resto quedan igual.
+   En la revisión del Adjunto y del Titular los cambios quedan marcados, como en el editor completo. */
+const esTelefono = () => window.innerWidth < 760 && (('ontouchstart' in window) || navigator.maxTouchPoints > 0);
+const Movil = (() => {
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  let st = null;
+  const hijos = (n, nombre) => [...n.childNodes].filter(c => c.nodeType === 1 && c.namespaceURI === W && c.localName === nombre);
+  const hijo = (n, nombre) => hijos(n, nombre)[0] || null;
+  const dentro = (n, nombres) => { for (let p = n.parentNode; p && p.nodeType === 1; p = p.parentNode) if (nombres.includes(p.localName)) return true; return false; };
+  function textoDe(p) {                       // texto visible (los cambios marcados ya aceptados a la vista)
+    let t = '';
+    const rec = n => { for (const c of n.childNodes) { if (c.nodeType !== 1) continue; const k = c.localName;
+      if (k === 'del' || k === 'moveFrom' || k === 'pPr' || k === 'rPr' || k === 'delText' || k === 'instrText') continue;
+      if (k === 't') { if (!/^\s*\(verificar datos\)\s*$/.test(c.textContent)) t += c.textContent; } else if (k === 'tab') t += '\t'; else if (k === 'br' || k === 'cr') t += '\n'; else rec(c); } };
+    rec(p); return t;
+  }
+  function editable(p) {                      // lo que se puede tocar sin riesgo desde el teléfono
+    if (dentro(p, ['txbxContent', 'drawing', 'pict', 'AlternateContent'])) return false;
+    return !p.getElementsByTagNameNS(W, 'drawing').length && !p.getElementsByTagNameNS(W, 'pict').length && !p.getElementsByTagNameNS(W, 'fldChar').length &&
+      !p.getElementsByTagNameNS(W, 'fldSimple').length && !p.getElementsByTagNameNS(W, 'sdt').length && !p.getElementsByTagNameNS(W, 'object').length;
+  }
+  function estilo(p) {
+    const ppr = hijo(p, 'pPr'), jc = ppr && hijo(ppr, 'jc'), v = jc ? jc.getAttributeNS(W, 'val') : 'left';
+    const r = [...p.getElementsByTagNameNS(W, 'r')].find(r => r.getElementsByTagNameNS(W, 't').length && !dentro(r, ['del'])), rp = r && hijo(r, 'rPr');
+    const on = k => { const e = rp && hijo(rp, k); return !!e && !['0', 'false'].includes(e.getAttributeNS(W, 'val')); };
+    return { al: { both: 'justify', center: 'center', right: 'right', end: 'right' }[v] || 'left', b: on('b'), i: on('i'), u: !!(rp && hijo(rp, 'u')) };
+  }
+  function rPrBase(p) {                       // formato del texto del párrafo (el del trozo más largo, sin el resaltado amarillo)
+    let mejor = null, max = -1;
+    for (const r of p.getElementsByTagNameNS(W, 'r')) { if (dentro(r, ['del'])) continue; const l = [...r.getElementsByTagNameNS(W, 't')].reduce((n, t) => n + t.textContent.length, 0); if (l > max) { max = l; mejor = r; } }
+    const rp = mejor && hijo(mejor, 'rPr'); if (!rp) return null;
+    const c = rp.cloneNode(true); hijos(c, 'highlight').forEach(h => c.removeChild(h)); hijos(c, 'rPrChange').forEach(h => c.removeChild(h)); return c;
+  }
+  function runsDe(doc, texto, rpr, borrado) {   // texto → <w:r> con tabuladores y saltos de línea
+    const r = doc.createElementNS(W, 'w:r'); if (rpr) r.appendChild(rpr.cloneNode(true));
+    String(texto).split(/(\t|\n)/).forEach(t => {
+      if (!t) return;
+      if (t === '\t') r.appendChild(doc.createElementNS(W, 'w:tab'));
+      else if (t === '\n') r.appendChild(doc.createElementNS(W, 'w:br'));
+      else { const x = doc.createElementNS(W, borrado ? 'w:delText' : 'w:t'); x.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve'); x.textContent = t; r.appendChild(x); }
+    });
+    return r;
+  }
+  let cid = 7000;
+  const marca = (doc, tipo) => { const m = doc.createElementNS(W, 'w:' + tipo); m.setAttributeNS(W, 'w:id', String(++cid)); m.setAttributeNS(W, 'w:author', S.user.nombre); m.setAttributeNS(W, 'w:date', new Date().toISOString().slice(0, 19) + 'Z'); return m; };
+  function contenido(p) { return [...p.childNodes].filter(c => !(c.nodeType === 1 && c.localName === 'pPr')); }
+  function reescribir(doc, p, nuevo, marcar, viejo) {
+    const rpr = rPrBase(p);
+    contenido(p).forEach(c => p.removeChild(c));
+    if (!marcar) { if (nuevo) p.appendChild(runsDe(doc, nuevo, rpr)); return; }
+    // Con cambios marcados: solo se tachan e insertan las palabras que cambian (se aceptan o rechazan en el editor)
+    viejo = viejo || '';
+    let i = 0; while (i < viejo.length && i < nuevo.length && viejo[i] === nuevo[i]) i++;
+    let j = 0; while (j < viejo.length - i && j < nuevo.length - i && viejo[viejo.length - 1 - j] === nuevo[nuevo.length - 1 - j]) j++;
+    while (i > 0 && /\S/.test(viejo[i - 1])) i--;                                  // palabras enteras
+    while (j > 0 && /\S/.test(viejo[viejo.length - j])) j--;
+    const pre = viejo.slice(0, i), del = viejo.slice(i, viejo.length - j), ins = nuevo.slice(i, nuevo.length - j), suf = viejo.slice(viejo.length - j);
+    if (pre) p.appendChild(runsDe(doc, pre, rpr));
+    if (del) { const d = marca(doc, 'del'); d.appendChild(runsDe(doc, del, rpr, true)); p.appendChild(d); }
+    if (ins) { const n = marca(doc, 'ins'); n.appendChild(runsDe(doc, ins, rpr)); p.appendChild(n); }
+    if (suf) p.appendChild(runsDe(doc, suf, rpr));
+  }
+  function aceptarTodo(doc) {                 // al validar: se aceptan los cambios marcados
+    [...doc.getElementsByTagNameNS(W, 'del'), ...doc.getElementsByTagNameNS(W, 'moveFrom')].forEach(d => { if (d.parentNode && d.parentNode.localName !== 'rPr' && d.parentNode.localName !== 'trPr') d.parentNode.removeChild(d); });
+    [...doc.getElementsByTagNameNS(W, 'ins'), ...doc.getElementsByTagNameNS(W, 'moveTo')].forEach(i => { if (!i.parentNode || ['rPr', 'trPr'].includes(i.parentNode.localName)) return; while (i.firstChild) i.parentNode.insertBefore(i.firstChild, i); i.parentNode.removeChild(i); });
+    ['rPrChange', 'pPrChange', 'sectPrChange', 'tblPrChange', 'trPrChange', 'tcPrChange'].forEach(k => [...doc.getElementsByTagNameNS(W, k)].forEach(x => x.parentNode.removeChild(x)));
+    [...doc.getElementsByTagNameNS(W, 'rPr')].forEach(r => hijos(r, 'del').concat(hijos(r, 'ins')).forEach(x => r.removeChild(x)));
+  }
+  async function exportar() {
+    const doc = st.doc, marcar = st.modo === 'suggesting' && !st.validar;
+    st.items.forEach(it => {
+      if (it.borrar) { if (it.p.parentNode) { if (marcar && !it.nuevo) reescribir(doc, it.p, '', true, it.texto); else it.p.parentNode.removeChild(it.p); } return; }
+      const v = it.ta ? it.ta.value.replace(/\r/g, '') : it.texto;
+      if (v !== it.texto) reescribir(doc, it.p, v, marcar, it.texto);
+    });
+    if (st.validar) aceptarTodo(doc);
+    const xml = new XMLSerializer().serializeToString(doc);
+    st.zip.file('word/document.xml', xml.startsWith('<?xml') ? xml : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + xml);
+    return st.zip.generateAsync({ type: 'blob', mimeType: Docx.WT });
+  }
+  const crece = ta => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+  function visible(ta, centrar) {             // que el párrafo que se escribe no quede debajo del teclado
+    const box = $('#mbody'); if (!box || !ta) return;
+    const c = box.getBoundingClientRect(), r = ta.getBoundingClientRect();
+    if (centrar) { box.scrollTop += r.top - c.top - Math.min(90, c.height * .2); return; }
+    const alFinal = ta.selectionStart >= ta.value.length - 60;
+    if (alFinal && r.bottom > c.bottom - 30) box.scrollTop += r.bottom - c.bottom + 50;
+  }
+  function viewport() {
+    const el = $('#mob'), v = window.visualViewport; if (!el || !v) return;
+    el.style.top = v.offsetTop + 'px'; el.style.height = v.height + 'px';
+    const f = document.activeElement; if (f && f.tagName === 'TEXTAREA' && el.contains(f)) setTimeout(() => visible(f), 50);
+  }
+  function pintar() {
+    const box = $('#mbody');
+    box.innerHTML = st.items.map((it, k) => {
+      if (it.borrar) return '';
+      const s = it.est, css = `text-align:${s.al};${s.b ? 'font-weight:700;' : ''}${s.i ? 'font-style:italic;' : ''}${s.u ? 'text-decoration:underline;' : ''}`;
+      if (!it.ok) return it.texto.trim() ? `<div class="mfix" style="${css}">${esc(it.texto)}</div>` : '';
+      return `<div class="mp"><textarea data-k="${k}" rows="1" spellcheck="true" autocapitalize="sentences" style="${css}">${esc(it.ta ? it.ta.value : it.texto)}</textarea></div>`;
+    }).join('') + '<div style="height:45vh"></div>';
+    $$('#mbody textarea').forEach(ta => {
+      const it = st.items[+ta.dataset.k]; it.ta = ta; crece(ta);
+      ta.oninput = () => { crece(ta); st.dirty = true; visible(ta); estado(); };
+      ta.onfocus = () => { st.foco = it; $('#mbar').classList.add('on'); setTimeout(() => visible(ta, true), 350); };
+      ta.onblur = () => setTimeout(() => { if (!document.activeElement || document.activeElement.tagName !== 'TEXTAREA') $('#mbar').classList.remove('on'); }, 200);
+    });
+  }
+  const estado = () => { const b = $('#msave'); if (b && !b.disabled) b.innerHTML = ic('check') + (st.dirty ? ' Guardar' : ' Guardado'); };
+  async function abrir(fileId, opts) {
+    opts = opts || {};
+    const e = S.cur, a = e.archivos.find(x => x.fileId === fileId) || {}, rol = S.user.rol;
+    const modo = opts.validar ? 'editing' : (['ADJUNTO', 'TITULAR'].includes(rol) && ['REVISION_ADJUNTO', 'VALIDACION'].includes(e.estado) ? 'suggesting' : 'editing');
+    st = { fileId, opts, modo, validar: !!opts.validar, dirty: false, nombre: opts.nombre || a.nombre || 'Documento.docx', items: [] };
+    const el = document.createElement('div'); el.id = 'mob';
+    el.innerHTML = `<style>
+      #mob{position:fixed;left:0;right:0;top:0;height:100%;z-index:121;background:#E9EDF3;display:flex;flex-direction:column}
+      #mob .mtop{background:linear-gradient(90deg,#0A2350,#0F3270);color:#fff;display:flex;align-items:center;gap:6px;padding:7px 8px;flex:none}
+      #mob .mtop .t{flex:1;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #mob .mtop .btn{padding:8px 10px;font-size:13px}#mob #mclose{background:#fff;color:var(--navy);font-weight:700}
+      #mob .minfo{background:#FFFCF2;border-bottom:1px solid #F1E3B5;padding:6px 10px;font-size:12px;color:#5A4A12;flex:none;max-height:3.2em;overflow:hidden}
+      #mob .minfo.open{max-height:none}
+      #mob #mbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 8px}
+      #mob .hoja{background:#fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.12);padding:14px 12px;max-width:720px;margin:0 auto}
+      #mob .mp{margin:0 0 8px}#mob .mfix{color:#7A8699;font-size:14px;margin:0 0 8px;font-family:'Times New Roman',Times,serif;white-space:pre-wrap}
+      #mob textarea{display:block;width:100%;border:1px solid transparent;border-radius:6px;padding:6px 6px;resize:none;overflow:hidden;background:transparent;
+        font:17px/1.45 'Times New Roman',Times,serif;color:#111;-webkit-appearance:none;tab-size:3}
+      #mob textarea:focus{outline:none;border-color:#6B8FD6;background:#F6F9FF}
+      #mob #mbar{display:none;flex:none;background:#fff;border-top:1px solid var(--line);padding:6px 8px;gap:6px;overflow-x:auto}#mob #mbar.on{display:flex}
+      #mob #mbar .btn{padding:7px 10px;font-size:12.5px;white-space:nowrap}
+    </style>
+    <div class="mtop"><button class="btn sm" id="mclose">${ic('back')}</button><div class="t">${esc(st.nombre)}</div>
+      <button class="btn sm" id="mpag" title="Ver el documento como página">${ic('file')}</button>
+      ${st.validar ? `<button class="btn sm ok" id="mval">${ic('stamp')} Validar</button>` : `<button class="btn sm g" id="msave">${ic('check')} Guardado</button>`}</div>
+    <div class="minfo" id="minfo"><b>${st.modo === 'suggesting' ? 'Sus cambios quedarán marcados. ' : ''}Toque un párrafo para corregirlo.</b> ${e.sentido === 'SALIDA' ? 'Instrucciones' : 'Mandato'}: ${esc(e.instruccionTitular || e.mandato || e.resumen || '—')}</div>
+    <div id="mbody"><div class="hoja" id="mhoja"><div class="empty">Abriendo el documento…</div></div></div>
+    <div id="mbar"><button class="btn sm" id="mnew">${ic('plus')} Párrafo debajo</button><button class="btn sm" id="mtab">⇥ Sangría</button><button class="btn sm d" id="mdel">${ic('x')} Quitar párrafo</button><button class="btn sm" id="mok">${ic('check')} Listo</button></div>`;
+    document.body.appendChild(el);
+    if (!VIA_GAS) history.pushState({ editor: 1, view: S.view, arg: S.arg }, '', location.hash);
+    if (window.visualViewport) { visualViewport.addEventListener('resize', viewport); visualViewport.addEventListener('scroll', viewport); }
+    $('#minfo').onclick = () => $('#minfo').classList.toggle('open');
+    $('#mclose').onclick = () => salir();
+    $('#mpag').onclick = async () => {
+      if (st.dirty && !await ask('Ver como página', 'Se guardan antes sus correcciones para verlas en la página.', 'Guardar y ver', 'ok')) return;
+      if (st.dirty) { try { await run(() => guardar(true), 'Guardando…'); } catch (x) { return; } }
+      const id = st.fileId, op = Object.assign({}, st.opts, { pagina: true }); cerrar(false); openEditor(id, op);
+    };
+    try {
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip');
+      const pre = !opts.blob && DOCC[fileId] ? await DOCC[fileId] : null;
+      const bruto = opts.blob || pre || new Blob([b64bytes((await call('getFile', { fileId, original: true })).base64)], { type: Docx.WT });
+      const prep = await Docx.preparar(bruto);
+      st.zip = await JSZip.loadAsync(prep.blob);
+      st.doc = new DOMParser().parseFromString(await st.zip.file('word/document.xml').async('string'), 'application/xml');
+      if (st.doc.getElementsByTagName('parsererror').length) throw new Error('No se puede leer este Word en el teléfono');
+      const body = st.doc.getElementsByTagNameNS(W, 'body')[0];
+      st.items = [...body.getElementsByTagNameNS(W, 'p')].filter(p => !dentro(p, ['txbxContent'])).map(p => ({ p, texto: textoDe(p), ok: editable(p), est: estilo(p) }));
+      $('#mhoja').id = 'mhoja0'; $('#mbody').innerHTML = ''; pintar();
+      const hoja = document.createElement('div'); hoja.className = 'hoja'; hoja.append(...$('#mbody').childNodes); $('#mbody').appendChild(hoja);
+    } catch (err) { cerrar(false); toast(err.message, 'err'); return; }
+    if (opts.subiendo) st.subiendo = opts.subiendo;
+    const sv = $('#msave'); if (sv) sv.onclick = () => guardar().catch(() => {});
+    const vl = $('#mval'); if (vl) vl.onclick = async () => {
+      if (!await ask('Validar el documento', 'Se aceptarán los cambios marcados (la línea «Núm.» queda en blanco para el nº de salida del Ministerio) y el expediente pasará a <b>Listo para el portafirmas</b>.', 'Validar', 'ok')) return;
+      if (st.subiendo) { try { await st.subiendo; } catch (x) {} }
+      const b64 = await blobB64(await exportar()); const e2 = S.cur; cerrar(true);
+      transicionRapida(e2, 'validar', {}, '', 'Validado', { base64: b64 });
+    };
+    const foco = () => st.foco && st.foco.ta;
+    $('#mok').onclick = () => { const t = foco(); if (t) t.blur(); $('#mbar').classList.remove('on'); };
+    $('#mtab').onmousedown = ev => ev.preventDefault();
+    $('#mtab').onclick = () => { const t = foco(); if (!t) return; const s0 = t.selectionStart; const ini = t.value.lastIndexOf('\n', s0 - 1) + 1; if (t.value[ini] === '\t') { t.value = t.value.slice(0, ini) + t.value.slice(ini + 1); t.selectionStart = t.selectionEnd = Math.max(ini, s0 - 1); } else { t.value = t.value.slice(0, ini) + '\t' + t.value.slice(ini); t.selectionStart = t.selectionEnd = s0 + 1; } t.focus(); t.oninput(); };
+    $('#mnew').onmousedown = ev => ev.preventDefault();
+    $('#mnew').onclick = () => {
+      const it = st.foco; if (!it) return;
+      const np = st.doc.createElementNS(W, 'w:p'), ppr = hijo(it.p, 'pPr'); if (ppr) { const c = ppr.cloneNode(true); hijos(c, 'pPrChange').forEach(x => c.removeChild(x)); np.appendChild(c); }
+      it.p.parentNode.insertBefore(np, it.p.nextSibling);
+      const rpr = rPrBase(it.p); if (rpr) { const r = st.doc.createElementNS(W, 'w:r'); r.appendChild(rpr); np.appendChild(r); }
+      const k = st.items.indexOf(it), ni = { p: np, texto: '', ok: true, est: Object.assign({}, it.est), nuevo: true };
+      st.items.forEach(x => { if (x.ta) x.texto0 = x.ta.value; });
+      st.items.splice(k + 1, 0, ni); const vals = st.items.map(x => x.ta ? x.ta.value : null);
+      pintarEnHoja(); st.items.forEach((x, i) => { if (x.ta && vals[i] != null) { x.ta.value = vals[i]; crece(x.ta); } });
+      st.dirty = true; estado(); setTimeout(() => { ni.ta.value = ni.est.al === 'justify' ? '\t' : ''; ni.ta.focus(); }, 30);
+    };
+    $('#mdel').onmousedown = ev => ev.preventDefault();
+    $('#mdel').onclick = async () => {
+      const it = st.foco; if (!it) return;
+      if (!await ask('Quitar el párrafo', '«' + esc((it.ta ? it.ta.value : it.texto).trim().slice(0, 120) || '(vacío)') + '»', 'Quitar', 'd')) return;
+      const vals = st.items.map(x => x.ta ? x.ta.value : null); it.borrar = true; st.foco = null;
+      pintarEnHoja(); st.items.forEach((x, i) => { if (x.ta && vals[i] != null && !x.borrar) { x.ta.value = vals[i]; crece(x.ta); } }); $('#mbar').classList.remove('on'); st.dirty = true; estado();
+    };
+  }
+  function pintarEnHoja() { const y = $('#mbody').scrollTop; $('#mbody').innerHTML = ''; pintar(); const hoja = document.createElement('div'); hoja.className = 'hoja'; hoja.append(...$('#mbody').childNodes); $('#mbody').appendChild(hoja); $('#mbody').scrollTop = y; }
+  async function guardar(silencio) {
+    const e = S.cur, b = $('#msave');
+    if (st.subiendo) { try { await st.subiendo; st.subiendo = null; } catch (x) {} }
+    if (b) { b.disabled = true; b.innerHTML = '<span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span>'; }
+    try {
+      const blob = await exportar();
+      const r = await call('uploadFile', { expId: e.id, tipo: 'BORRADOR', nombre: 'documento.docx', mime: Docx.WT, base64: await blobB64(blob), nota: 'Corregido desde el teléfono por ' + S.user.nombre });
+      DOCC[r.fileId] = Promise.resolve(blob); if (r && r.fileId) { e.archivos.push(r); if (r.estado) e.estado = r.estado; EXPC[e.id] = e; }
+      // se sigue corrigiendo sobre la versión recién guardada
+      st.fileId = r.fileId; st.nombre = r.nombre; st.zip = await JSZip.loadAsync(blob);
+      st.doc = new DOMParser().parseFromString(await st.zip.file('word/document.xml').async('string'), 'application/xml');
+      const body = st.doc.getElementsByTagNameNS(W, 'body')[0];
+      st.items = [...body.getElementsByTagNameNS(W, 'p')].filter(p => !dentro(p, ['txbxContent'])).map(p => ({ p, texto: textoDe(p), ok: editable(p), est: estilo(p) }));
+      st.dirty = false; st.foco = null; pintarEnHoja(); $('.mtop .t').textContent = r.nombre;
+      if (b) { b.disabled = false; b.innerHTML = ic('check') + ' Guardado · v' + esc(r.version); setTimeout(estado, 3500); }
+      if (!silencio) toast('Guardado · versión v' + r.version);
+      return r;
+    } catch (err) { if (b) { b.disabled = false; estado(); } toast('No se pudo guardar: ' + err.message, 'err'); throw err; }
+  }
+  async function salir() {
+    if (st && st.dirty) {
+      modal('Salir', '<p style="margin:0">Hay correcciones sin guardar.</p>', `<button class="btn" id="qno">Seguir</button><button class="btn d" id="qsal">Salir sin guardar</button><button class="btn g" id="qgs">${ic('check')} Guardar y salir</button>`);
+      $('#qno').onclick = closeModal; $('#qsal').onclick = () => { closeModal(); cerrar(true); };
+      $('#qgs').onclick = async () => { closeModal(); try { await run(() => guardar(true), 'Guardando…'); cerrar(true); } catch (x) {} };
+      return;
+    }
+    cerrar(true);
+  }
+  function cerrar(recargar) {
+    if (window.visualViewport) { visualViewport.removeEventListener('resize', viewport); visualViewport.removeEventListener('scroll', viewport); }
+    const el = $('#mob'); el && el.remove(); st = null;
+    if (!VIA_GAS && history.state && history.state.editor) { window._sinPop = true; history.back(); }
+    if (recargar && S.cur) reload(true);
+  }
+  return { abrir, abierto: () => !!st, salir, cerrar, _st: () => st, exportar };
+})();
+
 async function openEditor(fileId, opts) {
   opts = opts || {};
+  // En el teléfono, la corrección se hace párrafo a párrafo con el teclado del propio teléfono
+  { const e0 = S.cur, r0 = S.user.rol, puede0 = !opts.ver && e0.puedeDocs !== false && r0 !== 'CONSULTA' && REDACCION.includes(e0.estado) && !e0.eliminado;
+    if (puede0 && esTelefono() && !opts.pagina) return Movil.abrir(fileId, opts); }
   const e = S.cur, a = e.archivos.find(x => x.fileId === fileId) || {};
   const rol = S.user.rol, puede = !opts.ver && e.puedeDocs !== false && rol !== 'CONSULTA' && REDACCION.includes(e.estado) && !e.eliminado;
   const movil = window.innerWidth < 900;
