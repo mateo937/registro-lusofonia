@@ -2390,6 +2390,40 @@ function montarSD(blob) {
   });
 }
 /* Editor tipo Word. opts: { validar, ver (solo lectura), blob (documento ya en memoria), nombre, revisar } */
+/* Vista preliminar: el escrito tal como quedará (cambios aceptados), página a página, ajustado a la pantalla */
+async function vistaPreliminar(blob, titulo) {
+  const el = document.createElement('div'); el.id = 'vpre';
+  el.innerHTML = `<style>#vpre{position:fixed;inset:0;z-index:130;background:#5B6576;display:flex;flex-direction:column}
+    #vpre .vt{background:linear-gradient(90deg,#0A2350,#0F3270);color:#fff;display:flex;align-items:center;gap:8px;padding:8px 10px;flex:none}
+    #vpre .vt .t{flex:1;min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vpre .vt .t span{display:block;font-weight:500;font-size:11.5px;color:#A9BCE0}
+    #vpre #vpc{background:#fff;color:var(--navy);font-weight:700}#vpre .vb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 0}
+    #vpre .vw{transform-origin:top left;margin:0 auto}#vpre .superdoc-page{box-shadow:0 2px 10px rgba(0,0,0,.35);margin:0 auto 14px!important}
+    #vpre .vl{color:#fff;text-align:center;padding:40px 10px}</style>
+    <div class="vt"><button class="btn sm" id="vpc">${ic('back')} Cerrar</button><div class="t">Vista preliminar<span>Así quedará el escrito, con los cambios aceptados · ${esc(titulo || '')}</span></div>
+      <button class="btn sm" id="vpp">${ic('print')} <span class="lb">Imprimir</span></button></div>
+    <div class="vb" id="vpb"><div class="vl" id="vpl"><div class="spin" style="margin:auto;border-color:rgba(255,255,255,.3);border-top-color:#fff"></div><div style="margin-top:10px">Componiendo las páginas…</div></div><div class="vw" id="vpw"><div id="vph${Date.now()}"></div></div></div>`;
+  document.body.appendChild(el);
+  let sd = null;
+  const cerrar = () => { try { sd && sd.destroy(); } catch (x) {} el.remove(); };
+  $('#vpc').onclick = cerrar;
+  try {
+    loadCss(`https://cdn.jsdelivr.net/npm/superdoc@${SD_V}/dist/style.css`);
+    const C = await cargarEditor(), fin = await Movil.finalDe(blob), prep = await Docx.preparar(fin), host = $('#vpw').firstElementChild;
+    await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('El documento tarda demasiado en prepararse')), 60000);
+      sd = new C({ selector: '#' + host.id, document: prep.blob, documentMode: 'viewing', rulers: false, telemetry: { enabled: false }, onReady: () => { clearTimeout(t); res(); } }); });
+    let n = 0, prev = -1; for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 150)); n = $$('.superdoc-page', el).length; if (n && n === prev) break; prev = n; }
+    const l = $('#vpl'); if (l) l.remove();
+    const ajustar = () => {   // la página entera cabe en el ancho de la pantalla
+      const w = $('#vpw'), pg = $('.superdoc-page', el); if (!w || !pg) return;
+      w.style.transform = ''; w.style.width = ''; w.style.height = '';
+      const pw = pg.offsetWidth + 20, k = Math.min(1, (el.clientWidth - 16) / pw), h = w.scrollHeight;
+      w.style.width = pw + 'px'; w.style.transform = 'scale(' + k + ')'; w.style.height = (h * k) + 'px'; w.style.marginLeft = Math.max(8, (el.clientWidth - pw * k) / 2) + 'px';
+    };
+    ajustar(); setTimeout(ajustar, 400); window.addEventListener('resize', ajustar);
+    $('#vpp').onclick = () => imprimirPaginas($$('.superdoc-page', el), titulo);
+    const c0 = cerrar; $('#vpc').onclick = () => { window.removeEventListener('resize', ajustar); c0(); };
+  } catch (e) { cerrar(); toast(e.message, 'err'); }
+}
 /* ===================== CORRECCIÓN DESDE EL TELÉFONO =====================
    En el móvil, el editor de página completa no se lleva bien con el teclado. Aquí cada párrafo del Word
    se corrige en un cuadro de texto normal del teléfono (el teclado y el cursor funcionan como en cualquier app).
@@ -2461,17 +2495,35 @@ const Movil = (() => {
     ['rPrChange', 'pPrChange', 'sectPrChange', 'tblPrChange', 'trPrChange', 'tcPrChange'].forEach(k => [...doc.getElementsByTagNameNS(W, k)].forEach(x => x.parentNode.removeChild(x)));
     [...doc.getElementsByTagNameNS(W, 'rPr')].forEach(r => hijos(r, 'del').concat(hijos(r, 'ins')).forEach(x => r.removeChild(x)));
   }
-  async function exportar() {
-    const doc = st.doc, marcar = st.modo === 'suggesting' && !st.validar;
+  async function exportar(final) {            // no toca lo que se está corrigiendo: trabaja sobre una copia
+    const todos = [...st.doc.getElementsByTagNameNS(W, 'p')], doc = st.doc.cloneNode(true), copia = [...doc.getElementsByTagNameNS(W, 'p')];
+    const en = p => copia[todos.indexOf(p)];
+    const marcar = st.modo === 'suggesting' && !st.validar && !final;
     st.items.forEach(it => {
-      if (it.borrar) { if (it.p.parentNode) { if (marcar && !it.nuevo) reescribir(doc, it.p, '', true, it.texto); else it.p.parentNode.removeChild(it.p); } return; }
+      const p = en(it.p); if (!p) return;
+      if (it.borrar) { if (p.parentNode) { if (marcar && !it.nuevo) reescribir(doc, p, '', true, it.texto); else p.parentNode.removeChild(p); } return; }
       const v = it.ta ? it.ta.value.replace(/\r/g, '') : it.texto;
-      if (v !== it.texto) reescribir(doc, it.p, v, marcar, it.texto);
+      if (v !== it.texto) reescribir(doc, p, v, marcar, it.texto);
     });
-    if (st.validar) aceptarTodo(doc);
-    const xml = new XMLSerializer().serializeToString(doc);
-    st.zip.file('word/document.xml', xml.startsWith('<?xml') ? xml : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + xml);
-    return st.zip.generateAsync({ type: 'blob', mimeType: Docx.WT });
+    if (st.validar || final) aceptarTodo(doc);
+    const xml = new XMLSerializer().serializeToString(doc), z = await JSZip.loadAsync(await st.zip.generateAsync({ type: 'uint8array' }));
+    z.file('word/document.xml', xml.startsWith('<?xml') ? xml : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + xml);
+    return z.generateAsync({ type: 'blob', mimeType: Docx.WT });
+  }
+  async function imagenes() {                 // el emblema y demás imágenes se ven también al corregir en el teléfono
+    let rels = ''; try { rels = await st.zip.file('word/_rels/document.xml.rels').async('string'); } catch (x) {}
+    for (const it of st.items) {
+      const bl = [...it.p.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main', 'blip')]; if (!bl.length) continue;
+      it.imgs = [];
+      for (const b of bl) {
+        const id = b.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed'), m = id && (rels.match(new RegExp('Id="' + id + '"[^>]*Target="([^"]+)"')) || rels.match(new RegExp('Target="([^"]+)"[^>]*Id="' + id + '"')));
+        const f = m && st.zip.file('word/' + m[1].replace(/^\.?\//, '').replace(/^word\//, '')); if (!f) continue;
+        let anchoPx = 190;
+        const dr = (() => { for (let n = b.parentNode; n; n = n.parentNode) if (n.localName === 'inline' || n.localName === 'anchor') return n; return null; })();
+        const ex = dr && [...dr.childNodes].find(c => c.localName === 'extent'); if (ex) anchoPx = Number(ex.getAttribute('cx')) / 9525;
+        it.imgs.push({ url: URL.createObjectURL(new Blob([await f.async('uint8array')], { type: /\.jpe?g$/i.test(m[1]) ? 'image/jpeg' : 'image/png' })), pct: Math.min(100, anchoPx / 671 * 100) });
+      }
+    }
   }
   const crece = ta => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
   function visible(ta, centrar) {             // que el párrafo que se escribe no quede debajo del teclado
@@ -2491,7 +2543,8 @@ const Movil = (() => {
     box.innerHTML = st.items.map((it, k) => {
       if (it.borrar) return '';
       const s = it.est, css = `text-align:${s.al};${s.b ? 'font-weight:700;' : ''}${s.i ? 'font-style:italic;' : ''}${s.u ? 'text-decoration:underline;' : ''}`;
-      if (!it.ok) return it.texto.trim() ? `<div class="mfix" style="${css}">${esc(it.texto)}</div>` : '';
+      const im = (it.imgs || []).map(i => `<img src="${i.url}" style="width:${i.pct.toFixed(1)}%;display:inline-block">`).join('');
+      if (!it.ok) return im || it.texto.trim() ? `<div class="mfix" style="${css}">${im}${im && it.texto.trim() ? '<br>' : ''}${esc(it.texto)}</div>` : '';
       return `<div class="mp"><textarea data-k="${k}" rows="1" spellcheck="true" autocapitalize="sentences" style="${css}">${esc(it.ta ? it.ta.value : it.texto)}</textarea></div>`;
     }).join('') + '<div style="height:45vh"></div>';
     $$('#mbody textarea').forEach(ta => {
@@ -2521,12 +2574,15 @@ const Movil = (() => {
       #mob textarea{display:block;width:100%;border:1px solid transparent;border-radius:6px;padding:6px 6px;resize:none;overflow:hidden;background:transparent;
         font:17px/1.45 'Times New Roman',Times,serif;color:#111;-webkit-appearance:none;tab-size:3}
       #mob textarea:focus{outline:none;border-color:#6B8FD6;background:#F6F9FF}
+      #mob .mtabs{display:flex;background:#fff;border-bottom:1px solid var(--line);flex:none}#mob .mtabs button{flex:1;border:0;background:none;padding:10px 6px;font-weight:600;font-size:13.5px;color:var(--muted);border-bottom:3px solid transparent;display:flex;gap:6px;justify-content:center;align-items:center}
+      #mob .mtabs button.on{color:var(--navy);border-bottom-color:var(--navy)}
       #mob #mbar{display:none;flex:none;background:#fff;border-top:1px solid var(--line);padding:6px 8px;gap:6px;overflow-x:auto}#mob #mbar.on{display:flex}
       #mob #mbar .btn{padding:7px 10px;font-size:12.5px;white-space:nowrap}
     </style>
     <div class="mtop"><button class="btn sm" id="mclose">${ic('back')}</button><div class="t">${esc(st.nombre)}</div>
       <button class="btn sm" id="mpag" title="Ver el documento como página">${ic('file')}</button>
       ${st.validar ? `<button class="btn sm ok" id="mval">${ic('stamp')} Validar</button>` : `<button class="btn sm g" id="msave">${ic('check')} Guardado</button>`}</div>
+    <div class="mtabs"><button class="on" id="mtcor">${ic('pen')} Corregir</button><button id="mtpre">${ic('eye')} Vista preliminar</button></div>
     <div class="minfo" id="minfo"><b>${st.modo === 'suggesting' ? 'Sus cambios quedarán marcados. ' : ''}Toque un párrafo para corregirlo.</b> ${e.sentido === 'SALIDA' ? 'Instrucciones' : 'Mandato'}: ${esc(e.instruccionTitular || e.mandato || e.resumen || '—')}</div>
     <div id="mbody"><div class="hoja" id="mhoja"><div class="empty">Abriendo el documento…</div></div></div>
     <div id="mbar"><button class="btn sm" id="mnew">${ic('plus')} Párrafo debajo</button><button class="btn sm" id="mtab">⇥ Sangría</button><button class="btn sm d" id="mdel">${ic('x')} Quitar párrafo</button><button class="btn sm" id="mok">${ic('check')} Listo</button></div>`;
@@ -2534,6 +2590,7 @@ const Movil = (() => {
     if (!VIA_GAS) history.pushState({ editor: 1, view: S.view, arg: S.arg }, '', location.hash);
     if (window.visualViewport) { visualViewport.addEventListener('resize', viewport); visualViewport.addEventListener('scroll', viewport); }
     $('#minfo').onclick = () => $('#minfo').classList.toggle('open');
+    $('#mtpre').onclick = async () => { const a = document.activeElement; if (a && a.blur) a.blur(); const b = await run(() => exportar(true), 'Preparando la vista preliminar…'); vistaPreliminar(b, st.nombre); };
     $('#mclose').onclick = () => salir();
     $('#mpag').onclick = async () => {
       if (st.dirty && !await ask('Ver como página', 'Se guardan antes sus correcciones para verlas en la página.', 'Guardar y ver', 'ok')) return;
@@ -2550,6 +2607,7 @@ const Movil = (() => {
       if (st.doc.getElementsByTagName('parsererror').length) throw new Error('No se puede leer este Word en el teléfono');
       const body = st.doc.getElementsByTagNameNS(W, 'body')[0];
       st.items = [...body.getElementsByTagNameNS(W, 'p')].filter(p => !dentro(p, ['txbxContent'])).map(p => ({ p, texto: textoDe(p), ok: editable(p), est: estilo(p) }));
+      await imagenes();
       $('#mhoja').id = 'mhoja0'; $('#mbody').innerHTML = ''; pintar();
       const hoja = document.createElement('div'); hoja.className = 'hoja'; hoja.append(...$('#mbody').childNodes); $('#mbody').appendChild(hoja);
     } catch (err) { cerrar(false); toast(err.message, 'err'); return; }
@@ -2599,7 +2657,7 @@ const Movil = (() => {
       st.doc = new DOMParser().parseFromString(await st.zip.file('word/document.xml').async('string'), 'application/xml');
       const body = st.doc.getElementsByTagNameNS(W, 'body')[0];
       st.items = [...body.getElementsByTagNameNS(W, 'p')].filter(p => !dentro(p, ['txbxContent'])).map(p => ({ p, texto: textoDe(p), ok: editable(p), est: estilo(p) }));
-      st.dirty = false; st.foco = null; pintarEnHoja(); $('.mtop .t').textContent = r.nombre;
+      await imagenes(); st.dirty = false; st.foco = null; pintarEnHoja(); $('.mtop .t').textContent = r.nombre;
       if (b) { b.disabled = false; b.innerHTML = ic('check') + ' Guardado · v' + esc(r.version); setTimeout(estado, 3500); }
       if (!silencio) toast('Guardado · versión v' + r.version);
       return r;
@@ -2620,7 +2678,15 @@ const Movil = (() => {
     if (!VIA_GAS && history.state && history.state.editor) { window._sinPop = true; history.back(); }
     if (recargar && S.cur) reload(true);
   }
-  return { abrir, abierto: () => !!st, salir, cerrar, _st: () => st, exportar };
+  async function finalDe(blob) {              // el Word tal como quedará: cambios marcados aceptados
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip');
+    const z = await JSZip.loadAsync(blob), f = z.file('word/document.xml'); if (!f) return blob;
+    const d = new DOMParser().parseFromString(await f.async('string'), 'application/xml'); if (d.getElementsByTagName('parsererror').length) return blob;
+    aceptarTodo(d); const xml = new XMLSerializer().serializeToString(d);
+    z.file('word/document.xml', xml.startsWith('<?xml') ? xml : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + xml);
+    return z.generateAsync({ type: 'blob', mimeType: Docx.WT });
+  }
+  return { abrir, abierto: () => !!st, salir, cerrar, _st: () => st, exportar, finalDe };
 })();
 
 async function openEditor(fileId, opts) {
@@ -2681,6 +2747,7 @@ async function openEditor(fileId, opts) {
     ${iaOk ? `<button class="btn sm" id="wia" title="La plataforma revisa el texto según el mandato y propone correcciones">${ic('check')} <span class="lb">Revisar</span></button>` : ''}
     <div class="menu" id="wcm"><button class="btn sm" id="wcmb" title="Cambios marcados por otras personas">${ic('edit')} <span class="lb lb2">Cambios</span> ▾</button><div class="menu-l"><button id="waccept">${ic('check')} Aceptar todos los cambios marcados</button><button id="wreject">${ic('x')} Rechazar todos los cambios marcados</button></div></div>` : ''}
     <button class="btn sm" id="wvista" title="Cambiar entre vista de página y vista adaptada a la pantalla">${ic('file')} <span class="lb lb2">${movil ? 'Vista de página' : 'Ajustar a la pantalla'}</span></button>
+    <button class="btn sm" id="wpre" title="Ver cómo quedará el escrito, con los cambios aceptados">${ic('eye')} <span class="lb">Vista preliminar</span></button>
     <button class="btn sm" id="wprint" title="Imprimir tal como se ve">${ic('print')} <span class="lb lb2">Imprimir</span></button>
     <button class="btn sm" id="wdown" title="Descargar el Word">${ic('download')} <span class="lb lb2">Descargar Word</span></button>
     <button class="btn sm" id="wpdf" title="Descargar en PDF para imprimirlo en otro sitio">${ic('download')} <span class="lb lb2">Descargar PDF</span></button>
@@ -2727,6 +2794,7 @@ async function openEditor(fileId, opts) {
     EDS.movil = !EDS.movil; $('#wed').classList.toggle('web', EDS.movil);
     await montarSD(b); EDS.dirty = dirty; $('#wvista .lb2').textContent = EDS.movil ? 'Vista de página' : 'Ajustar a la pantalla';
   };
+  $('#wpre').onclick = async () => vistaPreliminar(await run(() => exportarEditor(true), 'Preparando la vista preliminar…'), EDS.nombre);
   $('#wpdf').onclick = async () => {
     if (EDS.dirty) { if (!await ask('Descargar en PDF', 'Hay cambios sin guardar. El PDF se hace con la última versión <b>guardada</b>. Guarde antes si quiere incluir los cambios.', 'Descargar igualmente', 'ok')) return; }
     bajarPdf(EDS.fileId, EDS.nombre);
