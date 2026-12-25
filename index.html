@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0A2350">
 <title>Registro · Oficina de la Lusofonía</title>
 <meta name="claude:search" content="Plataforma de registro de entrada y salida de documentos para una oficina diplomática. Muestra panel con estados de expedientes, ficha de expediente con flujo de validación, corrección automática de borradores, escaneos e informes. Diseño azul marino con acentos dorados, tipo aplicación de gestión documental.">
@@ -592,7 +592,7 @@ function shell(content) {
   <div class="shell"><aside class="side" id="side">
     <div class="brand emblem">${seal(44)}<div><small>MAECID · Guinea Ecuatorial</small><strong style="color:#fff">${esc(S.cfg.nombreOficina || 'Oficina de la Lusofonía')}</strong></div></div>
     <div class="flag" style="margin:0 18px 8px;border-radius:2px"></div>
-    ${esSec() ? `<button class="newbtn" onclick="App.go('nueva')">${ic('plus')} Registrar entrada</button><button class="newbtn" style="background:rgba(255,255,255,.1);color:#fff;box-shadow:none;margin-top:8px" onclick="App.go('salida')">${ic('send')} Nueva salida</button>` : ''}
+    ${esSec() ? `<button class="newbtn" onclick="App.go('nueva')">${ic('plus')} Registrar entrada</button><button class="newbtn" style="background:rgba(255,255,255,.1);color:#fff;box-shadow:none;margin-top:8px" onclick="App.go('salida')">${ic('send')} Nueva salida</button>` : ''}${puedeInstruir() ? `<button class="newbtn" style="background:rgba(255,255,255,.1);color:#fff;box-shadow:none;margin-top:8px" onclick="App.mandato()">${ic('pen')} Dar un mandato</button>` : ''}
     <nav><div class="navl">Trabajo</div>
       ${navs.filter(n => ['panel', 'tareas', 'entradas', 'salidas', 'escaneos'].includes(n[0])).map(n => navBtn(n, n[0] === 'tareas' ? t : n[0] === 'escaneos' ? S.scans : 0)).join('')}
       <div class="navl">Oficina</div>${navs.filter(n => !['panel', 'tareas', 'entradas', 'salidas', 'escaneos'].includes(n[0])).map(n => navBtn(n)).join('')}
@@ -644,7 +644,7 @@ async function vPanel() {
   const venc = S.exps.filter(e => e.plazo && e.estado !== 'ARCHIVADO' && !e.fechaSalida && daysTo(e.plazo) <= 3).sort((a, b) => a.plazo.localeCompare(b.plazo));
   const sto = st.storage || {};
   return `<div class="hero" style="background-image:linear-gradient(90deg,#0A2350 0%,rgba(10,35,80,.94) 42%,rgba(10,35,80,.35) 100%),url(${IMG.edificio})"><div><div class="d">${new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div><h2>${sal}, ${esc(trato)}</h2><p>${tareas.length ? `Tiene <b style="color:#fff">${tareas.length}</b> ${tareas.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}${st.vencidos ? ` · <b style="color:#FFB4AB">${st.vencidos} ${st.vencidos === 1 ? 'plazo vencido' : 'plazos vencidos'}</b>` : ''}` : 'No tiene tareas pendientes.'}</p></div>
-    <div class="sp row wrap">${esSec() ? `<button class="btn wh" onclick="App.go('nueva')">${ic('plus')} Registrar entrada</button><button class="btn" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff" onclick="App.go('salida')">${ic('send')} Nueva salida</button>` : ''}</div></div>
+    <div class="sp row wrap">${esSec() ? `<button class="btn wh" onclick="App.go('nueva')">${ic('plus')} Registrar entrada</button><button class="btn" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff" onclick="App.go('salida')">${ic('send')} Nueva salida</button>` : ''}${puedeInstruir() ? `<button class="btn" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff" onclick="App.mandato()">${ic('pen')} Dar un mandato</button>` : ''}</div></div>
   ${turnoBanner(tareas)}
   <div class="pipe">${ORDEN_PANEL.map(k => `<div class="stg" style="color:${COLORS[k]}" onclick="S.f.estado='${k}';S.f.sentido='';App.go('expedientes')"><div class="n">${st.porEstado[k] || 0}</div><div class="l">${esc(estLabel(k))}</div></div>`).join('')}</div>
   <div class="grid g4" style="margin-bottom:18px">
@@ -1245,7 +1245,7 @@ async function vNueva() {
   return `<div class="grid" style="grid-template-columns:minmax(0,1fr) 360px;align-items:start" id="nwrap">
   <div class="card card-b"><form id="nf" class="form" onsubmit="return false">
     <div class="sect"><span class="num">1</span>Registro en la Oficina</div>
-    <div class="fld"><label>Nº de entrada <span class="sm muted">(puede cambiarlo)</span></label><input name="numEntrada" data-def="${(Number(S.cfg['contador_' + new Date().getFullYear()] || 0) + 1) + '/' + String(new Date().getFullYear()).slice(-3)}" value="${esc(d.numEntrada || ((Number(S.cfg['contador_' + new Date().getFullYear()] || 0) + 1) + '/' + String(new Date().getFullYear()).slice(-3)))}" placeholder="15/026" pattern="\\d+/\\d{3}"></div>
+    <div class="fld"><label>Nº de entrada <span class="sm muted">(puede cambiarlo)</span></label><input name="numEntrada" data-def="${(Number(S.cfg['contador_' + new Date().getFullYear()] || 0) + 1) + '/' + String(new Date().getFullYear()).slice(-3)}" value="${esc(d.numEntrada || ((Number(S.cfg['contador_' + new Date().getFullYear()] || 0) + 1) + '/' + String(new Date().getFullYear()).slice(-3)))}" placeholder="15/026 o el que usted quiera (letras y números)"></div>
     ${fld('fechaEntrada', d.fechaEntrada || today())}${F('urgencia')}
     ${F('numEntradaMinisterio')}${F('fechaEntradaMinisterio')}
     <div class="sect"><span class="num">2</span>Documento recibido</div>
@@ -1336,7 +1336,6 @@ async function saveSalida() {
   if (!d.asunto) return toast('Falta el asunto', 'err');
   if (!d.destinatarioSalida && !d.organismoSalida) return toast('Indique el destinatario', 'err');
   if (d.numSalidaOficina === $('#nf [name=numSalidaOficina]').dataset.def) delete d.numSalidaOficina;
-  if (d.numSalidaOficina && !/^\d+\s*\/\s*\d{3,4}$/.test(d.numSalidaOficina)) return toast('El nº de salida debe tener la forma 15/026', 'err');
   const e = await run(() => call('saveExp', { sentido: 'SALIDA', data: d }), 'Registrando la salida…');
   toast('Salida registrada: nº ' + e.numSalidaOficina); EXPC[e.id] = e; S.exps.unshift(e); S.tab = 'resumen'; await go('exp', e.id); preparar(e); nuevoBorrador();
 }
@@ -1347,7 +1346,6 @@ async function saveNueva() {
   if (n.scan && !n.scan.local) p.scans = [{ fileId: n.scan.fileId, tipo: 'ENTRADA' }];
   const local = n.scan && n.scan.local ? Object.assign({ tipo: 'ENTRADA' }, n.file) : null;   // el escaneo se guarda por detrás
   if (d.numEntrada === $('#nf [name=numEntrada]').dataset.def) delete d.numEntrada;
-  if (d.numEntrada && !/^\d+\s*\/\s*\d{3,4}$/.test(d.numEntrada)) return toast('El nº de entrada debe tener la forma 15/026', 'err');
   const e = await run(() => call('saveExp', p), 'Registrando la entrada…');
   S.nueva = { scan: null, ia: {} }; toast('Entrada registrada: nº ' + e.numEntrada); EXPC[e.id] = e; S.exps.unshift(e); S.tab = 'resumen'; go('exp', e.id);
   if (!local) return preparar(e);
@@ -1420,6 +1418,29 @@ async function libro(tipo) {
   printHtml(`<div style="padding:14mm"><div style="display:flex;gap:14px;align-items:center;border-bottom:2px solid #0A2350;padding-bottom:8px;margin-bottom:10px"><img src="${IMG.emblemPrint || IMG.emblem}" style="width:54px"><div><h1>REPÚBLICA DE GUINEA ECUATORIAL · ${esc((S.cfg.nombreMinisterio || '').toUpperCase())}</h1><h2>${esc(S.cfg.nombreOficina)} · <b>Libro de registro de ${sal ? 'salida' : 'entrada'}</b> · Año ${anio} · ${rows.length} asientos</h2></div></div>
     <table><tr>${head}</tr>${rows.map(e => `<tr class="${e._anulado ? 'an' : ''}">${fila(e)}</tr>`).join('')}</table><p style="font-size:8.5pt;color:#555;margin-top:10px">Impreso el ${new Date().toLocaleString('es-ES')} por ${esc(S.user.nombre)} · Plataforma de Registro de la ${esc(S.cfg.nombreOficina)}</p></div>`,
     'Libro de ' + (sal ? 'salida ' : 'entrada ') + anio, '@page{size:A4 landscape;margin:0}body{font-size:9.5pt;color:#000}h1{font-size:12.5pt;margin:0}h2{font-size:10pt;font-weight:normal;margin:2px 0 0}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:3px 5px;text-align:left;vertical-align:top}th{font-size:8.5pt;background:#E8EDF5}tr{page-break-inside:avoid}.an td{color:#888;text-decoration:line-through}');
+}
+
+/* ------------------------------ MANDATO DIRECTO (sin documento de entrada) ------------------------------ */
+function mandato() {
+  if (!puedeInstruir()) return;
+  const hoyTxt = new Date().toISOString().slice(0, 10);
+  modal('Dar un mandato', `<div class="callout" style="margin-bottom:10px">${ic('pen')}<div>Para encargar un trabajo que no ha entrado por la vía ordinaria: un encargo del Ministro, algo que usted ha visto, un correo recibido… La Coordinación y la Secretaría reciben el aviso y lo trabajan como cualquier expediente.</div></div>
+    <form id="mdf" class="form">
+    <div class="fld s6"><label>Asunto</label><input name="asunto" required placeholder="Ej.: Preparar nota para la reunión con la delegación de Cabo Verde"></div>
+    <div class="fld s3"><label>De dónde viene</label><select name="origen"><option>Encargo del Ministro</option><option>Encargo del Secretario General</option><option>Iniciativa del Embajador</option><option>Correo electrónico recibido</option><option>Llamada o reunión</option><option>Otro</option></select></div>
+    <div class="fld s3"><label>Quién lo encarga (opcional)</label><input name="decretadoPor" placeholder="Ej.: Ministro de Estado"></div>
+    <div class="fld s6"><label>Qué hay que hacer</label><textarea name="instruccion" rows="4" required placeholder="Instrucciones claras: qué documento preparar, a quién va dirigido, qué debe decir, con quién coordinar…"></textarea></div>
+    <div class="fld s3"><label>Tipo de trabajo</label><select name="tipoMandato"><option>Preparar respuesta</option><option>Tramitar</option><option>Analizar y recomendar</option><option>Circuito interno</option></select></div>
+    <div class="fld s3"><label>Plazo (opcional)</label><input type="date" name="plazo" min="${hoyTxt}"></div>
+    <div class="fld s6"><label>Información o antecedentes (opcional)</label><textarea name="resumen" rows="2" placeholder="Pegue aquí el texto del correo o los datos que hagan falta"></textarea></div>
+    <div class="fld s6"><label>Adjuntar documentos (opcional: el correo en PDF, una foto…)</label><input type="file" id="mdfile" multiple></div></form>`,
+    `<button class="btn" onclick="App.close()">Cancelar</button><button class="btn p" id="mdgo">${ic('send')} Dar el mandato</button>`);
+  $('#mdgo').onclick = async () => {
+    const d = collect($('#mdf')); if (!d.asunto) return toast('Escriba el asunto', 'err'); if (!d.instruccion) return toast('Escriba qué hay que hacer', 'err');
+    const files = []; for (const f of [...($('#mdfile').files || [])]) { if (f.size > 35 * 1048576) return toast(f.name + ' supera 35 MB', 'err'); files.push({ base64: await blobB64(f), nombre: f.name, mime: f.type || 'application/octet-stream' }); }
+    const e = await run(() => call('mandato', { data: d, files }), 'Enviando el mandato…');
+    closeModal(); S.exps.unshift(e); toast('Mandato ' + e.numEntrada + ' enviado a la Coordinación y la Secretaría'); go('exp', e.id);
+  };
 }
 
 /* ------------------------------ INSTRUCCIONES DEL TITULAR ------------------------------ */
@@ -2309,6 +2330,9 @@ async function openEditor(fileId, opts) {
       #wed .wman{padding:6px 10px;font-size:12px;max-height:54px;overflow:auto}
       #wed #wtb{overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}#wed #wtb>*{min-width:max-content}
       #wed #wdoc{padding:8px 4px}}
+    /* Teléfono con el teclado abierto: solo la barra superior y el texto, para ver lo que se escribe */
+    #wed.kb .wman,#wed.kb .wnum,#wed.kb .wfmt,#wed.kb .rul,#wed.kb #wtb,#wed.kb #wrv,#wed.kb .wseg{display:none!important}
+    #wed.kb .wtop{padding:5px 8px;flex-wrap:nowrap}#wed.kb .wtop .t{display:none}#wed.kb .wtop>*:not(#wclose):not(#wsave){display:none!important}#wed.kb .wtop #wsave{margin-left:auto}#wed.kb #wdoc{padding:4px 2px 40vh}
   </style>
   <div class="wtop"><button class="btn sm" id="wclose" title="Volver al expediente">${ic('back')} <span>Volver</span></button>
     <div class="t"><b id="wtit">${esc(EDS.nombre)}</b><span>${esc(nref(e))} · ${esc(e.asunto)}</span></div>
@@ -2327,7 +2351,7 @@ async function openEditor(fileId, opts) {
   <div id="wtb"></div>
   <div class="wbody" style="position:relative"><div id="wdoc"><div class="rul" id="wrtop"></div><div id="wsd"></div><div class="rul" id="wrbot"></div><div id="wrv"></div></div><div class="wia" id="wiap"></div>
     <div class="wload" id="wload"><div style="text-align:center;max-width:420px;padding:20px"><div class="spin" style="margin:auto"></div><div class="loadmsg" id="wlmsg">Abriendo el documento…</div><div class="sm muted" id="wlsub" style="margin-top:6px"></div></div></div></div>`;
-  document.body.appendChild(el); el.classList.toggle('web', movil);
+  document.body.appendChild(el); el.classList.toggle('web', movil); Teclado.start();
   if (!VIA_GAS) history.pushState({ editor: 1, view: S.view, arg: S.arg }, '', location.hash);
   $('#wclose').onclick = async () => {
     if (GUARD) { try { await run(() => GUARD, 'Terminando de guardar…'); } catch (x) { return; } }
@@ -2408,8 +2432,41 @@ async function guardarEditor(nota, silent) {
   catch (err) { EDS.dirty = true; estadoGuardado(`${ic('check')} Guardar`); toast('No se pudo guardar: ' + err.message, 'err'); throw err; }
   finally { if (GUARD === p) GUARD = null; }
 }
+/* Teléfono: el editor ocupa solo la parte visible por encima del teclado y el cursor siempre queda a la vista */
+const Teclado = (() => {
+  let on = false, altoMax = 0, anchoRef = 0;
+  const vv = () => window.visualViewport;
+  function cursorVisible() {
+    const w = $('#wdoc'); if (!w) return;
+    let r = null;
+    try { const sel = window.getSelection(); if (sel && sel.rangeCount) { r = sel.getRangeAt(0).getBoundingClientRect(); if (!r || (!r.top && !r.bottom)) { const n = sel.focusNode && (sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement); r = n && n.getBoundingClientRect(); } } } catch (x) {}
+    if (!r) return;
+    const c = w.getBoundingClientRect(), margen = 60;
+    if (r.bottom > c.bottom - margen) w.scrollTop += r.bottom - c.bottom + margen + 20;
+    else if (r.top < c.top + margen) w.scrollTop -= c.top + margen - r.top + 20;
+  }
+  function ajustar() {
+    const el = $('#wed'), v = vv(); if (!el || !v) return;
+    if (v.width !== anchoRef) { anchoRef = v.width; altoMax = 0; }   // al girar el teléfono se vuelve a medir
+    altoMax = Math.max(altoMax, v.height, window.innerHeight * (v.height < window.innerHeight ? 1 : 0));
+    const abierto = v.height < altoMax * 0.78;
+    el.style.top = v.offsetTop + 'px'; el.style.height = v.height + 'px'; el.style.bottom = 'auto';
+    el.classList.toggle('kb', abierto && window.innerWidth < 1000);
+    if (abierto) setTimeout(cursorVisible, 60);
+  }
+  return {
+    start() {
+      if (on || !vv() || !('ontouchstart' in window || navigator.maxTouchPoints > 0)) return; on = true; altoMax = 0; anchoRef = 0;
+      vv().addEventListener('resize', ajustar); vv().addEventListener('scroll', ajustar);
+      document.addEventListener('selectionchange', this._sc = () => { if ($('#wed.kb')) { clearTimeout(this._t); this._t = setTimeout(cursorVisible, 80); } });
+      ajustar();
+    },
+    stop() { if (!on) return; on = false; vv().removeEventListener('resize', ajustar); vv().removeEventListener('scroll', ajustar); document.removeEventListener('selectionchange', this._sc); },
+    cursorVisible
+  };
+})();
 function closeEditor(usarActual) {
-  Reglas.stop(); try { EDS.sd && EDS.sd.destroy && EDS.sd.destroy(); } catch (x) {}
+  Teclado.stop(); Reglas.stop(); try { EDS.sd && EDS.sd.destroy && EDS.sd.destroy(); } catch (x) {}
   const w = $('#wed'); w && w.remove(); EDS.sd = EDS.ed = null;
   if (!VIA_GAS && history.state && history.state.editor) { window._sinPop = true; history.back(); }
   if (S.cur) reload(usarActual === true);
@@ -2815,7 +2872,7 @@ window.App = {
   tab(t) { S.tab = t; $$('.tab').forEach(b => b.classList.toggle('on', b.getAttribute('onclick').includes("'" + t + "'"))); $('#tabc').innerHTML = tabHtml(S.cur); bindExp(); },
   act, view: viewFile, print: printFile, download, editOnline, delFile, review, applyIA, pickScan, attach, toExp, editExp,
   subirWord, delExp, restoreExp, purgeExp, backup, liberar, caratula, etiqueta, saveSalida,
-  subirBib, verBib, bajarBib, retirarBib, instruir, trabajarSin, bajarPdf: (id, n) => bajarPdf(id, n), espacio, _espSel: espSel, expPdf: () => expPdf(),
+  subirBib, verBib, bajarBib, retirarBib, instruir, trabajarSin, mandato, bajarPdf: (id, n) => bajarPdf(id, n), espacio, _espSel: espSel, expPdf: () => expPdf(),
   viewScan: id => viewFile(id), newFromScan: async id => { S.nueva = { scan: null, ia: {} }; await go('nueva'); selScan(id); }, selScan, readIA, saveNueva,
   csv, libro, contact, user, userSet, approve: email => userSet(email, 'SI', $('#pr-' + CSS.escape(email)).value), saveCfg
 };
@@ -2916,6 +2973,7 @@ const Mock = (() => {
     listScans: () => wait(scans), users: () => wait(users), contacts: () => wait(contactos),
     enlacePdf: p => wait({ token: 'tok' + 'x'.repeat(60) }),
     instruir: p => { const e = exps.find(x => x.id === p.id); Object.assign(e, { instruccionTitular: p.instruccion, instruccionPor: U.nombre + ' (Embajador Titular)', instruccionFecha: new Date().toISOString().slice(0, 16).replace('T', ' ') }); return H.getExp({ id: p.id }); },
+    mandato: p => { const n = exps.filter(e => /^M-/.test(e.numEntrada)).length + 1, e = { id: 'm' + Date.now(), sentido: 'ENTRADA', numEntrada: 'M-' + n + '/026', fechaEntrada: new Date().toISOString().slice(0, 10), tipoDocumento: 'Mandato directo', asunto: p.data.asunto, organismo: p.data.origen, decretadoPor: p.data.decretadoPor, mandato: p.data.instruccion, instruccionTitular: p.data.instruccion, instruccionPor: U.nombre + ' (Embajador Titular)', instruccionFecha: new Date().toISOString().slice(0, 16).replace('T', ' '), tipoMandato: p.data.tipoMandato, plazo: p.data.plazo, resumen: p.data.resumen, estado: 'EN_REDACCION', archivos: [], historial: [] }; exps.unshift(e); return H.getExp({ id: e.id }); },
     sinInstruccion: p => { const e = exps.find(x => x.id === p.id); e.sinInstruccion = 'SI'; return H.getExp({ id: p.id }); },
     biblio: () => wait(bib), subirBiblio: p => { bib.unshift({ id: 'b' + Date.now(), titulo: p.titulo, categoria: p.categoria, descripcion: p.descripcion, fecha: p.fecha, fileId: 'fb' + Date.now(), nombre: p.nombre, mime: p.mime, tamano: Math.round(p.base64.length * .75), subidoPor: U.nombre, subido: new Date().toISOString() }); return wait(bib); },
     retirarBiblio: p => { const i = bib.findIndex(b => b.id === p.id); if (i > -1) bib.splice(i, 1); return wait(bib); },
